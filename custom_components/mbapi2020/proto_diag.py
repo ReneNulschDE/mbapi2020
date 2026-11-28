@@ -275,6 +275,17 @@ def _format_sample(sample: bytes | int | None) -> str:
     return f" payload[{len(sample)}]={truncated.hex()}{suffix}{_describe_nested(sample)}"
 
 
+# Unknown fields that are known and deliberately left undefined, by path. They
+# are reported at DEBUG only, so they do not raise a warning on every start.
+# VehicleStatusUpdate 278-281: new attributes the backend sends for every car,
+# so far without a value (status VALUE_NOT_RECEIVED / VALUE_NOT_AVAILABLE).
+# 278 and 279 carry a distance unit, 281 an electricity consumption unit, 280
+# none. Their names are not known yet; define them once they are.
+KNOWN_UNDEFINED_FIELDS: dict[str, frozenset[int]] = {
+    "proto.PushMessage.vehicle_status_updates.vehicle_status_updates.value": frozenset({278, 279, 280, 281}),
+}
+
+
 def reset_seen_unknown_fields() -> None:
     """Forget which unknown fields were already reported (for tests)."""
     _SEEN_UNKNOWN_FIELDS.clear()
@@ -286,6 +297,16 @@ def warn_on_unknown_fields_from_bytes(raw: bytes, descriptor, *, label: str) -> 
     try:
         for path, num, wire, sample in _iter_unknown_fields_wire(raw, descriptor, ""):
             found += 1
+            if num in KNOWN_UNDEFINED_FIELDS.get(path, ()):
+                LOGGER.debug(
+                    "Known undefined proto field in %s: %s field=%d wire=%s%s",
+                    label,
+                    path,
+                    num,
+                    wire,
+                    _format_sample(sample),
+                )
+                continue
             key = (label, path, num, wire)
             first_sighting = key not in _SEEN_UNKNOWN_FIELDS
             _SEEN_UNKNOWN_FIELDS.add(key)
