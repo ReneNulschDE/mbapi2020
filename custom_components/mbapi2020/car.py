@@ -127,6 +127,7 @@ ELECTRIC_OPTIONS = [
     "electricRatioOverall",
     "endofchargetime",
     "endofChargeTimeWeekday",
+    "chargingPredictionMaxSocRange",
     "selectedChargeProgram",
     "maxrange",
     "maxSocLowerLimit",

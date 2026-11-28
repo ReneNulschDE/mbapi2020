@@ -942,6 +942,22 @@ SENSORS = {
         None,
         0,
     ],
+    "chargingpredictionmaxsocrange": [
+        "Predicted range at max SoC",
+        UnitOfLength.KILOMETERS,
+        "electric",
+        "chargingPredictionMaxSocRange",
+        "value",
+        None,
+        {},
+        "mdi:ev-station",
+        SensorDeviceClass.DISTANCE,
+        False,
+        None,
+        SensorStateClass.MEASUREMENT,
+        None,
+        0,
+    ],
     "chargingstatus": [
         "Charging Status",
         None,  # Deprecated: DO NOT USE
