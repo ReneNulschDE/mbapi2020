@@ -54,6 +54,7 @@ class MercedesMEButton(MercedesMeEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         """Send out a persistent notification."""
+        self._assert_push_mode()
         service = getattr(self._coordinator.client, self._sensor_config[3])
         await service(self._vin)
         self._state = None

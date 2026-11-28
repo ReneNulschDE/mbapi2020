@@ -31,7 +31,12 @@ from custom_components.mbapi2020.helper import LogHelper as loghelper
 from custom_components.mbapi2020.services import setup_services
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryError, ConfigEntryNotReady
+from homeassistant.exceptions import (
+    ConfigEntryAuthFailed,
+    ConfigEntryError,
+    ConfigEntryNotReady,
+    ServiceValidationError,
+)
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity, EntityDescription
@@ -533,6 +538,17 @@ class MercedesMeEntity(CoordinatorEntity[MBAPI2020DataUpdateCoordinator], Entity
             return getattr(self._car, self._attrib_name, None)
 
         return None
+
+    def _assert_push_mode(self) -> None:
+        """Refuse a command while the car is served over REST instead of the socket.
+
+        Commands go out over the websocket, which delivers nothing in pull mode.
+        The services refuse them the same way in resolve_config_entry_id().
+        """
+        if self._car.data_collection_mode.value == "pull":
+            raise ServiceValidationError(
+                "The connection to the MB-server is in pull mode currently. Actions can't be executed in this mode."
+            )
 
     def pushdata_update_callback(self):
         """Schedule a state update."""
