@@ -14,14 +14,10 @@ from homeassistant.components.switch import SwitchEntity, SwitchEntityDescriptio
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from . import MercedesMeEntity, MercedesMeEntityDescription
-from .car import Car
-from .const import CONF_FT_DISABLE_CAPABILITY_CHECK, DOMAIN, LOGGER, STATE_CONFIRMATION_DURATION
-from .coordinator import MBAPI2020DataUpdateCoordinator
-from .helper import LogHelper as loghelper
+from . import MercedesMeEntity, MercedesMeEntityDescription, async_setup_described_platform
+from .const import LOGGER
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -65,8 +61,6 @@ class MercedesMeSwitch(MercedesMeEntity, SwitchEntity, RestoreEntity):
 
         # Initialize command tracking variables
         self._expected_state = None  # True for on, False for off, or None
-        self._state_confirmation_duration = STATE_CONFIRMATION_DURATION
-        self._confirmation_handle = None
 
         super().__init__(description.key, description, vin, coordinator)
 
@@ -92,14 +86,8 @@ class MercedesMeSwitch(MercedesMeEntity, SwitchEntity, RestoreEntity):
             else:
                 await self.entity_description.turn_off_fn(self, **kwargs)
 
-            # Cancel any existing confirmation handle
-            if self._confirmation_handle:
-                self._confirmation_handle()
-
-            # Schedule state reset after confirmation duration
-            self._confirmation_handle = async_call_later(
-                self.hass, self._state_confirmation_duration, self._reset_expected_state
-            )
+            # Reset the optimistic state unless the car confirms it in time
+            self._schedule_confirmation(self._reset_expected_state)
 
         except Exception as e:  # noqa: BLE001 - also performs the optimistic-state cleanup below; a
             # narrower catch would let an unexpected error leave the switch stuck
@@ -111,9 +99,7 @@ class MercedesMeSwitch(MercedesMeEntity, SwitchEntity, RestoreEntity):
                 str(e),
             )
             self._expected_state = None
-            if self._confirmation_handle:
-                self._confirmation_handle()
-                self._confirmation_handle = None
+            self._cancel_confirmation()
             self.async_write_ha_state()
 
     async def _reset_expected_state(self, _):
@@ -136,9 +122,7 @@ class MercedesMeSwitch(MercedesMeEntity, SwitchEntity, RestoreEntity):
         if self._expected_state is not None:
             if actual_state == self._expected_state:
                 # Expected state reached, cancel confirmation duration
-                if self._confirmation_handle:
-                    self._confirmation_handle()
-                    self._confirmation_handle = None
+                self._cancel_confirmation()
                 self._expected_state = None
             else:
                 # Return expected state during the confirmation duration
@@ -157,44 +141,6 @@ async def async_setup_entry(
     hass: HomeAssistant, config_entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     """Set up the switch platform for Mercedes Me."""
-
-    coordinator: MBAPI2020DataUpdateCoordinator = hass.data[DOMAIN][config_entry.entry_id]
-    skip_capability_check: bool = config_entry.options.get(CONF_FT_DISABLE_CAPABILITY_CHECK, False)
-
-    def check_capability(car: Car, description: MercedesMeSwitchEntityDescription) -> bool:
-        """Check if the car supports the necessary capability for the given feature description."""
-        if not skip_capability_check and not description.check_capability_fn(car):
-            vin_masked = loghelper.Mask_VIN(car.finorvin)
-            LOGGER.debug(
-                "Skipping feature '%s' for VIN '%s' due to lack of required capability", description.key, vin_masked
-            )
-            return False
-        return True
-
-    def create_entity(description: MercedesMeSwitchEntityDescription, car: Car) -> MercedesMeSwitch | None:
-        """Create a MercedesMeSwitch entity for the car based on the given description."""
-        vin_masked = loghelper.Mask_VIN(car.finorvin)
-        try:
-            entity = MercedesMeSwitch(description, car.finorvin, coordinator)
-            LOGGER.debug("Created switch entity for VIN: '%s', feature: '%s'", vin_masked, description.key)
-        except Exception:  # noqa: BLE001 - skips this one entity; letting it escape would abort
-            # platform setup for the whole car
-            LOGGER.error(
-                "Error creating switch entity for VIN: '%s', feature: '%s'. Exception:",
-                vin_masked,
-                description.key,
-                exc_info=True,
-            )
-            return None
-        else:
-            return entity
-
-    entities: list[MercedesMeSwitch] = [
-        entity
-        for car in coordinator.client.cars.values()  # Iterate over all cars
-        for description in SWITCH_DESCRIPTIONS  # Iterate over all feature descriptions
-        if check_capability(car, description)  # Check if the car supports the feature
-        and (entity := create_entity(description, car))  # Create the entity if possible
-    ]
-
-    async_add_entities(entities)
+    await async_setup_described_platform(
+        hass, config_entry, async_add_entities, SWITCH_DESCRIPTIONS, MercedesMeSwitch, "switch"
+    )

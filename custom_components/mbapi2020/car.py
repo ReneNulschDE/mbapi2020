@@ -392,6 +392,22 @@ class Car:
         """Check if the car has the required capabilities."""
         return any(self.features.get(capability) is True for capability in required_capabilities)
 
+    def get_command_parameters(self, command_name: str) -> dict[str, dict[str, Any]]:
+        """Return the parameters of a command the car accepts, by parameterName.
+
+        Empty when the command is unknown or not available - also while the
+        capabilities are unknown because the capability check is switched off.
+        """
+        for command in (self.capabilities or {}).get("commands") or []:
+            if command.get("commandName") != command_name or not command.get("isAvailable"):
+                continue
+            return {
+                parameter["parameterName"]: parameter
+                for parameter in command.get("parameters") or []
+                if parameter.get("parameterName")
+            }
+        return {}
+
 
 @dataclass(init=False)
 class Tires:
