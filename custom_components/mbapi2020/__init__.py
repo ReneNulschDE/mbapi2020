@@ -13,6 +13,7 @@ import aiohttp
 import voluptuous as vol
 
 from custom_components.mbapi2020.car import Car, CarAttribute, RcpOptions
+from custom_components.mbapi2020.client import command_capability_features
 from custom_components.mbapi2020.const import (
     ATTR_MB_MANUFACTURER,
     CONF_ENABLE_CHINA_GCJ_02,
@@ -21,7 +22,6 @@ from custom_components.mbapi2020.const import (
     LOGGER,
     LOGIN_BASE_URI,
     MERCEDESME_COMPONENTS,
-    SIGPOS_HORN_TYPES,
     UNITS,
     SensorConfigFields as scf,
 )
@@ -109,31 +109,7 @@ async def _setup_car(
             f"ca-{loghelper.Mask_VIN(vin)}-",
             True,
         )
-        if capabilities:
-            for feature in capabilities.get("commands"):
-                features[feature.get("commandName")] = bool(feature.get("isAvailable"))
-                if feature.get("commandName", "") == "ZEV_PRECONDITION_CONFIGURE_SEATS":
-                    capabilityInformation = feature.get("capabilityInformation", None)
-                    if capabilityInformation and len(capabilityInformation) > 0:
-                        features[feature.get("capabilityInformation")[0]] = bool(feature.get("isAvailable"))
-                if feature.get("commandName", "") == "SIGPOS_START":
-                    allowed_sigpos_types = set()
-                    parameters = feature.get("parameters", [])
-                    if parameters is not None:
-                        for parameter in parameters:
-                            if parameter.get("parameterName", "") == "SIGPOS_TYPE":
-                                allowed_sigpos_types = set(parameter.get("allowedEnums") or [])
-                    features["SIGPOS_START_HORN"] = bool(feature.get("isAvailable")) and bool(
-                        allowed_sigpos_types.intersection(SIGPOS_HORN_TYPES)
-                    )
-                if feature.get("commandName", "") == "CHARGE_PROGRAM_CONFIGURE":
-                    max_soc_found = False
-                    parameters = feature.get("parameters", [])
-                    if parameters is not None:
-                        for parameter in parameters:
-                            if parameter.get("parameterName", "") == "MAX_SOC":
-                                max_soc_found = True
-                    features["CHARGE_PROGRAM_CONFIGURE"] = max_soc_found
+        features.update(command_capability_features(capabilities))
     except aiohttp.ClientError:
         # For some cars a HTTP401 is raised when asking for capabilities, see github issue #83
         # We just ignore the capabilities

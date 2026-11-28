@@ -95,6 +95,7 @@ def make_client(
     client._vepupdates_timeout_seconds = 25
     client._vepupdates_time_first_message = None
     client.cars = {}
+    client._capabilities_refresh_pending = set()
 
     # --- I/O that the parsers call but the tests do not exercise ---
     client._write_debug_output = lambda data, datatype: None  # type: ignore[method-assign]
