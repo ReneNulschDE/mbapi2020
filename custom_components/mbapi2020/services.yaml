@@ -209,7 +209,7 @@ hv_battery_start_conditioning:
       selector:
         text:
 
-hv_battery_stop_conditioninge_stop:
+hv_battery_stop_conditioning:
   description: "Stop the HV battery conditioning of a car defined by a vin."
   fields:
     vin:
