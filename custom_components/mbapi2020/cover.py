@@ -248,6 +248,7 @@ class MercedesMeCover(MercedesMeEntity, CoverEntity):
 
     async def async_open_cover(self, **kwargs: Any) -> None:
         """Open the cover."""
+        self._assert_push_mode()
         self._raise_if_pin_required()
 
         if self.entity_description.key == "windows" and (
@@ -261,6 +262,7 @@ class MercedesMeCover(MercedesMeEntity, CoverEntity):
 
     async def async_close_cover(self, **kwargs: Any) -> None:
         """Close cover."""
+        self._assert_push_mode()
         if self.entity_description.key == "windows" and (
             self._skip_capability_check or self._car.features.get("WINDOWS_CLOSE") is True
         ):
@@ -272,6 +274,7 @@ class MercedesMeCover(MercedesMeEntity, CoverEntity):
 
     async def async_set_cover_position(self, **kwargs: Any) -> None:
         """Move the cover to a specific position."""
+        self._assert_push_mode()
         await self._async_set_position(kwargs[ATTR_POSITION])
 
     async def _async_set_position(self, position: int) -> None:

@@ -72,10 +72,12 @@ class MercedesMeSwitch(MercedesMeEntity, SwitchEntity, RestoreEntity):
 
     async def async_turn_on(self, **kwargs: dict) -> None:
         """Turn the device component on."""
+        self._assert_push_mode()
         await self._async_handle_state_change(state=True, **kwargs)
 
     async def async_turn_off(self, **kwargs: dict) -> None:
         """Turn the device component off."""
+        self._assert_push_mode()
         await self._async_handle_state_change(state=False, **kwargs)
 
     async def _async_handle_state_change(self, state: bool, **kwargs) -> None:

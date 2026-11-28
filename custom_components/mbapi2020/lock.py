@@ -57,6 +57,7 @@ class MercedesMELock(MercedesMeEntity, LockEntity, RestoreEntity):
 
     async def async_lock(self, **kwargs):
         """Lock the device."""
+        self._assert_push_mode()
         old_state = self.is_locked
         LOGGER.debug("starting lock")
         self._attr_is_locking = True
@@ -77,6 +78,7 @@ class MercedesMELock(MercedesMeEntity, LockEntity, RestoreEntity):
 
     async def async_unlock(self, **kwargs):
         """Unlock the device."""
+        self._assert_push_mode()
         old_state = self.is_locked
         LOGGER.debug("starting unlock")
         code = kwargs.get(ATTR_CODE, "")
