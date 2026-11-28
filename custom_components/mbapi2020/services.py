@@ -371,6 +371,7 @@ def remove_services(hass: HomeAssistant) -> None:
     hass.services.async_remove(DOMAIN, SERVICE_CHARGE_COUPLER_STOP)
     hass.services.async_remove(DOMAIN, SERVICE_CHARGE_PROGRAM_CONFIGURE)
     hass.services.async_remove(DOMAIN, SERVICE_CHARGING_BREAK_CLOCKTIMER_CONFIGURE)
+    hass.services.async_remove(DOMAIN, SERVICE_WEEK_PROFILE_CONFIGURE)
     hass.services.async_remove(DOMAIN, SERVICE_DOORS_LOCK_URL)
     hass.services.async_remove(DOMAIN, SERVICE_DOORS_UNLOCK_URL)
     hass.services.async_remove(DOMAIN, SERVICE_DOWNLOAD_IMAGES)
