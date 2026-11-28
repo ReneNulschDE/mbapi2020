@@ -92,6 +92,8 @@ _TEMPERATURE_ZONES = {
 # setting a departure time this far ahead.
 PRECOND_DEPARTURE_LEAD_MINUTES = 15
 
+KILOMETERS_TO_MILES = 0.621371
+
 # Fallback delay: create the entities even if not every car reported a full data set
 DATALOAD_COMPLETE_FALLBACK_DELAY = 30
 
@@ -514,6 +516,7 @@ class Client:
             "chargePrograms": self._get_car_values_handle_charge_programs,
             "chargingBreakClockTimer": self._get_car_values_handle_charging_break_clock_timer,
             "chargingPowerRestriction": self._get_car_values_handle_charging_power_restriction,
+            "chargingPredictionMaxSocRange": self._get_car_values_handle_charging_prediction_range,
             "endofchargetime": self._get_car_values_handle_endofchargetime,
             "ignitionstate": self._get_car_values_handle_ignitionstate,
             "nextDepartureTime": self._get_car_values_handle_next_departure_time,
@@ -820,6 +823,62 @@ class Client:
             display_value=None,
             unit=None,
         )
+
+    def _get_car_values_handle_charging_prediction_range(self, car_detail, class_instance, option, update, vin: str):
+        """Return the range the car predicts once it has charged to its max SoC.
+
+        It sits next to predicted_end_time in chargingPredictionMaxSoc. The field
+        is an int64, so proto3 leaves a range of 0 out of the message: a present
+        prediction without the field means 0. A message without the prediction
+        says nothing about it and keeps the previous value.
+
+        Unlike the other distances it carries no unit and is always kilometers.
+        The other distances come in the unit the user picked in the Mercedes app,
+        so the range is converted to the unit of rangeelectric, the way the app
+        converts it for display.
+        """
+        prediction = car_detail.get("attributes", {}).get("chargingPredictionMaxSoc") or {}
+        prediction_soc = prediction.get("charging_prediction_soc")
+        if prediction_soc is None:
+            return None
+
+        raw_range = prediction_soc.get("predicted_electrical_energy_range", 0)
+        try:
+            # MessageToJson renders int64 as a string
+            range_value = int(raw_range)
+        except (TypeError, ValueError):
+            LOGGER.warning(
+                "get_car_values_handle_charging_prediction_range - unparseable range %s for car %s",
+                raw_range,
+                loghelper.Mask_VIN(vin),
+            )
+            return None
+
+        unit = self._car_distance_unit(car_detail, class_instance)
+        if unit == "MILES":
+            range_value = round(range_value * KILOMETERS_TO_MILES)
+
+        return CarAttribute(
+            value=range_value,
+            retrievalstatus=prediction.get("status", "VALID"),
+            timestamp=prediction.get("timestamp", 0),
+            display_value=str(range_value),
+            unit=unit,
+        )
+
+    @staticmethod
+    def _car_distance_unit(car_detail, class_instance) -> str:
+        """Return the distance unit the car reports rangeelectric in, KILOMETERS if unknown.
+
+        The unit follows the setting in the Mercedes app. The current message
+        wins; partial updates often lack rangeelectric, so the stored value is
+        the fallback.
+        """
+        unit = (car_detail.get("attributes", {}).get("rangeelectric") or {}).get("distance_unit")
+        if not unit:
+            stored = getattr(class_instance, "rangeelectric", None)
+            unit = getattr(stored, "unit", None)
+        return unit if unit in ("KILOMETERS", "MILES") else "KILOMETERS"
 
     def _get_car_values_handle_endofchargetime(self, car_detail, class_instance, option, update, vin: str):
         # Beginning with CLA 2025 charge end time is part of chargingPredictionMaxSoc
