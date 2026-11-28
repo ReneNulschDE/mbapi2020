@@ -304,14 +304,16 @@ def warn_on_unknown_fields_from_bytes(raw: bytes, descriptor, *, label: str) -> 
 
 
 def diagnose_proto_message(message, raw_bytes: bytes, descriptor, *, label: str) -> None:
-    """Run scanner + roundtrip together; roundtrip stays DEBUG when scanner is clean.
+    """Run the unknown-field scanner, then log a roundtrip size mismatch at DEBUG.
 
-    Rationale: a roundtrip size mismatch without an unknown-field finding is
-    almost always proto3 default-omission (server sends ``value: 0`` explicitly,
-    re-serialization drops it). That's cosmetic — surfacing it as WARNING just
-    adds noise once the descriptor is actually complete.
+    The size mismatch says nothing about unknown fields: the parser keeps them
+    and writes them back on reserialize. What it measures is proto3
+    default-omission - the server sends ``value: 0`` explicitly and
+    reserialization drops it. That is cosmetic, and blaming it on the unknown
+    fields found in the same message sent people looking for a cause that was
+    not there. Unknown fields are reported by the scanner on their own.
     """
-    unknowns = warn_on_unknown_fields_from_bytes(raw_bytes, descriptor, label=label)
+    warn_on_unknown_fields_from_bytes(raw_bytes, descriptor, label=label)
 
     try:
         rebuilt_len = len(message.SerializeToString())
@@ -323,16 +325,12 @@ def diagnose_proto_message(message, raw_bytes: bytes, descriptor, *, label: str)
     if rebuilt_len == raw_len:
         return
 
-    level = logging.WARNING if unknowns else logging.DEBUG
-    cause = "local .proto definition likely incomplete" if unknowns else "likely proto3 default-omission"
-    LOGGER.log(
-        level,
-        "Proto roundtrip size mismatch for %s: raw=%d reserialized=%d delta=%d — %s",
+    LOGGER.debug(
+        "Proto roundtrip size mismatch for %s: raw=%d reserialized=%d delta=%d — explicitly sent default values",
         label,
         raw_len,
         rebuilt_len,
         rebuilt_len - raw_len,
-        cause,
     )
 
 
