@@ -116,3 +116,24 @@ def test_diagnose_keeps_quiet_about_the_roundtrip_when_the_field_is_unknown(capl
 
     assert "field=28" in caplog.text
     assert "roundtrip size mismatch" not in caplog.text
+
+
+def test_a_size_mismatch_next_to_an_unknown_field_stays_debug(caplog):
+    """The mismatch comes from explicit defaults, not from the unknown field.
+
+    An empty tracking_id sent explicitly is dropped on reserialize, while the
+    unknown field 28 is written back. The size differs by the default alone,
+    so the mismatch must not be raised to WARNING or blamed on the .proto.
+    """
+    raw = _FIELD_28 + bytes.fromhex("2a00")  # PushMessage.tracking_id = "" sent explicitly
+    message = vehicle_events_pb2.PushMessage()
+    message.ParseFromString(raw)
+    assert len(message.SerializeToString()) == len(raw) - 2
+
+    with caplog.at_level(logging.DEBUG):
+        diagnose_proto_message(message, raw, message.DESCRIPTOR, label="vehicle_status_updates")
+
+    mismatch = [record for record in caplog.records if "roundtrip size mismatch" in record.getMessage()]
+    assert [record.levelno for record in mismatch] == [logging.DEBUG]
+    assert "incomplete" not in mismatch[0].getMessage()
+    assert "field=28" in caplog.text
