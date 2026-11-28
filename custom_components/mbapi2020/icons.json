@@ -26,6 +26,7 @@
     "windows_open": "mdi:car-door",
     "windows_close": "mdi:car-door",
     "windows_move": "mdi:car-door",
+    "windows_ventilate": "mdi:window-open",
     "send_route": "mdi:routes",
     "temperature_configure": "mdi:temperature-check"
   },
