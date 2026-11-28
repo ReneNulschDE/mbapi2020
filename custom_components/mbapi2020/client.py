@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 from datetime import datetime
 import json
@@ -13,7 +14,7 @@ import traceback
 from typing import Any
 import uuid
 
-from aiohttp import ClientSession
+from aiohttp import ClientError, ClientSession
 from google.protobuf.json_format import MessageToJson
 
 from custom_components.mbapi2020.app_version import AppVersionManager
@@ -64,6 +65,7 @@ from .const import (
     DEFAULT_SOCKET_MIN_RETRY,
     SIGPOS_HORN_TYPES,
 )
+from .errors import MbapiError, MBAuthError
 from .helper import LogHelper as loghelper
 from .oauth import Oauth
 from .vsu_helper import normalize_vsu_car
@@ -162,6 +164,45 @@ SIGPOS_TYPE_DEFAULTS: dict[int, tuple[int, int, int]] = {
 }
 
 
+# The car pushes a command_capabilities_update when the commands it accepts
+# change. Its proto names differ from the REST names the code expects
+# (BATTERY_CHARGE_PROGRAM vs BATTERY_CHARGE_PROGRAM_CONFIGURE), so the update is
+# only a trigger to fetch the REST list again. Pushes tend to come in bursts
+# (a full update followed by partial ones), which the delay folds into one call.
+CAPABILITIES_REFRESH_DELAY = 5
+
+
+def command_capability_features(capabilities: dict[str, Any] | None) -> dict[str, bool]:
+    """Derive the feature flags of the command capabilities list.
+
+    Every command becomes a flag named after it, true while the car accepts it.
+    Some commands add flags of their own: the seat capability of
+    ZEV_PRECONDITION_CONFIGURE_SEATS, SIGPOS_START_HORN when an acoustic
+    signaling mode is allowed, and CHARGE_PROGRAM_CONFIGURE only with MAX_SOC.
+    """
+    features: dict[str, bool] = {}
+    for command in (capabilities or {}).get("commands") or []:
+        name = command.get("commandName")
+        available = bool(command.get("isAvailable"))
+        features[name] = available
+        parameters = command.get("parameters") or []
+        if name == "ZEV_PRECONDITION_CONFIGURE_SEATS":
+            information = command.get("capabilityInformation")
+            if information:
+                features[information[0]] = available
+        if name == "SIGPOS_START":
+            allowed_sigpos_types: set[str] = set()
+            for parameter in parameters:
+                if parameter.get("parameterName", "") == "SIGPOS_TYPE":
+                    allowed_sigpos_types = set(parameter.get("allowedEnums") or [])
+            features["SIGPOS_START_HORN"] = available and bool(allowed_sigpos_types.intersection(SIGPOS_HORN_TYPES))
+        if name == "CHARGE_PROGRAM_CONFIGURE":
+            features["CHARGE_PROGRAM_CONFIGURE"] = any(
+                parameter.get("parameterName", "") == "MAX_SOC" for parameter in parameters
+            )
+    return features
+
+
 class Client:
     """define the client."""
 
@@ -222,6 +263,8 @@ class Client:
         )
 
         self.cars: dict[str, Car] = {}
+        # VINs with a capabilities refresh scheduled but not yet run
+        self._capabilities_refresh_pending: set[str] = set()
 
     @property
     def pin(self) -> str:
@@ -359,6 +402,34 @@ class Client:
             LOGGER.debug("vehicle_status_updates Sequence: %s", sequence_number)
             ack_command = client_pb2.ClientMessage()
             ack_command.acknowledge_vehicle_status_updates.sequence_number = sequence_number
+            return ack_command
+
+        if msg_type == "command_capabilities_update":
+            self._write_debug_output(data, "ccu")
+            update = data.command_capabilities_update
+            LOGGER.debug(
+                "command_capabilities_update for %s, full update: %s, Sequence: %s",
+                loghelper.Mask_VIN(update.fin_or_vin),
+                update.full_update,
+                update.sequence_number,
+            )
+            self._schedule_capabilities_refresh(update.fin_or_vin)
+            ack_command = client_pb2.ClientMessage()
+            ack_command.acknowledge_command_capabilities_update.sequence_number = update.sequence_number
+            return ack_command
+
+        if msg_type == "refresh_vehicle_status_update":
+            # The answer to a refresh_vehicle_status request. The component sends
+            # none, but the backend may still deliver one, and the app acks it.
+            self._write_debug_output(data, "rvs")
+            update = data.refresh_vehicle_status_update
+            LOGGER.debug(
+                "refresh_vehicle_status_update state: %s, Sequence: %s",
+                update.state,
+                update.sequence_number,
+            )
+            ack_command = client_pb2.ClientMessage()
+            ack_command.acknowledge_refresh_vehicle_status_updates.sequence_number = update.sequence_number
             return ack_command
 
         self._write_debug_output(data, "unk")
@@ -3363,6 +3434,44 @@ class Client:
         """Execute a car command."""
         LOGGER.debug("execute_car_command - ws-connection: %s", self.websocket.connection_state)
         await self.websocket.call(message.SerializeToString(), car_command=True)
+
+    def _schedule_capabilities_refresh(self, vin: str) -> None:
+        """Fetch the command capabilities of a car again, once per burst of pushes."""
+        if vin not in self.cars or vin in self.excluded_cars or vin in self._capabilities_refresh_pending:
+            return
+        self._capabilities_refresh_pending.add(vin)
+        self.config_entry.async_create_background_task(
+            self._hass,
+            self._refresh_command_capabilities(vin),
+            f"mbapi2020 capabilities refresh {loghelper.Mask_VIN(vin)}",
+        )
+
+    async def _refresh_command_capabilities(self, vin: str, delay: float = CAPABILITIES_REFRESH_DELAY) -> None:
+        """Replace the command capabilities of a car with a fresh REST copy.
+
+        A failed or unusable answer keeps the capabilities the car had, so a
+        backend hiccup never turns the capability checks off.
+        """
+        try:
+            await asyncio.sleep(delay)
+            capabilities = await self.webapi.get_car_capabilities_commands(vin)
+        except (ClientError, MBAuthError, MbapiError) as err:
+            LOGGER.info("Refreshing the command capabilities of %s failed: %s", loghelper.Mask_VIN(vin), err)
+            return
+        finally:
+            self._capabilities_refresh_pending.discard(vin)
+
+        current_car = self.cars.get(vin)
+        if not current_car or not isinstance(capabilities, dict) or not isinstance(capabilities.get("commands"), list):
+            LOGGER.debug("No usable command capabilities for %s, keeping the current ones", loghelper.Mask_VIN(vin))
+            return
+
+        self._hass.async_add_executor_job(
+            self.write_debug_json_output, capabilities, f"ca-{loghelper.Mask_VIN(vin)}-", True
+        )
+        current_car.capabilities = capabilities
+        current_car.features.update(command_capability_features(capabilities))
+        LOGGER.debug("Command capabilities of %s refreshed", loghelper.Mask_VIN(vin))
 
     def _is_car_feature_available(self, vin: str, feature: str = "", feature_list=None) -> bool:
         if self.config_entry.options.get(CONF_FT_DISABLE_CAPABILITY_CHECK, False):
