@@ -2005,19 +2005,7 @@ class Client:
         switched off - and nothing is then rejected on this ground.
         """
         current_car = self.cars.get(vin)
-        if not current_car:
-            return {}
-
-        for command in (current_car.capabilities or {}).get("commands") or []:
-            if command.get("commandName") != "WEEK_PROFILE_CONFIGURE_V2" or not command.get("isAvailable"):
-                continue
-            return {
-                parameter["parameterName"]: parameter
-                for parameter in command.get("parameters") or []
-                if parameter.get("parameterName")
-            }
-
-        return {}
+        return current_car.get_command_parameters("WEEK_PROFILE_CONFIGURE_V2") if current_car else {}
 
     @staticmethod
     def _week_profile_schedule_type(name: str | None, days, allowed: set[str]) -> int:
@@ -2881,15 +2869,8 @@ class Client:
         current_car = self.cars.get(vin)
         if not current_car:
             return set()
-
-        for command in (current_car.capabilities or {}).get("commands") or []:
-            if command.get("commandName") != "SIGPOS_START" or not command.get("isAvailable"):
-                continue
-            for parameter in command.get("parameters") or []:
-                if parameter.get("parameterName") == "SIGPOS_TYPE":
-                    return set(parameter.get("allowedEnums") or [])
-
-        return set()
+        sigpos_type = current_car.get_command_parameters("SIGPOS_START").get("SIGPOS_TYPE") or {}
+        return set(sigpos_type.get("allowedEnums") or [])
 
     def _preferred_horn_sigpos_type(self, vin: str) -> int | None:
         """Pick the acoustic signaling mode of the car, in the order the app prefers.
