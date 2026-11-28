@@ -463,6 +463,20 @@
         }
       }
     },
+    "windows_ventilate": {
+      "name": "Windows ventilate",
+      "description": "Ventilate the windows of a car defined by a vin. PIN setup required. See options dialog of the integration.",
+      "fields": {
+        "vin": {
+          "name": "Vin",
+          "description": "Vin/Fin of the car"
+        },
+        "pin": {
+          "name": "Pin",
+          "description": "Security pin, required if not stored in the settings."
+        }
+      }
+    },
     "windows_move": {
       "name": "Windows move",
       "description": "Move the windows of a car defined by a vin to a new position. PIN setup required. See options dialog of the integration.",
@@ -996,6 +1010,9 @@
       },
       "btn_sigpos_start_now": {
         "name": "Flash lights"
+      },
+      "btn_windows_ventilate": {
+        "name": "Ventilate windows"
       }
     }
   },

@@ -3354,11 +3354,21 @@ class Client:
                 loghelper.Mask_VIN(vin),
             )
 
+    def _resolve_window_pin(self, vin: str, pin: str, action: str) -> str | None:
+        """Return the PIN given to the service, else the one stored in the options."""
+        resolved = pin if (pin and pin.strip()) else self.pin
+        if not resolved:
+            LOGGER.warning(
+                "Can't %s the windows - car %s. PIN not given. Please set the PIN -> Integration, Options or use the optional parameter of the service.",
+                action,
+                loghelper.Mask_VIN(vin),
+            )
+            return None
+        return resolved
+
     async def windows_open(self, vin: str, pin: str = ""):
         """Send a window open command to the car."""
         LOGGER.info("Start windows_open for vin %s", loghelper.Mask_VIN(vin))
-
-        _pin: str = None
 
         if not self._is_car_feature_available(vin, "WINDOWS_OPEN"):
             LOGGER.warning(
@@ -3367,16 +3377,8 @@ class Client:
             )
             return
 
-        if pin and pin.strip():
-            _pin = pin
-        else:
-            _pin = self.pin
-
+        _pin = self._resolve_window_pin(vin, pin, "open")
         if not _pin:
-            LOGGER.warning(
-                "Can't open the windows - car %s. PIN not given. Please set the PIN -> Integration, Options or use the optional parameter of the service.",
-                loghelper.Mask_VIN(vin),
-            )
             return
 
         message = client_pb2.ClientMessage()
@@ -3409,6 +3411,29 @@ class Client:
         await self.execute_car_command(message)
         LOGGER.info("End windows_close for vin %s", loghelper.Mask_VIN(vin))
 
+    async def windows_ventilate(self, vin: str, pin: str = ""):
+        """Send a window ventilate command to the car."""
+        LOGGER.info("Start windows_ventilate for vin %s", loghelper.Mask_VIN(vin))
+
+        if not self._is_car_feature_available(vin, "WINDOWS_VENTILATE"):
+            LOGGER.warning(
+                "Can't ventilate the windows for car %s. Feature not marked as available for this car.",
+                loghelper.Mask_VIN(vin),
+            )
+            return
+
+        _pin = self._resolve_window_pin(vin, pin, "ventilate")
+        if not _pin:
+            return
+
+        message = client_pb2.ClientMessage()
+        message.commandRequest.vin = vin
+        message.commandRequest.request_id = str(uuid.uuid4())
+        message.commandRequest.windows_ventilate.pin = _pin
+
+        await self.execute_car_command(message)
+        LOGGER.info("End windows_ventilate for vin %s", loghelper.Mask_VIN(vin))
+
     async def windows_move(
         self, vin: str, front_left: int, front_right: int, rear_left: int, rear_right: int, pin: str = ""
     ):
@@ -3422,16 +3447,8 @@ class Client:
             rear_right,
         )
 
-        if pin and pin.strip():
-            _pin = pin
-        else:
-            _pin = self.pin
-
+        _pin = self._resolve_window_pin(vin, pin, "move")
         if not _pin:
-            LOGGER.warning(
-                "Can't move the windows - car %s. PIN not given. Please set the PIN -> Integration, Options or use the optional parameter of the service.",
-                loghelper.Mask_VIN(vin),
-            )
             return
 
         if not self._is_car_feature_available(vin, "variableOpenableWindow"):

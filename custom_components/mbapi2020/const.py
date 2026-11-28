@@ -170,6 +170,7 @@ SERVICE_PRECONDITIONING_CONFIGURE = "preconditioning_configure"
 SERVICE_WINDOWS_OPEN = "windows_open"
 SERVICE_WINDOWS_CLOSE = "windows_close"
 SERVICE_WINDOWS_MOVE = "windows_move"
+SERVICE_WINDOWS_VENTILATE = "windows_ventilate"
 SERVICE_DOWNLOAD_IMAGES = "download_images"
 SERVICE_PRECONDITIONING_CONFIGURE_SEATS = "preconditioning_configure_seats"
 SERVICE_TEMPERATURE_CONFIGURE = "temperature_configure"
@@ -738,6 +739,22 @@ BUTTONS = {
         "SIGPOS_START",
         None,
         "mdi:flashlight",
+        None,
+        False,
+        None,
+        None,
+        None,
+        None,
+    ],
+    "btn_windows_ventilate": [
+        "Ventilate windows",
+        None,  # Deprecated: DO NOT USE
+        None,
+        "windows_ventilate",
+        None,
+        "WINDOWS_VENTILATE",
+        None,
+        "mdi:window-open",
         None,
         False,
         None,
