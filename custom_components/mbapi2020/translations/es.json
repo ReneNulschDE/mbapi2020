@@ -259,7 +259,7 @@
     },
     "preconditioning_configure_seats": {
       "name": "Configurar preacondicionamiento de asientos",
-      "description": "Enviar un comando de configuración de preacondicionamiento de asientos a un coche definido por un VIN.",
+      "description": "Enviar un comando de configuración de preacondicionamiento de asientos a un coche definido por un VIN. Los asientos que se dejen vacíos conservan su ajuste actual.",
       "fields": {
         "vin": {
           "name": "Vin",
@@ -267,19 +267,19 @@
         },
         "front_left": {
           "name": "Frente izquierdo",
-          "description": "Activar si el asiento delantero izquierdo debe ser preacondicionado."
+          "description": "Activar si el asiento delantero izquierdo debe ser preacondicionado. Déjalo vacío para conservar el ajuste actual."
         },
         "front_right": {
           "name": "Frente derecho",
-          "description": "Activar si el asiento delantero derecho debe ser preacondicionado."
+          "description": "Activar si el asiento delantero derecho debe ser preacondicionado. Déjalo vacío para conservar el ajuste actual."
         },
         "rear_left": {
           "name": "Detrás izquierdo",
-          "description": "Activar si el asiento trasero izquierdo debe ser preacondicionado."
+          "description": "Activar si el asiento trasero izquierdo debe ser preacondicionado. Déjalo vacío para conservar el ajuste actual."
         },
         "rear_right": {
           "name": "Detrás derecho",
-          "description": "Activar si el asiento trasero derecho debe ser preacondicionado."
+          "description": "Activar si el asiento trasero derecho debe ser preacondicionado. Déjalo vacío para conservar el ajuste actual."
         }
       }
     },
@@ -351,11 +351,23 @@
     },
     "sigpos_start": {
       "name": "Iniciar señal de posición",
-      "description": "Iniciar señalización de luz de un coche definido por un vin.",
+      "description": "Iniciar la señalización luminosa y/o acústica de un coche definido por un vin. Los modos de señalización que acepta el coche se indican en la capacidad de comando SIGPOS_TYPE.",
       "fields": {
         "vin": {
           "name": "Vin",
           "description": "Vin/Fin del coche"
+        },
+        "sigpos_type": {
+          "name": "Modo de señalización",
+          "description": "Modo de señalización: 0=LIGHT_ONLY, 1=HORN_ONLY, 2=LIGHT_AND_HORN, 3=PANIC_ALARM. Los modos de claxon no están disponibles en todos los modelos."
+        },
+        "sigpos_duration": {
+          "name": "Duración",
+          "description": "Duración de la señalización en segundos. La app Mercedes me usa 8. Algunos coches limitan este valor; consulta la capacidad de comando SIGPOS_DURATION."
+        },
+        "horn_repeat": {
+          "name": "Repeticiones de claxon",
+          "description": "(Opcional) Número de repeticiones del claxon (0-30). Se deriva del modo de señalización si se omite."
         }
       }
     },
@@ -399,7 +411,7 @@
     },
     "temperature_configure": {
       "name": "Configurar temperatura objetivo (preacond/auxheat)",
-      "description": "Configurar las temperaturas objetivo de preacondicionamiento/calefacción auxiliar para zonas en un coche definido por un VIN.",
+      "description": "Configurar las temperaturas objetivo de preacondicionamiento/calefacción auxiliar para zonas en un coche definido por un VIN. Solo se pueden ajustar las zonas compatibles con el coche.",
       "fields": {
         "vin": {
           "name": "Vin",
@@ -408,6 +420,10 @@
         "front_left": {
           "name": "Frente izquierdo",
           "description": "Temperatura objetivo para la zona frontal izquierda en CELSIUS."
+        },
+        "front_center": {
+          "name": "Frente central",
+          "description": "Temperatura objetivo para la zona frontal central en CELSIUS. (coches con una sola zona delantera)"
         },
         "front_right": {
           "name": "Frente derecho",
@@ -444,6 +460,20 @@
         "vin": {
           "name": "Vin",
           "description": "Vin/Fin del coche"
+        }
+      }
+    },
+    "windows_ventilate": {
+      "name": "Ventilar ventanas",
+      "description": "Ventilar las ventanas de un coche definido por un vin. Se requiere configuración de PIN. Consulta el diálogo de opciones de la integración.",
+      "fields": {
+        "vin": {
+          "name": "Vin",
+          "description": "Vin/Fin del coche"
+        },
+        "pin": {
+          "name": "Pin",
+          "description": "PIN de seguridad, requerido si no está almacenado en la configuración."
         }
       }
     },
@@ -568,6 +598,52 @@
           "description": "Hora de fin de la ventana de pausa de carga (Temporizador 4)"
         }
       }
+    },
+    "week_profile_configure": {
+      "name": "Configurar perfil semanal",
+      "description": "Añadir, modificar o eliminar una entrada del perfil semanal de salida. El coche reemplaza todo su perfil en cada llamada, por lo que las entradas no indicadas se reenvían sin cambios. Las opciones aceptadas varían según el modelo; una llamada no compatible se rechaza con una explicación.",
+      "fields": {
+        "vin": {
+          "name": "Vin",
+          "description": "Vin/Fin del coche"
+        },
+        "operation": {
+          "name": "Operación",
+          "description": "Qué hacer con la entrada. Añadir no requiere identificador, el coche asigna uno; modificar y eliminar sí lo necesitan."
+        },
+        "identifier": {
+          "name": "Entrada",
+          "description": "Identificador de la entrada, tal como aparece en el sensor de perfil semanal activo. Obligatorio para modificar o eliminar una entrada, y rechazado al añadir una."
+        },
+        "time": {
+          "name": "Hora",
+          "description": "Hora de salida de la entrada. Obligatoria al añadir una entrada, opcional al modificarla."
+        },
+        "days": {
+          "name": "Días de la semana",
+          "description": "Días de la semana a los que aplica la entrada. Una entrada sin días se ejecuta una sola vez."
+        },
+        "active": {
+          "name": "Activo",
+          "description": "Indica si el coche sigue esta entrada"
+        },
+        "charging": {
+          "name": "Carga",
+          "description": "Cargar el coche para esta entrada. No es compatible con todos los coches."
+        },
+        "precond": {
+          "name": "Preclimatización",
+          "description": "Preacondicionar el coche para esta entrada. No es compatible con todos los coches."
+        },
+        "battery_precond": {
+          "name": "Acondicionamiento de batería",
+          "description": "Preacondicionar la batería de alto voltaje para esta entrada. No es compatible con todos los coches."
+        },
+        "schedule_type": {
+          "name": "Repetición",
+          "description": "Indica si la entrada se repite. Se deriva de los días de la semana si se deja vacío. La mayoría de los coches solo aceptan 'Sin selección'."
+        }
+      }
     }
   },
   "entity": {
@@ -595,6 +671,38 @@
           "4": "Calefacción posterior",
           "5": "Ventilación posterior",
           "6": "Calefacción automática"
+        }
+      },
+      "chargecoupleracstatus": {
+        "state": {
+          "0": "Conectado en ambos lados",
+          "1": "Conectado solo en el lado del coche",
+          "2": "No conectado",
+          "3": "Desconocido",
+          "4": "Desconocido por avería"
+        }
+      },
+      "chargecouplerdcstatus": {
+        "state": {
+          "0": "Conectado en ambos lados",
+          "1": "Conectado solo en el lado del coche",
+          "2": "No conectado",
+          "3": "Desconocido",
+          "4": "Desconocido por avería"
+        }
+      },
+      "chargecoupleraclockstatus": {
+        "state": {
+          "0": "Bloqueado",
+          "1": "Desbloqueado",
+          "2": "Desconocido"
+        }
+      },
+      "chargecouplerdclockstatus": {
+        "state": {
+          "0": "Bloqueado",
+          "1": "Desbloqueado",
+          "2": "Desconocido"
         }
       },
       "chargeflapacstatus": {
@@ -873,6 +981,23 @@
         "name": "Control climático previo a la entrada"
       }
     },
+    "cover": {
+      "windows": {
+        "name": "Ventanillas"
+      },
+      "window_front_left": {
+        "name": "Ventanilla delantera izquierda"
+      },
+      "window_front_right": {
+        "name": "Ventanilla delantera derecha"
+      },
+      "window_rear_left": {
+        "name": "Ventanilla trasera izquierda"
+      },
+      "window_rear_right": {
+        "name": "Ventanilla trasera derecha"
+      }
+    },
     "button": {
       "btn_preheat_start_now": {
         "name": "Iniciar preclimatización"
@@ -880,8 +1005,14 @@
       "btn_preheat_stop_now": {
         "name": "Detener preclimatización"
       },
+      "btn_sigpos_horn_start_now": {
+        "name": "Tocar claxon"
+      },
       "btn_sigpos_start_now": {
         "name": "Destellar luces"
+      },
+      "btn_windows_ventilate": {
+        "name": "Ventilar ventanillas"
       }
     }
   },
@@ -904,6 +1035,32 @@
       "options": {
         "0": "Bajo",
         "30": "Alto"
+      }
+    },
+    "week_profile_configure_days": {
+      "options": {
+        "monday": "Lunes",
+        "tuesday": "Martes",
+        "wednesday": "Miércoles",
+        "thursday": "Jueves",
+        "friday": "Viernes",
+        "saturday": "Sábado",
+        "sunday": "Domingo"
+      }
+    },
+    "week_profile_configure_schedule_type": {
+      "options": {
+        "no_selection": "Sin selección",
+        "recurring": "Semanal",
+        "non_recurring": "Una vez",
+        "non_recurring_auto_delete": "Una vez y eliminar"
+      }
+    },
+    "week_profile_configure_operation": {
+      "options": {
+        "add": "Añadir entrada",
+        "update": "Modificar entrada",
+        "delete": "Eliminar entrada"
       }
     }
   }
