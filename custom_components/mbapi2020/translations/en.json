@@ -13,7 +13,7 @@
       "pinrequest_failed": "Could not send the verification code. Please try again.",
       "token_with_pin_request_failed": "The verification code is wrong or expired.",
       "captcha_not_done": "No captcha result received yet. Open the link above, finish the slide captcha, then click Submit again.",
-      "rate_limited": "The Mercedes-Benz server is rate limiting logins (HTTP 429). Wait at least 15 minutes, then try again with a fresh slide captcha. Do not click Submit repeatedly - it extends the lockout."
+      "rate_limited": "The Mercedes-Benz server is rate limiting logins (HTTP 429). This lockout lasts for hours, often until the next day. Do not click Submit repeatedly - every retry extends it."
     },
     "step": {
       "user": {

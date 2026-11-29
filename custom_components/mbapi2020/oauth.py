@@ -658,7 +658,7 @@ class Oauth:
                 if resp.status == 429:
                     # Throttled: neither the credentials nor the token are wrong,
                     # so surface a dedicated error the config flow can translate
-                    # into a "wait a few minutes" message.
+                    # into a "wait hours, not minutes" message.
                     raw_retry_after = resp.headers.get("Retry-After")
                     try:
                         retry_after = int(raw_retry_after) if raw_retry_after else None
