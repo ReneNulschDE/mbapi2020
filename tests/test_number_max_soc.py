@@ -104,7 +104,7 @@ def test_number_max_soc_mbos_limits_unit_and_optimistic_update() -> None:
     car.electric.maxSocUpperLimit = CarAttribute("100", "VALID", 100, "100", "PERCENT")
 
     executed: list[client_pb2.ClientMessage] = []
-    client.execute_car_command = AsyncMock(side_effect=lambda msg: executed.append(msg))
+    client.execute_car_command = AsyncMock(side_effect=executed.append)
     coord = _make_coordinator(client)
 
     num = MercedesMeNumber(NUMBER_DESCRIPTIONS[0], car.finorvin, coord)
@@ -188,7 +188,7 @@ def test_number_max_soc_mbux_and_ice_filtering() -> None:
     _register_car(client, "W1N00000000000ICE", features={"AUXHEAT_START": True}, commands=[])
 
     executed: list[client_pb2.ClientMessage] = []
-    client.execute_car_command = AsyncMock(side_effect=lambda msg: executed.append(msg))
+    client.execute_car_command = AsyncMock(side_effect=executed.append)
 
     coord = _make_coordinator(client)
     coord.hass = SimpleNamespace(data={DOMAIN: {"test_entry": coord}})
