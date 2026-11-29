@@ -16,6 +16,8 @@ from homeassistant.helpers.issue_registry import IssueSeverity, async_create_iss
 from homeassistant.helpers.storage import STORAGE_DIR
 
 from .client import Client
+from .china_captcha import consume_captcha_token, ensure_captcha_view
+from .china_captcha_frontend import async_setup_captcha_frontend, fire_open_captcha
 from .const import (
     CONF_ALLOWED_REGIONS,
     CONF_DEBUG_FILE_SAVE,
@@ -32,7 +34,13 @@ from .const import (
     TOKEN_FILE_PREFIX,
     VERIFY_SSL,
 )
-from .errors import MbapiError, MBAuth2FAError, MBAuthError, MBLegalTermsError
+from .errors import (
+    MbapiError,
+    MBAuth2FAError,
+    MBAuthError,
+    MBLegalTermsError,
+    MBRateLimitedError,
+)
 
 AUTH_METHOD_TOKEN = "token"
 AUTH_METHOD_USERPASS = "userpass"
@@ -104,29 +112,16 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             user_input[CONF_USERNAME] = user_input[CONF_USERNAME].strip()
 
             if is_china:
-                nonce = str(uuid.uuid4())
-                user_input["nonce"] = nonce
-                user_input["device_guid"] = client.oauth._device_guid  # noqa: SLF001
-                errors = {}
-
-                try:
-                    await client.oauth.request_pin(user_input[CONF_USERNAME], nonce)
-                except (MBAuthError, MbapiError):
-                    errors = {"base": "pinrequest_failed"}
-                    return self.async_show_form(step_id="credentials", data_schema=schema, errors=errors)
-
-                if not errors:
-                    self._data = user_input
-                    return await self.async_step_pin()
-
-                LOGGER.error("Request PIN error: %s", errors)
-
+                # The BFF only sends the PIN when the request carries a YiDun
+                # slider token, so collect that first (next step) before
+                # touching /v1/login. Keep everything else for the PIN exchange.
                 self._data = {
                     CONF_USERNAME: user_input[CONF_USERNAME],
                     CONF_REGION: user_input[CONF_REGION],
-                    "nonce": nonce,
-                    "device_guid": user_input["device_guid"],
+                    "nonce": str(uuid.uuid4()),
+                    "device_guid": client.oauth._device_guid,  # noqa: SLF001
                 }
+                return await self.async_step_china_captcha()
             else:
                 try:
                     token_info = await client.oauth.async_login_new(
@@ -167,6 +162,60 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(step_id="credentials", data_schema=schema)
 
+    async def async_step_china_captcha(self, user_input=None):
+        """Solve the YiDun slide captcha that guards ``POST /v1/login``.
+
+        HA only imports ``config_flow`` during "Add Integration", so the
+        integration's ``async_setup`` has not registered the captcha view yet -
+        :func:`ensure_captcha_view` does it here (idempotent).
+        """
+        ensure_captcha_view(self.hass)
+        # Inject the script that pops the captcha page open in a new tab. Only
+        # affects pages loaded after this call, so the markdown link stays as
+        # the manual fallback.
+        await async_setup_captcha_frontend(self.hass)
+        # Root-relative on purpose: the captcha view is served by this very HA
+        # instance, so the link has to follow whatever address the user is
+        # actually browsing (IP, hostname, reverse proxy, cloud URL) instead of
+        # a fixed internal URL from the config.
+        captcha_url = f"/api/{DOMAIN}/captcha/{self.flow_id}"
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            captcha_token = consume_captcha_token(self.hass, self.flow_id)
+            if not captcha_token:
+                LOGGER.warning("China captcha token missing for flow %s", self.flow_id)
+                errors = {"base": "captcha_not_done"}
+            else:
+                LOGGER.debug("China captcha token received (len=%d)", len(captcha_token))
+                session = async_get_clientsession(self.hass, VERIFY_SSL)
+                client = Client(self.hass, session, None, region=REGION_CHINA)
+                try:
+                    await client.oauth.request_pin(self._data[CONF_USERNAME], self._data["nonce"], captcha_token)
+                except MBRateLimitedError as err:
+                    # The token has already been counted server-side; retrying
+                    # with it only extends the block, so ask the user to wait.
+                    LOGGER.error("China PIN request rate limited: %s", err)
+                    errors = {"base": "rate_limited"}
+                except (MBAuthError, MbapiError) as err:
+                    LOGGER.error("China PIN request failed: %s", err)
+                    errors = {"base": "pinrequest_failed"}
+                else:
+                    LOGGER.debug("PIN requested, waiting for the user's code")
+                    return await self.async_step_pin()
+
+        if user_input is None:
+            # Ask the injected frontend script to open the page in a new tab so
+            # the dialog (and this flow's state) is not replaced.
+            fire_open_captcha(self.hass, self.flow_id, captcha_url)
+
+        return self.async_show_form(
+            step_id="china_captcha",
+            data_schema=vol.Schema({}),
+            description_placeholders={"captcha_url": captcha_url},
+            errors=errors,
+        )
+
     async def async_step_pin(self, user_input=None):
         """Handle the step where the user inputs his/her station."""
 
@@ -181,8 +230,15 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             session = async_get_clientsession(self.hass, VERIFY_SSL)
 
             client = Client(self.hass, session, new_config_entry, self._data[CONF_REGION])
+            if self._data.get("device_guid"):
+                # The CIAM password grant is bound to the device that requested
+                # the PIN; a fresh random GUID here would fail with invalid_grant.
+                client.oauth._device_guid = self._data["device_guid"]  # noqa: SLF001
             try:
                 result = await client.oauth.request_access_token_with_pin(self._data[CONF_USERNAME], pin, nonce)
+            except MBRateLimitedError as error:
+                LOGGER.error("Request token error - rate limited: %s", error)
+                errors = {"base": "rate_limited"}
             except MbapiError as error:
                 LOGGER.error("Request token error: %s", error)
                 errors = {"base": "token_with_pin_request_failed"}

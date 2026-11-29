@@ -9,7 +9,11 @@
       "invalid_auth": "invalid_auth",
       "unknown": "Unknown error. Please check the Home Assistant log for more information.",
       "2fa_required": "Two-factor authentication (2FA) accounts are not supported.",
-      "legal_terms": "You need to accept the legal terms in the Mercedes website first"
+      "legal_terms": "You need to accept the legal terms in the Mercedes website first",
+      "pinrequest_failed": "Could not send the verification code. Please try again.",
+      "token_with_pin_request_failed": "The verification code is wrong or expired.",
+      "captcha_not_done": "No captcha result received yet. Open the link above, finish the slide captcha, then click Submit again.",
+      "rate_limited": "The Mercedes-Benz server is rate limiting logins (HTTP 429). Wait at least 15 minutes, then try again with a fresh slide captcha. Do not click Submit repeatedly - it extends the lockout."
     },
     "step": {
       "user": {
@@ -21,7 +25,7 @@
       },
       "credentials": {
         "data": {
-          "username": "MB username (email address)",
+          "username": "MB username (e-mail address or phone number)",
           "password": "Password"
         },
         "description": "Enter your account details.",
@@ -33,6 +37,11 @@
         },
         "description": "Enter the TAN you have received via eMail or SMS to complete the authentication. If you have not received a TAN, please check your email inbox (and spam folder) or your SMS messages.",
         "title": "Mercedes ME 2020 - TAN"
+      },
+      "china_captcha": {
+        "data": {},
+        "description": "China logins are protected by a slide captcha. Click the link below - it opens in a **new tab**:\n\n[👉 Open the captcha page]({captcha_url})\n\nFinish the slide captcha; the result is returned automatically. Once you see \"Verified\", come back to this tab and click Submit.",
+        "title": "Mercedes ME 2020 - Slide captcha"
       }
     }
   },

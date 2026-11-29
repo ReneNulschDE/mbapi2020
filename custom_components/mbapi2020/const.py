@@ -102,7 +102,11 @@ RIS_APPLICATION_VERSION_CN = "1.67.0"
 RIS_APPLICATION_VERSION_PA = "1.71.0"
 RIS_APPLICATION_VERSION = "1.73.0"
 RIS_SDK_VERSION = "4.20.1"
-RIS_SDK_VERSION_CN = "2.132.2"
+# China: the BFF evaluates forceUpdate against ris-sdk-version. Values below
+# 4.x (e.g. the old 2.132.2) come back as forceUpdate=FORCE, which blocks the
+# login endpoints. Verified 2026-11-27: 4.6.7 -> forceUpdate=OK for every
+# app-version / iOS-version / User-Agent combination that was tested.
+RIS_SDK_VERSION_CN = "4.6.7"
 RIS_OS_VERSION = "26.3"
 RIS_OS_NAME = "ios"
 X_APPLICATIONNAME = "mycar-store-ece"
@@ -110,6 +114,17 @@ X_APPLICATIONNAME_ECE = "mycar-store-ece"
 X_APPLICATIONNAME_CN = "mycar-store-cn"
 X_APPLICATIONNAME_US = "mycar-store-us"
 X_APPLICATIONNAME_AP = "mycar-store-ap"
+
+# --- China login: BFF /v1/login is protected by a YiDun slide captcha --------
+# Values taken from the China app's WKWebView traffic (2026-11-27):
+#   GET https://c.dun.163.com/api/v2/getconf?...&id=<captchaId>
+# The captcha has no referrer allow-list, so it can be rendered by HA itself
+# (see china_captcha.py) and the resulting token is sent as `captchaToken`.
+YIDUN_CAPTCHA_ID = "ee8ad3446e4e45a1ba5d90703ad373df"
+YIDUN_SDK_URL = "https://cstaticdun.126.net/load.min.js?v=29929342"
+YIDUN_TOKEN_PREFIX = "CN31_"
+CHINA_CAPTCHA_PROVIDER = "YiDun"
+CHINA_COUNTRY_CODE = "CN"
 
 USE_PROXY = False
 VERIFY_SSL = True
