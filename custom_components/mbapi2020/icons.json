@@ -76,6 +76,11 @@
           "3": "mdi:office-building"
         }
       }
+    },
+    "number": {
+      "max_soc": {
+        "default": "mdi:battery-charging-high"
+      }
     }
   }
 }

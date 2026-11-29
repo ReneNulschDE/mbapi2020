@@ -981,6 +981,11 @@
         "name": "Pre-entry climate control"
       }
     },
+    "number": {
+      "max_soc": {
+        "name": "Target state of charge"
+      }
+    },
     "cover": {
       "windows": {
         "name": "Windows"

@@ -33,6 +33,7 @@ MERCEDESME_COMPONENTS = [
     Platform.BUTTON,
     Platform.COVER,
     Platform.DEVICE_TRACKER,
+    Platform.NUMBER,
     Platform.SWITCH,
 ]
 
