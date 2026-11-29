@@ -131,6 +131,7 @@ ELECTRIC_OPTIONS = [
     "selectedChargeProgram",
     "maxrange",
     "maxSocLowerLimit",
+    "maxSocUpperLimit",
     "maxSoc",
     "max_soc",
     "nextDepartureTime",
