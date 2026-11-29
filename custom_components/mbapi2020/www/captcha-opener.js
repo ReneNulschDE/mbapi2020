@@ -1,18 +1,22 @@
 /*
- * MercedesME / mercedes_cn 滑块验证页「新标签页打开」助手
- * 通过 frontend.add_extra_js_url() 注入，两个集成共用同一份逻辑。
+ * MercedesME / mercedes_cn - open the captcha page in a new tab.
+ * Injected via frontend.add_extra_js_url(); both integrations share this file.
  *
- * 为什么要这么写：
- *   1. Home Assistant 前端会拦截同源 <a> 的点击，用 pushState 走 SPA 路由，
- *      `/api/xxx/captcha/...` 不是任何 panel，结果就是"点一下回到首页"。
- *      前端源码里的判断：if (a.target) return;  —— 带 target 的链接它不接管。
- *   2. 服务端事件里调 window.open() 没有用户手势，会被浏览器当弹窗拦截，
- *      必然失败。所以改成在真实点击的捕获阶段自己开标签页。
+ * Why this is needed:
+ *   1. The Home Assistant frontend intercepts clicks on same-origin <a>
+ *      elements and routes them through pushState. `/api/xxx/captcha/...` is
+ *      not a panel, so the user simply lands back on the dashboard.
+ *      The check in the frontend bundle is `if (a.target) return;` - a link
+ *      that carries a target attribute is not hijacked.
+ *   2. Calling window.open() from a server-side event has no user gesture and
+ *      is therefore blocked as a popup. So the tab is opened from a real click
+ *      in the capture phase instead.
  */
 (function () {
   "use strict";
 
-  // 幂等：万一 index.html 里被注入了两次，也只跑一遍，避免一点开两个标签页
+  // Idempotent: even if the file is injected twice, run only once so a single
+  // click cannot open two tabs.
   if (window.__mbCaptchaOpenerLoaded) { return; }
   window.__mbCaptchaOpenerLoaded = true;
 
@@ -30,7 +34,7 @@
     for (i = 0; i < path.length; i++) {
       if (isCaptchaLink(path[i])) { return path[i]; }
     }
-    // 兜底：事件目标不是 Shadow DOM 内的元素时
+    // Fallback for when the event target is not inside a shadow root.
     var t = ev && ev.target;
     if (t && t.closest) {
       var a = t.closest("a[href]");
@@ -43,13 +47,13 @@
     var win = null;
     try { win = window.open(url, "_blank"); } catch (e) { win = null; }
     if (win) {
-      try { win.opener = null; } catch (e) { /* 跨源时不允许写，忽略 */ }
-      try { win.focus(); } catch (e) { /* 忽略 */ }
+      try { win.opener = null; } catch (e) { /* not writable cross-origin, ignore */ }
+      try { win.focus(); } catch (e) { /* ignore */ }
     }
     return win;
   }
 
-  // ---- 1. 点击拦截（真实手势，不会被弹窗拦截） ----------------------------
+  // ---- 1. Click interception (real user gesture, so not popup-blocked) ----
   window.addEventListener(
     "click",
     function (ev) {
@@ -58,17 +62,18 @@
       if (!a) { return; }
       var win = openTab(a.href);
       if (win) {
-        // 已自己开了新标签页，阻止 HA 的 SPA 路由和浏览器默认行为，避免双开
+        // The tab is already open: stop HA's SPA routing and the browser
+        // default action, otherwise it opens twice.
         ev.preventDefault();
         ev.stopPropagation();
       }
-      // window.open 返回 null（极少见）时不阻止默认行为，
-      // 下面补的 target=_blank 会让浏览器原生开新标签页。
+      // If window.open returned null (rare), let the default action run; the
+      // target=_blank added below makes the browser open the tab natively.
     },
     true
   );
 
-  // ---- 2. 给链接补 target/rel：HA 看到 target 就放弃接管 -------------------
+  // ---- 2. Add target/rel to the links: HA ignores links that have target ----
   function patchAnchors() {
     var roots = [document];
     var budget = 6000;
@@ -97,13 +102,13 @@
   }
 
   function patchSoon() {
-    try { patchAnchors(); } catch (e) { /* 忽略，绝不影响 HA 本身 */ }
+    try { patchAnchors(); } catch (e) { /* ignore, must never break HA itself */ }
   }
 
   patchSoon();
   window.setInterval(patchSoon, 1000);
 
-  // ---- 3. 服务端事件：只做高亮提醒，不再尝试 window.open -------------------
+  // ---- 3. Server event: highlight the link only, never call window.open ----
   function addStyle() {
     if (document.getElementById(STYLE_ID)) { return; }
     var s = document.createElement("style");
@@ -129,7 +134,7 @@
         var a = list[i];
         if (!HREF_RE.test(a.href)) { continue; }
         a.classList.add("mb-captcha-hint");
-        try { a.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { /* 忽略 */ }
+        try { a.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { /* ignore */ }
       }
       var all;
       try { all = root.querySelectorAll("*"); } catch (e) { all = []; }
@@ -161,8 +166,8 @@
           hass.connection.subscribeEvents(function () {
             highlight();
           }, name);
-        } catch (e) { /* 忽略 */ }
+        } catch (e) { /* ignore */ }
       });
     })
-    .catch(function () { /* 忽略 */ });
+    .catch(function () { /* ignore */ });
 })();

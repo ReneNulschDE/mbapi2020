@@ -1,4 +1,4 @@
-"""In-HA YiDun (网易易盾) slide-captcha page for the China login flow.
+"""In-HA YiDun (NetEase) slide-captcha page for the China login flow.
 
 Mercedes-Benz China protects ``POST /v1/login`` (the "send me a 6-digit PIN"
 call) with a YiDun slider captcha.  The official app renders it inside a
@@ -146,6 +146,9 @@ def consume_captcha_token(hass: HomeAssistant, flow_id: str) -> str | None:
     return None
 
 
+# The page text is intentionally Chinese: this page is only reachable from the
+# China login flow, and the accounts that need it are Chinese. Markup is kept
+# plain so it stays reviewable without reading the copy.
 CAPTCHA_HTML = r"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
