@@ -3,7 +3,7 @@
     "abort": {
       "already_configured": "Component is configured already.",
       "reauth_successful": "Reauth successful! Component reload in progress.",
-      "captcha_url_unavailable": "Home Assistant has no internal or external URL configured, so the captcha page cannot be opened. Set it under Settings > System > Network."
+      "captcha_url_unavailable": "The captcha page URL could not be built because Home Assistant did not report a URL for this session. Open the dialog from the Home Assistant frontend and try again."
     },
     "error": {
       "cannot_connect": "cannot_connect",
@@ -37,7 +37,7 @@
         "description": "Enter the TAN you have received via eMail or SMS to complete the authentication. If you have not received a TAN, please check your email inbox (and spam folder) or your SMS messages.",
         "title": "Mercedes ME 2020 - TAN"
       },
-      "captcha": {
+      "china_captcha": {
         "title": "Mercedes ME 2020 - Slide captcha",
         "description": "China logins are protected by a slide captcha. A new tab opens the captcha page - finish the slide there. The result is returned automatically and this dialog continues.\n\nIf the tab did not open, [open the captcha page here]({url}).",
         "data": {}

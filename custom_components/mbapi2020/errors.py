@@ -33,11 +33,6 @@ class MBRateLimitedError(MBAuthTemporaryError):
     config flow surfaces a "wait, then retry" message instead of "wrong PIN".
     """
 
-    def __init__(self, message: str, retry_after: int | None = None) -> None:
-        """Store the optional Retry-After hint from the server."""
-        super().__init__(message)
-        self.retry_after = retry_after
-
 
 class MBAuth2FAError(ConfigEntryAuthFailed):
     """Define an error related to two-factor authentication (2FA)."""

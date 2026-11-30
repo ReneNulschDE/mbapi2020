@@ -121,12 +121,19 @@ X_APPLICATIONNAME_AP = "mycar-store-ap"
 # The captcha has no referrer allow-list, so it can be rendered outside the app.
 # The page lives on GitHub Pages (docs/captcha/index.html) so the third-party
 # SDK never runs on the Home Assistant origin; see china_captcha.py.
-YIDUN_CAPTCHA_ID = "ee8ad3446e4e45a1ba5d90703ad373df"
-YIDUN_SDK_URL = "https://cstaticdun.126.net/load.min.js?v=29929342"
+# The captcha id and the SDK URL are hard-coded in that page, not here: passing
+# them in the query string would let a crafted link make the page load an
+# arbitrary script.
 YIDUN_TOKEN_PREFIX = "CN31_"
 CHINA_CAPTCHA_PROVIDER = "YiDun"
 CHINA_COUNTRY_CODE = "CN"
-CHINA_CAPTCHA_PAGE_URL = "https://renenulschde.github.io/mbapi2020/captcha/"
+# Where the static captcha page is hosted.  It is a plain file in this
+# repository (docs/captcha/index.html) served by GitHub Pages, so the host is
+# whatever repository publishes it.  Any host works - the page is self
+# contained and gets the Home Assistant address and the flow id as query
+# parameters.  To move it, change this constant and keep Pages pointed at the
+# branch that contains docs/.
+CHINA_CAPTCHA_PAGE_URL = "https://hzcoolwind.github.io/mbapi2020/captcha/"
 
 USE_PROXY = False
 VERIFY_SSL = True

@@ -658,14 +658,16 @@ class Oauth:
                 if resp.status == 429:
                     # Throttled: neither the credentials nor the token are wrong,
                     # so surface a dedicated error the config flow can translate
-                    # into a "wait hours, not minutes" message.
+                    # into a "wait hours, not minutes" message.  Logged at debug
+                    # level: vehicle polling can hit this regularly.
                     raw_retry_after = resp.headers.get("Retry-After")
                     try:
                         retry_after = int(raw_retry_after) if raw_retry_after else None
                     except (TypeError, ValueError):
                         retry_after = None
-                    _LOGGER.warning("Rate limited by %s (retry_after=%s)", url, retry_after)
-                    raise MBRateLimitedError(f"Rate limited requesting: {url}", retry_after)
+                    hint = f" (retry after {retry_after}s)" if retry_after else ""
+                    _LOGGER.debug("Rate limited by %s%s", url, hint)
+                    raise MBRateLimitedError(f"Rate limited requesting: {url}{hint}")
 
                 if resp.status not in AUTH_REJECTED_CODES:
                     # Keep the stored token: a 404 or 5xx does not mean it was rejected, and the

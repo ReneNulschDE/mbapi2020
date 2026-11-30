@@ -56,6 +56,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     LOGGER.debug("Start async_setup - Initializing services.")
     hass.data.setdefault(DOMAIN, {})
     setup_services(hass)
+
     return True
 
 

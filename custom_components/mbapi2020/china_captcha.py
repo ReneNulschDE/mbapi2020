@@ -13,15 +13,26 @@ module only provides the callback.
 
 Flow:
   * the config flow returns an external step pointing at the static page, with
-    the HA base URL, the flow id and the captcha id as query parameters,
+    the HA base URL and the flow id as query parameters,
   * the user solves the slide; the page navigates back here with ``?token=``,
-  * the token is stored and the flow is resumed with the ``captcha_done`` step.
+  * the token is stored and the waiting flow is configured again, which makes
+    Home Assistant re-enter the same external step (the step is called with a
+    non-``None`` ``user_input`` the second time) and pick the token up.
 
 The token travels as a query parameter on purpose: the page is served over
 https while Home Assistant is often plain http, and an XHR or form POST from
-https to http is blocked as mixed content - a top-level navigation is not.  The
-token is single use, expires after ten minutes and is worthless without the
-account password and the TAN.
+https to http is blocked as mixed content - a top-level navigation is not.
+
+Note that this puts the token into the aiohttp access log, which records the
+URL of every navigation verbatim::
+
+    GET /api/mbapi2020/captcha/<flow_id>?token=CN31_<token>
+
+This is accepted deliberately.  The token is single use, expires after ten
+minutes, is bound to one running flow and is worthless without the account
+password and the TAN, so a log reader cannot turn it into a session.  If it is
+ever treated as a credential on its own, the hand-off has to move to a POST or
+a URL fragment.
 """
 
 from __future__ import annotations
@@ -44,7 +55,21 @@ _LOGGER = logging.getLogger(__name__)
 # tokens; ten minutes is plenty to click through the resumed flow.
 TOKEN_TTL = 600
 
-STORE_KEY = "china_captcha_tokens"
+# Upper bound for the query parameter.  Tokens seen from the China backend are
+# 531 characters (CN31_ + a long URL-encoded payload), so the limit is generous
+# but still bounded, because this view is unauthenticated and whatever arrives
+# ends up in memory.  Do not lower it without measuring a real token first.
+MAX_TOKEN_LENGTH = 1024
+
+# Payload used to re-enter the waiting external step.  Home Assistant passes it
+# to the step as ``user_input``; only "not None" matters, which is how the step
+# tells the first display apart from the callback.
+CAPTCHA_RESUME_PAYLOAD: dict[str, Any] = {"captcha_done": True}
+
+# Top-level hass.data key: ``hass.data[DOMAIN]`` is a mapping of
+# ``entry_id -> coordinator`` and nothing else in this integration iterates it
+# in a way that would tolerate a second kind of value.
+STORE_KEY = f"{DOMAIN}_china_captcha_tokens"
 _VIEW_REGISTERED = f"{DOMAIN}_china_captcha_view_registered"
 
 
@@ -59,7 +84,7 @@ def ensure_captcha_view(hass: HomeAssistant) -> None:
 
 def consume_captcha_token(hass: HomeAssistant, flow_id: str) -> str | None:
     """Pop the token stored for ``flow_id``; return None if missing/expired."""
-    store: dict[str, dict[str, Any]] = hass.data.get(DOMAIN, {}).get(STORE_KEY, {})
+    store: dict[str, dict[str, Any]] = hass.data.get(STORE_KEY, {})
     entry = store.pop(flow_id, None)
     if not entry:
         return None
@@ -72,7 +97,7 @@ def consume_captcha_token(hass: HomeAssistant, flow_id: str) -> str | None:
 async def _resume_flow(hass: HomeAssistant, flow_id: str) -> None:
     """Let the waiting flow continue with the stored token."""
     try:
-        await hass.config_entries.flow.async_configure(flow_id, {"next_step_id": "captcha_done"})
+        await hass.config_entries.flow.async_configure(flow_id, CAPTCHA_RESUME_PAYLOAD)
     except (UnknownFlow, ValueError) as err:
         # The dialog was closed or a second callback arrived first.
         _LOGGER.debug("Could not resume flow %s: %s", flow_id, err)
@@ -92,7 +117,11 @@ class MbapiChinaCaptchaView(HomeAssistantView):
         hass: HomeAssistant = request.app[KEY_HASS]
         if self._get_flow(hass, flow_id) is None:
             return web.Response(
-                text=_message_page("链接无效", "This captcha link is unknown or has already been used."),
+                text=_message_page(
+                    "链接无效 / Unknown link",
+                    "此验证链接无效或已被使用。"
+                    '<span class="en">This captcha link is unknown or has already been used.</span>',
+                ),
                 status=404,
                 content_type="text/html",
             )
@@ -100,15 +129,38 @@ class MbapiChinaCaptchaView(HomeAssistantView):
         token = (request.query.get("token") or "").strip()
         if not token:
             return web.Response(
-                text=_message_page("缺少验证结果", "No captcha result was received. Open the flow again."),
+                text=_message_page(
+                    "缺少验证结果 / No result",
+                    "没有收到滑块验证结果，请回到 Home Assistant 重新发起。"
+                    '<span class="en">No captcha result was received. '
+                    "Start the flow again from Home Assistant.</span>",
+                ),
+                status=400,
+                content_type="text/html",
+            )
+        # The endpoint is unauthenticated, so never accept more than a real
+        # token can be: measured tokens are 531 characters.
+        if len(token) > MAX_TOKEN_LENGTH:
+            _LOGGER.warning("Rejecting captcha token with unexpected length %d", len(token))
+            return web.Response(
+                text=_message_page(
+                    "验证结果无效 / Invalid result",
+                    "验证结果格式不正确，请回到 Home Assistant 重新发起。"
+                    '<span class="en">The captcha result has an unexpected format. '
+                    "Start the flow again from Home Assistant.</span>",
+                ),
                 status=400,
                 content_type="text/html",
             )
         if YIDUN_TOKEN_PREFIX and not token.startswith(YIDUN_TOKEN_PREFIX):
-            _LOGGER.warning("Captcha token has unexpected prefix: %s...", token[:12])
+            # No token content in the log - only the length.
+            _LOGGER.warning(
+                "Captcha token does not start with %s (len=%d)",
+                YIDUN_TOKEN_PREFIX,
+                len(token),
+            )
 
-        domain_data: dict[str, Any] = hass.data.setdefault(DOMAIN, {})
-        store: dict[str, dict[str, Any]] = domain_data.setdefault(STORE_KEY, {})
+        store: dict[str, dict[str, Any]] = hass.data.setdefault(STORE_KEY, {})
         # One token per flow id; expired entries are dropped on every request,
         # so the store never grows beyond the number of running flows.
         self._prune(store)
@@ -146,6 +198,7 @@ _STYLE = """
           padding:28px; box-shadow:0 4px 20px rgba(0,0,0,.08); }
   h1 { font-size:19px; margin:0 0 8px; }
   p { font-size:14px; line-height:1.7; color:#444; margin:0; }
+  .en { display:block; font-size:12px; color:#8a8a8a; margin-top:4px; }
 """
 
 
@@ -154,9 +207,11 @@ def _done_page() -> str:
     return (
         '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        "<title>验证成功</title><style>" + _STYLE + "</style></head>"
-        '<body><div class="card"><h1>✓ 验证成功</h1>'
-        "<p>可以关闭此页面，回到 Home Assistant 窗口，流程会自动继续。</p>"
+        "<title>验证成功 / Verified</title><style>" + _STYLE + "</style></head>"
+        '<body><div class="card"><h1>✓ 验证成功<span class="en">Verified</span></h1>'
+        "<p>可以关闭此页面，回到 Home Assistant 窗口，流程会自动继续。"
+        '<span class="en">You can close this tab and return to Home Assistant. '
+        "The flow continues automatically.</span></p>"
         "</div></body></html>"
     )
 
