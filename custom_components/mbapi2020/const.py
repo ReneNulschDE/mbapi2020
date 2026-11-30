@@ -133,7 +133,7 @@ CHINA_COUNTRY_CODE = "CN"
 # contained and gets the Home Assistant address and the flow id as query
 # parameters.  To move it, change this constant and keep Pages pointed at the
 # branch that contains docs/.
-CHINA_CAPTCHA_PAGE_URL = "https://hzcoolwind.github.io/mbapi2020/captcha/"
+CHINA_CAPTCHA_PAGE_URL = "https://renenulschde.github.io/mbapi2020/captcha/"
 
 USE_PROXY = False
 VERIFY_SSL = True
