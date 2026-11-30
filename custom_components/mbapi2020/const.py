@@ -118,13 +118,15 @@ X_APPLICATIONNAME_AP = "mycar-store-ap"
 # --- China login: BFF /v1/login is protected by a YiDun slide captcha --------
 # Values taken from the China app's WKWebView traffic (2026-11-27):
 #   GET https://c.dun.163.com/api/v2/getconf?...&id=<captchaId>
-# The captcha has no referrer allow-list, so it can be rendered by HA itself
-# (see china_captcha.py) and the resulting token is sent as `captchaToken`.
+# The captcha has no referrer allow-list, so it can be rendered outside the app.
+# The page lives on GitHub Pages (docs/captcha/index.html) so the third-party
+# SDK never runs on the Home Assistant origin; see china_captcha.py.
 YIDUN_CAPTCHA_ID = "ee8ad3446e4e45a1ba5d90703ad373df"
 YIDUN_SDK_URL = "https://cstaticdun.126.net/load.min.js?v=29929342"
 YIDUN_TOKEN_PREFIX = "CN31_"
 CHINA_CAPTCHA_PROVIDER = "YiDun"
 CHINA_COUNTRY_CODE = "CN"
+CHINA_CAPTCHA_PAGE_URL = "https://renenulschde.github.io/mbapi2020/captcha/"
 
 USE_PROXY = False
 VERIFY_SSL = True

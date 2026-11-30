@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MercedesME 2020 · 滑块验证</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --ok:#157a4d; --err:#c62828; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+         margin:0; padding:24px; color:#1a1a1a; background:#f5f6f8; }
+  .card { max-width:460px; margin:0 auto; background:#fff; border-radius:14px;
+          padding:28px; box-shadow:0 4px 20px rgba(0,0,0,.08); }
+  h1 { font-size:19px; margin:0 0 6px; }
+  .sub { font-size:13px; color:#666; margin:0 0 18px; line-height:1.6; }
+  #captcha { min-height:180px; }
+  .status { margin-top:14px; font-size:14px; font-weight:600; }
+  .ok { color:var(--ok); } .err { color:var(--err); }
+  .banner { display:none; margin-bottom:16px; padding:10px 12px; border-radius:8px;
+            background:#fdecea; border:1px solid #f5c6c0; color:#8e1c14; font-size:13px; line-height:1.7; }
+  .foot { margin-top:18px; font-size:12px; color:#999; line-height:1.6; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>奔驰中国 · 滑块验证</h1>
+  <p class="sub">完成下方滑块后会自动回到 Home Assistant，无需复制任何内容。</p>
+  <div class="banner" id="banner"></div>
+  <div id="captcha"></div>
+  <div class="status" id="status"></div>
+  <p class="foot">此页面只负责渲染网易易盾滑块，不保存任何账号信息。验证结果一次性使用，10 分钟内有效。</p>
+</div>
+<script>
+(function () {
+  "use strict";
+
+  var ERRORS = {
+    captcha_not_done: "没有收到滑块结果，请重新完成验证。",
+    pinrequest_failed: "验证码发送失败，请重新验证后再试。",
+    rate_limited: "登录请求被限流（HTTP 429）。配额在 00:00 UTC（北京时间 08:00）重置，在此之前重试只会延长封禁。"
+  };
+
+  var query = new URLSearchParams(window.location.search);
+  var haBase = (query.get("ha") || "").replace(/\/+$/, "");
+  var flowId = query.get("flow") || "";
+  var captchaId = query.get("cid") || "";
+  var sdkUrl = query.get("sdk") || "";
+  var errorCode = query.get("e") || "";
+
+  var statusEl = document.getElementById("status");
+  var banner = document.getElementById("banner");
+
+  function setStatus(msg, ok) {
+    statusEl.textContent = msg || "";
+    statusEl.className = "status " + (ok ? "ok" : "err");
+  }
+
+  function fail(msg) {
+    setStatus(msg, false);
+  }
+
+  if (!haBase || !flowId || !captchaId || !sdkUrl) {
+    fail("链接参数不完整，请回到 Home Assistant 重新打开此页面。");
+    return;
+  }
+  if (ERRORS[errorCode]) {
+    banner.textContent = ERRORS[errorCode];
+    banner.style.display = "block";
+  }
+
+  function onVerify(err, validate) {
+    if (err || !validate) {
+      fail("验证未通过，请重试");
+      return;
+    }
+    // Some SDK builds hand over {validate: "CN31_..."} instead of the token.
+    if (typeof validate === "object") {
+      validate = validate.validate || validate.token || "";
+    }
+    if (typeof validate !== "string" || !validate) {
+      fail("验证结果格式异常，请重试");
+      return;
+    }
+    setStatus("验证成功，正在返回 Home Assistant…", true);
+    // Top-level navigation: an XHR from this https page to a plain http HA
+    // would be blocked as mixed content, a navigation is not.
+    window.location.href =
+      haBase + "/api/mbapi2020/captcha/" + encodeURIComponent(flowId) +
+      "?token=" + encodeURIComponent(validate);
+  }
+
+  function init() {
+    if (typeof initNECaptcha !== "function") {
+      fail("验证组件加载失败，请刷新页面重试。");
+      return;
+    }
+    initNECaptcha({
+      captchaId: captchaId,
+      element: "#captcha",
+      mode: "embed",
+      width: "320px",
+      onVerify: onVerify
+    }, function () {
+      setStatus("请向右拖动完成滑块", true);
+    }, function () {
+      fail("滑块初始化失败，请刷新页面重试。");
+    });
+  }
+
+  var script = document.createElement("script");
+  script.src = sdkUrl;
+  script.onload = init;
+  script.onerror = function () {
+    fail("无法加载验证组件，请检查网络后刷新页面。");
+  };
+  document.head.appendChild(script);
+})();
+</script>
+</body>
+</html>

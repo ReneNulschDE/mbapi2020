@@ -56,18 +56,6 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     LOGGER.debug("Start async_setup - Initializing services.")
     hass.data.setdefault(DOMAIN, {})
     setup_services(hass)
-
-    # Register the China captcha page and the new-tab opener script on every
-    # start, so browsers loading the frontend afterwards already have it.
-    try:
-        from .china_captcha import ensure_captcha_view
-        from .china_captcha_frontend import async_setup_captcha_frontend
-
-        ensure_captcha_view(hass)
-        await async_setup_captcha_frontend(hass)
-    except Exception as err:  # noqa: BLE001 - never block setup
-        LOGGER.warning("Could not initialise the China captcha helpers: %s", err)
-
     return True
 
 
