@@ -21,7 +21,7 @@
       },
       "credentials": {
         "data": {
-          "username": "奔驰账号（邮箱）",
+          "username": "奔驰账号（邮箱或手机号）",
           "password": "密码"
         },
         "description": "输入你的奔驰账号信息。",
