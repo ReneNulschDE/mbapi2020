@@ -33,6 +33,7 @@ MERCEDESME_COMPONENTS = [
     Platform.BUTTON,
     Platform.COVER,
     Platform.DEVICE_TRACKER,
+    Platform.NUMBER,
     Platform.SWITCH,
 ]
 
@@ -102,7 +103,11 @@ RIS_APPLICATION_VERSION_CN = "1.67.0"
 RIS_APPLICATION_VERSION_PA = "1.71.0"
 RIS_APPLICATION_VERSION = "1.73.0"
 RIS_SDK_VERSION = "4.20.1"
-RIS_SDK_VERSION_CN = "2.132.2"
+# China: the BFF evaluates forceUpdate against ris-sdk-version. Values below
+# 4.x (e.g. the old 2.132.2) come back as forceUpdate=FORCE, which blocks the
+# login endpoints. Verified 2026-11-27: 4.6.7 -> forceUpdate=OK for every
+# app-version / iOS-version / User-Agent combination that was tested.
+RIS_SDK_VERSION_CN = "4.6.7"
 RIS_OS_VERSION = "26.3"
 RIS_OS_NAME = "ios"
 X_APPLICATIONNAME = "mycar-store-ece"
@@ -110,6 +115,29 @@ X_APPLICATIONNAME_ECE = "mycar-store-ece"
 X_APPLICATIONNAME_CN = "mycar-store-cn"
 X_APPLICATIONNAME_US = "mycar-store-us"
 X_APPLICATIONNAME_AP = "mycar-store-ap"
+
+# --- China login: BFF /v1/login is protected by a YiDun slide captcha --------
+# Values taken from the China app's WKWebView traffic (2026-11-27):
+#   GET https://c.dun.163.com/api/v2/getconf?...&id=<captchaId>
+# The captcha has no referrer allow-list, so it can be rendered outside the app.
+# The page lives on GitHub Pages (docs/captcha/index.html) so the third-party
+# SDK never runs on the Home Assistant origin; see china_captcha.py.
+# The captcha id and the SDK URL are hard-coded in that page, not here: passing
+# them in the query string would let a crafted link make the page load an
+# arbitrary script.
+YIDUN_TOKEN_PREFIX = "CN31_"
+# BFF error code on POST /v1/login when emailOrPhoneNumber is neither a valid
+# e-mail address nor a phone number (fieldName "EmailOrPhoneNumber").
+BFF_INVALID_USERNAME_CODE = "3008"
+CHINA_CAPTCHA_PROVIDER = "YiDun"
+CHINA_COUNTRY_CODE = "CN"
+# Where the static captcha page is hosted.  It is a plain file in this
+# repository (docs/captcha/index.html) served by GitHub Pages, so the host is
+# whatever repository publishes it.  Any host works - the page is self
+# contained and gets the Home Assistant address and the flow id as query
+# parameters.  To move it, change this constant and keep Pages pointed at the
+# branch that contains docs/.
+CHINA_CAPTCHA_PAGE_URL = "https://renenulschde.github.io/mbapi2020/captcha/"
 
 USE_PROXY = False
 VERIFY_SSL = True

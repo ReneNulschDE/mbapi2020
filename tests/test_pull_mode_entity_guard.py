@@ -16,6 +16,7 @@ from custom_components.mbapi2020.button import MercedesMEButton
 from custom_components.mbapi2020.car import Car
 from custom_components.mbapi2020.cover import MercedesMeCover
 from custom_components.mbapi2020.lock import MercedesMELock
+from custom_components.mbapi2020.number import MercedesMeNumber
 from custom_components.mbapi2020.switch import MercedesMeSwitch
 from homeassistant.exceptions import ServiceValidationError
 
@@ -59,6 +60,7 @@ def _entity(cls: type, mode: str = "pull") -> Any:
         (MercedesMeCover, "async_open_cover", {}),
         (MercedesMeCover, "async_close_cover", {}),
         (MercedesMeCover, "async_set_cover_position", {"position": 50}),
+        (MercedesMeNumber, "async_set_native_value", {"value": 80.0}),
     ],
 )
 def test_command_is_refused_in_pull_mode(cls: type, method: str, kwargs: dict[str, Any]) -> None:
