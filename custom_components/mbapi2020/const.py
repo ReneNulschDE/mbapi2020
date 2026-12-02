@@ -126,6 +126,9 @@ X_APPLICATIONNAME_AP = "mycar-store-ap"
 # them in the query string would let a crafted link make the page load an
 # arbitrary script.
 YIDUN_TOKEN_PREFIX = "CN31_"
+# BFF error code on POST /v1/login when emailOrPhoneNumber is neither a valid
+# e-mail address nor a phone number (fieldName "EmailOrPhoneNumber").
+BFF_INVALID_USERNAME_CODE = "3008"
 CHINA_CAPTCHA_PROVIDER = "YiDun"
 CHINA_COUNTRY_CODE = "CN"
 # Where the static captcha page is hosted.  It is a plain file in this

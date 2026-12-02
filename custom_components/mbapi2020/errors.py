@@ -18,7 +18,17 @@ class RequestError(MbapiError):
 
 
 class MBAuthError(ConfigEntryAuthFailed):
-    """Define an error related to authentication."""
+    """Define an error related to authentication.
+
+    ``error_codes`` holds the codes from a JSON error body (e.g. ``["3008"]``),
+    so callers can tell a rejected input apart from rejected credentials.
+    """
+
+    error_codes: tuple[str, ...] = ()
+
+
+class MBInvalidUsernameError(MBAuthError):
+    """The login backend rejected the account name as no valid e-mail or phone number."""
 
 
 class MBAuthTemporaryError(MbapiError):

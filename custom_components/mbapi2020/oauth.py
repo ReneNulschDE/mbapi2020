@@ -22,6 +22,7 @@ from custom_components.mbapi2020.errors import (
     MBAuth2FAError,
     MBAuthError,
     MBAuthTemporaryError,
+    MBInvalidUsernameError,
     MBLegalTermsError,
     MBRateLimitedError,
 )
@@ -30,6 +31,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
 from .const import (
+    BFF_INVALID_USERNAME_CODE,
     CHINA_CAPTCHA_PROVIDER,
     CHINA_COUNTRY_CODE,
     DEFAULT_COUNTRY_CODE,
@@ -507,7 +509,14 @@ class Oauth:
 
         data = json.dumps(payload)
         headers = self._get_header()
-        return await self._async_request("post", url, data=data, headers=headers)
+        try:
+            return await self._async_request("post", url, data=data, headers=headers)
+        except MBAuthError as err:
+            if BFF_INVALID_USERNAME_CODE in err.error_codes:
+                invalid_username = MBInvalidUsernameError(str(err))
+                invalid_username.error_codes = err.error_codes
+                raise invalid_username from err
+            raise
 
     async def async_refresh_access_token(self, refresh_token: str, is_retry: bool = False):
         """Refresh the access token."""
@@ -645,11 +654,16 @@ class Oauth:
 
         async with self._session.request(method, url, data=data, **kwargs) as resp:
             if resp.status >= 400:
+                error_codes: tuple[str, ...] = ()
                 try:
                     error = await resp.text()
                     error_json = json.loads(error)
                     if error_json:
                         error_message = f"Error requesting: {url} - {error_json['code']} - {error_json['errors']}"
+                        raw_codes = error_json["code"]
+                        error_codes = tuple(
+                            str(code) for code in (raw_codes if isinstance(raw_codes, list) else [raw_codes])
+                        )
                     else:
                         error_message = f"Error requesting: {url} - 0 - {error}"
                 except (json.JSONDecodeError, KeyError):
@@ -676,6 +690,8 @@ class Oauth:
                     raise MBAuthTemporaryError(f"Temporary error requesting: {url} - HTTP {resp.status}")
 
                 _LOGGER.error(error_message)
-                raise MBAuthError(error_message)
+                auth_error = MBAuthError(error_message)
+                auth_error.error_codes = error_codes
+                raise auth_error
 
             return await resp.json(content_type=None)

@@ -37,7 +37,14 @@ from .const import (
     TOKEN_FILE_PREFIX,
     VERIFY_SSL,
 )
-from .errors import MbapiError, MBAuth2FAError, MBAuthError, MBLegalTermsError, MBRateLimitedError
+from .errors import (
+    MbapiError,
+    MBAuth2FAError,
+    MBAuthError,
+    MBInvalidUsernameError,
+    MBLegalTermsError,
+    MBRateLimitedError,
+)
 
 AUTH_METHOD_TOKEN = "token"
 AUTH_METHOD_USERPASS = "userpass"
@@ -78,6 +85,9 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Initialize the ConfigFlow state."""
         self._reauth_entry = None
         self._data = None
+        # Error to show on the credentials form when the flow comes back to it
+        # from the external captcha step, which cannot carry form errors itself.
+        self._credentials_error: str | None = None
         self._reauth_mode = False
         self._auth_method = AUTH_METHOD_TOKEN
         self._region = None
@@ -151,7 +161,13 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 data=self._data,
             )
 
-        return self.async_show_form(step_id="credentials", data_schema=schema)
+        errors = {}
+        if self._credentials_error:
+            errors["base"] = self._credentials_error
+            self._credentials_error = None
+            if self._data and self._data.get(CONF_USERNAME):
+                schema = self.add_suggested_values_to_schema(schema, {CONF_USERNAME: self._data[CONF_USERNAME]})
+        return self.async_show_form(step_id="credentials", data_schema=schema, errors=errors)
 
     def _ha_base_url(self) -> str | None:
         """Return the base URL the browser uses to reach this instance.
@@ -245,6 +261,12 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             # only extends the block, so tell the user to wait for the reset.
             LOGGER.error("China PIN request rate limited: %s", err)
             return self._retry_captcha("rate_limited")
+        except MBInvalidUsernameError as err:
+            # Another slide would send the same account name again, so go back
+            # to the form where it can be corrected.
+            LOGGER.warning("China PIN request rejected the account name: %s", err)
+            self._credentials_error = "invalid_username"
+            return self.async_external_step_done(next_step_id="credentials")
         except (MBAuthError, MbapiError) as err:
             LOGGER.error("China PIN request failed: %s", err)
             return self._retry_captcha("pinrequest_failed")
