@@ -18,12 +18,22 @@ import aiohttp
 from aiohttp import ClientSession
 
 from custom_components.mbapi2020.app_version import AppVersionManager
-from custom_components.mbapi2020.errors import MBAuth2FAError, MBAuthError, MBAuthTemporaryError, MBLegalTermsError
+from custom_components.mbapi2020.errors import (
+    MBAuth2FAError,
+    MBAuthError,
+    MBAuthTemporaryError,
+    MBInvalidUsernameError,
+    MBLegalTermsError,
+    MBRateLimitedError,
+)
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
 from .const import (
+    BFF_INVALID_USERNAME_CODE,
+    CHINA_CAPTCHA_PROVIDER,
+    CHINA_COUNTRY_CODE,
     DEFAULT_COUNTRY_CODE,
     DEFAULT_LOCALE,
     LOGIN_APP_ID_CN,
@@ -437,7 +447,13 @@ class Oauth:
     async def request_access_token_with_pin(self, email: str, pin: str, nonce: str):
         """Request the access token using the Pin."""
         url = f"{helper.Login_Base_Url(self._region)}/as/token.oauth2"
-        encoded_email = urllib.parse.quote_plus(email, safe="@")
+
+        username = email
+        if self._region == REGION_CHINA and email.isdigit():
+            # The China CIAM expects the E.164 form for phone accounts; without
+            # the +86 prefix the password grant is rejected with invalid_grant.
+            username = f"+86{email}"
+        encoded_email = urllib.parse.quote_plus(username, safe="@")
 
         data = (
             f"client_id={helper.Login_App_Id(self._region)}&grant_type=password&username={encoded_email}&password={nonce}:{pin}"
@@ -460,8 +476,14 @@ class Oauth:
 
         return None
 
-    async def request_pin(self, email: str, nonce: str):
-        """Initiate a PIN request."""
+    async def request_pin(self, email: str, nonce: str, captcha_token: str | None = None):
+        """Initiate a PIN request.
+
+        In China ``POST /v1/login`` is guarded by a YiDun slide captcha: the
+        request body must carry ``captchaProvider`` and a fresh
+        ``captchaToken`` (the ``validate`` value returned by the captcha SDK),
+        otherwise the BFF answers 418/400 and no PIN is sent.
+        """
         _LOGGER.info("Start request PIN %s", LogHelper.Mask_email(email))
         _LOGGER.debug("PIN preflight request 1")
         await self._app_version.async_refresh(self._session, force=True)
@@ -473,9 +495,28 @@ class Oauth:
 
         _LOGGER.info("PIN request")
         url = f"{helper.Rest_url(self._region)}/v1/login"
-        data = json.dumps({"emailOrPhoneNumber": email, "countryCode": DEFAULT_COUNTRY_CODE, "nonce": nonce})
+        payload: dict[str, Any] = {"emailOrPhoneNumber": email, "nonce": nonce}
+
+        if self._region == REGION_CHINA:
+            payload["countryCode"] = CHINA_COUNTRY_CODE
+            payload["captchaProvider"] = CHINA_CAPTCHA_PROVIDER
+            if captcha_token:
+                payload["captchaToken"] = captcha_token
+            else:
+                _LOGGER.warning("China PIN request without captcha token - the BFF will reject it")
+        else:
+            payload["countryCode"] = DEFAULT_COUNTRY_CODE
+
+        data = json.dumps(payload)
         headers = self._get_header()
-        return await self._async_request("post", url, data=data, headers=headers)
+        try:
+            return await self._async_request("post", url, data=data, headers=headers)
+        except MBAuthError as err:
+            if BFF_INVALID_USERNAME_CODE in err.error_codes:
+                invalid_username = MBInvalidUsernameError(str(err))
+                invalid_username.error_codes = err.error_codes
+                raise invalid_username from err
+            raise
 
     async def async_refresh_access_token(self, refresh_token: str, is_retry: bool = False):
         """Refresh the access token."""
@@ -613,15 +654,34 @@ class Oauth:
 
         async with self._session.request(method, url, data=data, **kwargs) as resp:
             if resp.status >= 400:
+                error_codes: tuple[str, ...] = ()
                 try:
                     error = await resp.text()
                     error_json = json.loads(error)
                     if error_json:
                         error_message = f"Error requesting: {url} - {error_json['code']} - {error_json['errors']}"
+                        raw_codes = error_json["code"]
+                        error_codes = tuple(
+                            str(code) for code in (raw_codes if isinstance(raw_codes, list) else [raw_codes])
+                        )
                     else:
                         error_message = f"Error requesting: {url} - 0 - {error}"
                 except (json.JSONDecodeError, KeyError):
                     error_message = f"Error requesting: {url} - 0 - {error}"
+
+                if resp.status == 429:
+                    # Throttled: neither the credentials nor the token are wrong,
+                    # so surface a dedicated error the config flow can translate
+                    # into a "wait hours, not minutes" message.  Logged at debug
+                    # level: vehicle polling can hit this regularly.
+                    raw_retry_after = resp.headers.get("Retry-After")
+                    try:
+                        retry_after = int(raw_retry_after) if raw_retry_after else None
+                    except (TypeError, ValueError):
+                        retry_after = None
+                    hint = f" (retry after {retry_after}s)" if retry_after else ""
+                    _LOGGER.debug("Rate limited by %s%s", url, hint)
+                    raise MBRateLimitedError(f"Rate limited requesting: {url}{hint}")
 
                 if resp.status not in AUTH_REJECTED_CODES:
                     # Keep the stored token: a 404 or 5xx does not mean it was rejected, and the
@@ -630,6 +690,8 @@ class Oauth:
                     raise MBAuthTemporaryError(f"Temporary error requesting: {url} - HTTP {resp.status}")
 
                 _LOGGER.error(error_message)
-                raise MBAuthError(error_message)
+                auth_error = MBAuthError(error_message)
+                auth_error.error_codes = error_codes
+                raise auth_error
 
             return await resp.json(content_type=None)

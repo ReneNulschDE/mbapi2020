@@ -3,20 +3,25 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from urllib.parse import urlencode
 import uuid
 
 from awesomeversion import AwesomeVersion
 import voluptuous as vol
 
 from homeassistant import config_entries
+from homeassistant.components.http import current_request
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, __version__ as HAVERSION
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.issue_registry import IssueSeverity, async_create_issue
+from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import STORAGE_DIR
 
+from .china_captcha import consume_captcha_token, ensure_captcha_view
 from .client import Client
 from .const import (
+    CHINA_CAPTCHA_PAGE_URL,
     CONF_ALLOWED_REGIONS,
     CONF_DEBUG_FILE_SAVE,
     CONF_DELETE_AUTH_FILE,
@@ -32,7 +37,14 @@ from .const import (
     TOKEN_FILE_PREFIX,
     VERIFY_SSL,
 )
-from .errors import MbapiError, MBAuth2FAError, MBAuthError, MBLegalTermsError
+from .errors import (
+    MbapiError,
+    MBAuth2FAError,
+    MBAuthError,
+    MBInvalidUsernameError,
+    MBLegalTermsError,
+    MBRateLimitedError,
+)
 
 AUTH_METHOD_TOKEN = "token"
 AUTH_METHOD_USERPASS = "userpass"
@@ -73,6 +85,9 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Initialize the ConfigFlow state."""
         self._reauth_entry = None
         self._data = None
+        # Error to show on the credentials form when the flow comes back to it
+        # from the external captcha step, which cannot carry form errors itself.
+        self._credentials_error: str | None = None
         self._reauth_mode = False
         self._auth_method = AUTH_METHOD_TOKEN
         self._region = None
@@ -99,61 +114,42 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if not self._reauth_mode:
                 self._abort_if_unique_id_configured()
 
-            session = async_get_clientsession(self.hass, VERIFY_SSL)
-            client = Client(self.hass, session, None, region=user_input[CONF_REGION])
             user_input[CONF_USERNAME] = user_input[CONF_USERNAME].strip()
 
             if is_china:
-                nonce = str(uuid.uuid4())
-                user_input["nonce"] = nonce
-                user_input["device_guid"] = client.oauth._device_guid  # noqa: SLF001
-                errors = {}
-
-                try:
-                    await client.oauth.request_pin(user_input[CONF_USERNAME], nonce)
-                except (MBAuthError, MbapiError):
-                    errors = {"base": "pinrequest_failed"}
-                    return self.async_show_form(step_id="credentials", data_schema=schema, errors=errors)
-
-                if not errors:
-                    self._data = user_input
-                    return await self.async_step_pin()
-
-                LOGGER.error("Request PIN error: %s", errors)
-
+                # The BFF only sends the PIN when the request carries a YiDun
+                # slider token, so collect that first (next step) before
+                # touching /v1/login. Keep everything else for the PIN exchange.
                 self._data = {
                     CONF_USERNAME: user_input[CONF_USERNAME],
                     CONF_REGION: user_input[CONF_REGION],
-                    "nonce": nonce,
-                    "device_guid": user_input["device_guid"],
+                    "nonce": str(uuid.uuid4()),
+                    # The PIN is bound to the device that requests it, so every
+                    # request of this flow reuses this GUID.
+                    "device_guid": str(uuid.uuid4()),
                 }
-            else:
-                try:
-                    token_info = await client.oauth.async_login_new(
-                        user_input[CONF_USERNAME], user_input[CONF_PASSWORD]
-                    )
-                except (MBAuthError, MbapiError) as error:
-                    LOGGER.error("Login error: %s", error)
-                    return self.async_show_form(
-                        step_id="credentials", data_schema=schema, errors={"base": "invalid_auth"}
-                    )
-                except MBAuth2FAError as error:
-                    LOGGER.error("Login error - 2FA accounts are not supported: %s", error)
-                    return self.async_show_form(
-                        step_id="credentials", data_schema=schema, errors={"base": "2fa_required"}
-                    )
-                except MBLegalTermsError as error:
-                    LOGGER.error("Login error - Legal terms not accepted: %s", error)
-                    return self.async_show_form(
-                        step_id="credentials", data_schema=schema, errors={"base": "legal_terms"}
-                    )
-                self._data = {
-                    CONF_USERNAME: user_input[CONF_USERNAME],
-                    CONF_REGION: user_input[CONF_REGION],
-                    CONF_PASSWORD: user_input[CONF_PASSWORD],
-                    "token": token_info,
-                    "device_guid": client.oauth._device_guid,  # noqa: SLF001
-                }
+                return await self.async_step_china_captcha()
+
+            session = async_get_clientsession(self.hass, VERIFY_SSL)
+            client = Client(self.hass, session, None, region=user_input[CONF_REGION])
+            try:
+                token_info = await client.oauth.async_login_new(user_input[CONF_USERNAME], user_input[CONF_PASSWORD])
+            except (MBAuthError, MbapiError) as error:
+                LOGGER.error("Login error: %s", error)
+                return self.async_show_form(step_id="credentials", data_schema=schema, errors={"base": "invalid_auth"})
+            except MBAuth2FAError as error:
+                LOGGER.error("Login error - 2FA accounts are not supported: %s", error)
+                return self.async_show_form(step_id="credentials", data_schema=schema, errors={"base": "2fa_required"})
+            except MBLegalTermsError as error:
+                LOGGER.error("Login error - Legal terms not accepted: %s", error)
+                return self.async_show_form(step_id="credentials", data_schema=schema, errors={"base": "legal_terms"})
+            self._data = {
+                CONF_USERNAME: user_input[CONF_USERNAME],
+                CONF_REGION: user_input[CONF_REGION],
+                CONF_PASSWORD: user_input[CONF_PASSWORD],
+                "token": token_info,
+                "device_guid": client.oauth._device_guid,  # noqa: SLF001
+            }
 
             if self._reauth_mode:
                 self.hass.config_entries.async_update_entry(self._reauth_entry, data=self._data)
@@ -165,7 +161,131 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 data=self._data,
             )
 
-        return self.async_show_form(step_id="credentials", data_schema=schema)
+        errors = {}
+        if self._credentials_error:
+            errors["base"] = self._credentials_error
+            self._credentials_error = None
+            if self._data and self._data.get(CONF_USERNAME):
+                schema = self.add_suggested_values_to_schema(schema, {CONF_USERNAME: self._data[CONF_USERNAME]})
+        return self.async_show_form(step_id="credentials", data_schema=schema, errors=errors)
+
+    def _ha_base_url(self) -> str | None:
+        """Return the base URL the browser uses to reach this instance.
+
+        ``get_url`` is not good enough here: without a configured
+        ``internal_url``/``external_url`` it falls back to the detected local
+        address (e.g. ``http://192.168.1.10:8123``), which the captcha page
+        cannot navigate back to when it is opened on a phone or from outside
+        the LAN.  The page is opened by the very browser that is talking to us
+        right now - the flow runs inside that HTTP request - so the request
+        origin is the only address that is guaranteed to be reachable.  Keep
+        ``get_url`` as the fallback for flows started without a request (e.g.
+        reauth triggered from an automation).
+        """
+        if (request := current_request.get()) is not None:
+            return str(request.url.origin())
+        try:
+            return get_url(self.hass, allow_internal=True, prefer_external=True)
+        except NoURLAvailableError:
+            LOGGER.error("No URL available to open the China captcha page")
+            return None
+
+    def _captcha_step_url(self, error: str | None = None) -> str | None:
+        """Return the absolute URL of the static captcha page for this flow.
+
+        The frontend only opens absolute ``http(s)`` URLs (it runs
+        ``new URL(url)``), so the page cannot be a root-relative path.  The
+        page is hosted outside Home Assistant so the third-party SDK never
+        runs on the HA origin; it navigates back to this instance with the
+        token.
+
+        Only the target instance, the flow id and an optional error code are
+        passed in the query string.  The captcha id and the SDK URL are
+        hard-coded in the page itself: accepting them from the URL would let
+        anyone make this page load an arbitrary third-party script.
+        """
+        base = self._ha_base_url()
+        if base is None:
+            return None
+        params = {
+            "ha": base,
+            "flow": self.flow_id,
+        }
+        if error:
+            # Also changes the URL, so the frontend re-opens the tab when the
+            # step is shown again after a failed attempt.
+            params["e"] = error
+        return f"{CHINA_CAPTCHA_PAGE_URL}?{urlencode(params)}"
+
+    async def async_step_china_captcha(self, user_input=None):
+        """Collect the YiDun slide token through an external step.
+
+        Home Assistant calls this step twice.  The first time ``user_input`` is
+        ``None`` and the returned external step makes the frontend open the
+        static captcha page in a new tab.  The callback view then configures
+        this flow again with :data:`CAPTCHA_RESUME_PAYLOAD`, and the second
+        call picks the stored token up.
+
+        HA only imports ``config_flow`` during "Add Integration", so the
+        integration's ``async_setup`` has not registered the captcha view yet -
+        :func:`ensure_captcha_view` does it here (idempotent).
+        """
+        ensure_captcha_view(self.hass)
+
+        if user_input is None:
+            url = self._captcha_step_url()
+            if url is None:
+                return self.async_abort(reason="captcha_url_unavailable")
+            return self.async_external_step(
+                step_id="china_captcha",
+                url=url,
+                description_placeholders={"url": url},
+            )
+
+        captcha_token = consume_captcha_token(self.hass, self.flow_id)
+        if not captcha_token:
+            LOGGER.warning("China captcha token missing for flow %s", self.flow_id)
+            return self._retry_captcha("captcha_not_done")
+
+        LOGGER.debug("China captcha token received (len=%d)", len(captcha_token))
+        session = async_get_clientsession(self.hass, VERIFY_SSL)
+        client = Client(self.hass, session, None, region=REGION_CHINA)
+        if self._data.get("device_guid"):
+            # The PIN is bound to the device that requested it, so this request
+            # and the later token request have to send the same GUID.
+            client.oauth._device_guid = self._data["device_guid"]  # noqa: SLF001
+        try:
+            await client.oauth.request_pin(self._data[CONF_USERNAME], self._data["nonce"], captcha_token)
+        except MBRateLimitedError as err:
+            # The token has already been counted server-side; retrying with it
+            # only extends the block, so tell the user to wait for the reset.
+            LOGGER.error("China PIN request rate limited: %s", err)
+            return self._retry_captcha("rate_limited")
+        except MBInvalidUsernameError as err:
+            # Another slide would send the same account name again, so go back
+            # to the form where it can be corrected.
+            LOGGER.warning("China PIN request rejected the account name: %s", err)
+            self._credentials_error = "invalid_username"
+            return self.async_external_step_done(next_step_id="credentials")
+        except (MBAuthError, MbapiError) as err:
+            LOGGER.error("China PIN request failed: %s", err)
+            return self._retry_captcha("pinrequest_failed")
+
+        LOGGER.debug("PIN requested, waiting for the user's code")
+        return self.async_external_step_done(next_step_id="pin")
+
+    def _retry_captcha(self, error: str):
+        """Re-open the captcha page with an error hint (external step only)."""
+        url = self._captcha_step_url(error)
+        if url is None:
+            # The flow cannot leave the external state with an abort, so fall
+            # back to the first form instead of raising inside the flow.
+            return self.async_external_step_done(next_step_id="credentials")
+        return self.async_external_step(
+            step_id="china_captcha",
+            url=url,
+            description_placeholders={"url": url},
+        )
 
     async def async_step_pin(self, user_input=None):
         """Handle the step where the user inputs his/her station."""
@@ -181,9 +301,19 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             session = async_get_clientsession(self.hass, VERIFY_SSL)
 
             client = Client(self.hass, session, new_config_entry, self._data[CONF_REGION])
+            if self._data.get("device_guid"):
+                # The CIAM password grant is bound to the device that requested
+                # the PIN; a fresh random GUID here would fail with invalid_grant.
+                client.oauth._device_guid = self._data["device_guid"]  # noqa: SLF001
             try:
                 result = await client.oauth.request_access_token_with_pin(self._data[CONF_USERNAME], pin, nonce)
-            except MbapiError as error:
+            except MBRateLimitedError as error:
+                LOGGER.error("Request token error - rate limited: %s", error)
+                errors = {"base": "rate_limited"}
+            except (MBAuthError, MbapiError) as error:
+                # MBAuthError (invalid_grant) is not an MbapiError subclass, so
+                # a wrong or expired code used to escape the flow and leave the
+                # dialog with a bare "unknown error".
                 LOGGER.error("Request token error: %s", error)
                 errors = {"base": "token_with_pin_request_failed"}
 
