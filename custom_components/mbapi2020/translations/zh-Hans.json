@@ -3,7 +3,7 @@
     "abort": {
       "already_configured": "该组件已配置。",
       "reauth_successful": "重新认证成功，正在重新加载组件。",
-      "captcha_url_unavailable": "无法生成滑块验证页面的地址，因为 Home Assistant 没有提供本次会话的 URL。请在 Home Assistant 前端中打开此对话框后重试。"
+      "captcha_url_unavailable": "Home Assistant 未提供本次会话的 URL，因此无法生成滑块验证页面的地址。请从 Home Assistant 界面打开此对话框，然后重试。"
     },
     "error": {
       "cannot_connect": "无法连接服务器",
@@ -12,8 +12,8 @@
       "2fa_required": "不支持启用了双因素认证（2FA）的账号。",
       "legal_terms": "请先在奔驰官网接受用户条款",
       "token_with_pin_request_failed": "验证码错误或已过期。",
-      "invalid_username": "奔驰服务器不接受此账号。请输入你的 Mercedes me 账号对应的邮箱或手机号。",
-      "rate_limited": "奔驰服务器对登录请求进行了限流（HTTP 429）。登录配额在 00:00 UTC（北京时间 08:00）重置，在此之前重试无效，只会延长封禁。"
+      "invalid_username": "奔驰未接受你输入的账号名称。请输入与 Mercedes me 账号关联的电子邮箱地址或手机号码。",
+      "rate_limited": "奔驰服务器已限制登录请求的频率（HTTP 429）。登录配额将在 00:00 UTC（北京时间 08:00）重置。在此之前重试无效，只会延长登录受限的时间。"
     },
     "step": {
       "user": {
@@ -40,7 +40,7 @@
       },
       "china_captcha": {
         "title": "Mercedes ME 2020 - 滑块验证",
-        "description": "中国区登录需要完成滑块验证。系统会在新标签页中打开验证页面，请在那里完成滑块。验证结果会自动返回，此对话框随后继续。\n\n如果新标签页没有打开，请[点击此处打开验证页面]({url})。",
+        "description": "登录中国区账号时需要进行滑块验证。验证页面将在新标签页中打开，请在该页面拖动滑块完成验证。验证结果会自动返回，随后将继续此对话框中的配置流程。\n\n如果新标签页未打开，请[点击此处打开验证页面]({url})。",
         "data": {}
       }
     }
