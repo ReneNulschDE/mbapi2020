@@ -4,6 +4,7 @@
   "categories": ["vehicles_transport.cars_evs", "energy.solar_batteries"],
   "codeowners": ["@ReneNulschDE"],
   "config_flow": true,
+  "connectivity": ["cloud"],
   "dependencies": ["http"],
   "documentation": "https://github.com/ReneNulschDE/mbapi2020",
   "integration_type": "hub",
