@@ -72,10 +72,16 @@
           "excluded_cars": "排除的 VIN（逗号分隔）",
           "pin": "安全 PIN（需在手机 App 中创建）",
           "save_files": "仅调试：将服务器消息保存到 messages 目录",
-          "overwrite_cap_precondnow": "实验性：覆盖 precondnow 能力（设为 true）"
+          "overwrite_cap_precondnow": "实验性：覆盖 precondnow 能力（设为 true）",
+          "ws_pause_enabled": "每日 WebSocket 暂停（中国区默认开启）",
+          "ws_pause_start_hour": "每日 WebSocket 暂停的开始时间（本地时间）"
         },
         "description": "配置选项。部分更改需要重启 Home Assistant。",
-        "title": "Mercedes ME 2020 选项"
+        "title": "Mercedes ME 2020 选项",
+        "data_description": {
+          "ws_pause_enabled": "当一个会话在 18 个不同的小时内使用过 WebSocket 后，MB 会封锁该会话的 WebSocket（HTTP 429）。每日暂停 7 小时 05 分钟可在无需重新登录的情况下重置该计数。暂停在所选整点前一分钟开始。暂停期间没有实时更新，也无法执行指令；数据每 3 分钟通过 REST 刷新一次。",
+          "ws_pause_start_hour": "每日 7 小时 05 分钟暂停开始的整点（提前一分钟开始）。"
+        }
       }
     }
   },

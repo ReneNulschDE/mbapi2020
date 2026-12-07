@@ -67,7 +67,20 @@ Excluded Cars: comma-separated list of VINs.
 PIN: Security PIN to execute special services. Please use your MB mobile app to setup
 Disable Capability Check: By default the component checks the capabilities of a car. Active this option to disable the capability check. (For North America)
 Debug Save Messages: Enable this option to save all relevant received message into the messages folder of the component
+Daily websocket pause: Pause the websocket once a day for 7 h 05 min (on by default for China, see below)
+Start of the daily websocket pause: Local hour the pause is built around; it starts one minute earlier (default 00:00)
 ```
+
+#### Daily websocket pause (HTTP 429)
+
+MB blocks the websocket of a session with HTTP 429 once that session has opened websocket connections in 18 different hours (UTC). Neither the number of connections nor the time a connection stays open matters, and REST calls and token refreshes do not count. A pause of at least 6 hours without any websocket connection resets the count.
+
+In Europe, North America and APAC the integration lifts a block right away with a new login. In China a login needs a captcha and an SMS code, so the integration pauses the websocket once a day instead:
+
+- The pause lasts 7 h 05 min and starts one minute before the selected hour (default: 23:59 to 07:04 local time). That leaves at most 17 hours with connections per day.
+- During the pause there are no live updates and no commands. The data is refreshed over REST every 3 minutes, and the sensor "Data Mode" shows `pull` and the end of the pause (`ws_pause_until`).
+- The pause can be switched on for other regions too, or off for China, in the options dialog.
+- It is not known yet whether the official MB app counts towards the same limit. Using a separate account for Home Assistant (see above) avoids the question.
 
 ## Available components
 

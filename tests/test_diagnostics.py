@@ -19,7 +19,7 @@ from .conftest import SYNTH_FIN, SYNTH_VIN
 
 
 def _diagnostics_for(car: Car) -> dict:
-    entry = SimpleNamespace(entry_id="entry", as_dict=dict)
+    entry = SimpleNamespace(entry_id="entry", as_dict=dict, options={}, data={})
     client = SimpleNamespace(cars={car.finorvin: car})
     hass = SimpleNamespace(data={DOMAIN: {"entry": SimpleNamespace(client=client)}})
     return asyncio.run(async_get_config_entry_diagnostics(hass, entry))

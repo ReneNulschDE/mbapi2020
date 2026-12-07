@@ -449,6 +449,13 @@ class Client:
 
         self._on_dataload_complete = callback_dataload_complete
         self._coordinator_ref = coordinator_ref
+        if self.websocket.is_paused:
+            # Started inside the daily websocket pause: load the cars over REST instead.
+            # The REST path fires the dataload-complete event, so the entities get created.
+            LOGGER.info("Websocket pause until %s - loading the cars over REST", self.websocket.paused_until)
+            for vin in list(self.cars):
+                await self.update_poll_states(vin)
+            return
         await self.websocket.async_connect(self.on_data)
 
     def _build_car(self, received_car_data, update_mode, is_rest_data=False):
@@ -3610,7 +3617,7 @@ class Client:
         if vin in self.cars:
             car = self.cars[vin]
 
-            if self.websocket and self.websocket.account_blocked:
+            if self.websocket and (self.websocket.account_blocked or self.websocket.is_paused):
                 LOGGER.debug("start get_car_p2b_data_via_rest: %s", loghelper.Mask_VIN(vin))
                 p2b_data = await self.webapi.get_car_p2b_data_via_rest(vin)
                 if p2b_data is not None:

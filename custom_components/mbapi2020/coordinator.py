@@ -38,6 +38,8 @@ class MBAPI2020DataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.config_entry: ConfigEntry = config_entry
         self.initialized: bool = False
         self.entry_setup_complete: bool = False
+        # Daily websocket pause (ws_pause.WsPauseScheduler), None when switched off.
+        self.ws_pause = None
         self._entry_setup_lock = asyncio.Lock()
         session = async_get_clientsession(hass, VERIFY_SSL)
 

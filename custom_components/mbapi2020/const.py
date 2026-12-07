@@ -58,11 +58,22 @@ CONF_AUTH_METHOD = "auth_method"
 CONF_ACCESS_TOKEN = "access_token"
 CONF_REFRESH_TOKEN = "refresh_token"
 CONF_OVERWRITE_PRECONDNOW = "overwrite_cap_precondnow"
+CONF_WS_PAUSE_ENABLED = "ws_pause_enabled"
+CONF_WS_PAUSE_START_HOUR = "ws_pause_start_hour"
 
 DOMAIN = "mbapi2020"
 LOGGER = logging.getLogger(__package__)
 
 UPDATE_INTERVAL = timedelta(seconds=180)
+
+# Daily websocket pause. MB answers the websocket handshake with HTTP 429 once a session
+# has made handshakes in 18 different UTC hours. A pause of at least 6 h without any
+# handshake resets that count; REST calls and token refreshes do not count. 7 h 05 min
+# leaves at most 17 hours with handshakes per day, one hour below the limit.
+WS_PAUSE_DURATION = timedelta(hours=7, minutes=5)
+# Start one minute before the selected hour so no handshake falls into that hour.
+WS_PAUSE_LEAD = timedelta(minutes=1)
+DEFAULT_WS_PAUSE_START_HOUR = 0
 
 # Duration to wait for state confirmation of interactive entitiess in seconds
 STATE_CONFIRMATION_DURATION = 60
@@ -898,7 +909,7 @@ SENSORS = {
         "data_collection_mode",
         "value",
         None,
-        {},
+        {"ws_pause_until"},
         "mdi:connection",
         None,
         False,

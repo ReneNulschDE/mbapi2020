@@ -12,6 +12,7 @@ from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN, JSON_EXPORT_IGNORED_KEYS
 from .helper import LogHelper as loghelper, MBJSONEncoder
+from .ws_pause import pause_enabled, pause_start_hour
 
 
 def _mask_vin_serial(vin: str) -> str:
@@ -65,6 +66,13 @@ async def async_get_config_entry_diagnostics(
     domain = hass.data[DOMAIN][config_entry.entry_id]
 
     data = {"entry": config_entry.as_dict(), "cars": []}
+
+    paused_until = getattr(getattr(domain.client, "websocket", None), "paused_until", None)
+    data["ws_pause"] = {
+        "enabled": pause_enabled(config_entry),
+        "start_hour": pause_start_hour(config_entry),
+        "paused_until": paused_until.isoformat() if paused_until else None,
+    }
 
     for car in domain.client.cars.values():
         masked_vin = _mask_vin_serial(car.finorvin)
