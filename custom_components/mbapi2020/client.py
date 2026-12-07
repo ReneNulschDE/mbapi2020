@@ -451,10 +451,13 @@ class Client:
         self._coordinator_ref = coordinator_ref
         if self.websocket.is_paused:
             # Started inside the daily websocket pause: load the cars over REST instead.
-            # The REST path fires the dataload-complete event, so the entities get created.
             LOGGER.info("Websocket pause until %s - loading the cars over REST", self.websocket.paused_until)
             for vin in list(self.cars):
                 await self.update_poll_states(vin)
+            # Create the entities even when REST delivered nothing. Without them the entry
+            # stays half set up and the coordinator does not poll until the pause ends.
+            if not self._dataload_complete_fired:
+                await callback_dataload_complete()
             return
         await self.websocket.async_connect(self.on_data)
 

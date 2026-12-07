@@ -290,8 +290,8 @@ def test_stop_cancels_the_pending_switch(monkeypatch: pytest.MonkeyPatch) -> Non
 # --- client -------------------------------------------------------------------------------
 
 
-def _client_with_car(paused: bool):
-    client = make_client()
+def _client_with_car(paused: bool, *, dataload_complete: bool = True):
+    client = make_client(dataload_complete=dataload_complete)
     client.cars[SYNTH_VIN] = Car(SYNTH_VIN)
     client.cars[SYNTH_VIN].has_geofencing = False
     client.websocket = SimpleNamespace(
@@ -312,7 +312,18 @@ def test_rest_poll_only_during_pause(paused: bool) -> None:
 
 def test_setup_inside_the_pause_loads_over_rest() -> None:
     """Starting inside the pause loads the cars over REST and makes no handshake."""
-    client = _client_with_car(True)
-    asyncio.run(client.attempt_connect(AsyncMock()))
+    client = _client_with_car(True, dataload_complete=False)
+    dataload_complete = AsyncMock()
+    asyncio.run(client.attempt_connect(dataload_complete))
     client.webapi.get_car_p2b_data_via_rest.assert_awaited_once()
     client.websocket.async_connect.assert_not_called()
+    # REST delivered nothing usable here, the entities get created anyway.
+    dataload_complete.assert_awaited_once()
+
+
+def test_setup_inside_the_pause_does_not_fire_dataload_twice() -> None:
+    """When the REST path already fired dataload-complete, the pause path does not fire it again."""
+    client = _client_with_car(True, dataload_complete=True)
+    dataload_complete = AsyncMock()
+    asyncio.run(client.attempt_connect(dataload_complete))
+    dataload_complete.assert_not_awaited()
