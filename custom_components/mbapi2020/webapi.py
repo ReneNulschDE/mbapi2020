@@ -22,10 +22,12 @@ from .const import (
     VERIFY_SSL,
     WEBSOCKET_USER_AGENT,
     WEBSOCKET_USER_AGENT_CN,
+    WIDGET_ANDROID_OS_NAME,
+    WIDGET_ANDROID_OS_VERSION,
     WIDGET_VEHICLEATTRIBUTES_USECASE,
 )
 from .errors import MBAuthError
-from .helper import UrlHelper as helper
+from .helper import LogHelper as loghelper, UrlHelper as helper
 from .oauth import Oauth
 from .proto import vehicle_events_pb2
 
@@ -50,6 +52,11 @@ class WebApi:
         self._app_version = app_version
         self.hass = hass
         self.session_id = str(uuid.uuid4()).upper()
+        # Widget vehicleattributes: the OS profile for the next request per VIN, and the VINs whose last
+        # request failed (to log the failure once instead of on every poll).
+        self._widget_next_android: dict[str, bool] = {}
+        self._widget_android_supported = True
+        self._widget_failing: set[str] = set()
 
     async def _request(
         self,
@@ -58,9 +65,13 @@ class WebApi:
         rcp_headers: bool = False,
         ignore_errors: bool = False,
         return_as_json: bool = True,
+        os_profile: tuple[str, str] | None = None,
         **kwargs,
     ):
-        """Make a request against the API."""
+        """Make a request against the API.
+
+        os_profile overrides ris-os-name and ris-os-version, as (name, version).
+        """
 
         url = f"{helper.Rest_url(self._region)}{endpoint}"
         kwargs.setdefault("headers", {})
@@ -85,6 +96,8 @@ class WebApi:
                 "Content-Type": "application/json; charset=UTF-8",
             }
             self._app_version.apply_webapi_headers(kwargs["headers"])
+            if os_profile:
+                kwargs["headers"]["ris-os-name"], kwargs["headers"]["ris-os-version"] = os_profile
         else:
             kwargs["headers"] = {
                 "Authorization": f"Bearer {token['access_token']}",
@@ -95,7 +108,12 @@ class WebApi:
         try:
             if "url" in kwargs:
                 async with self._session.request(method, **kwargs) as resp:
-                    # resp.raise_for_status()
+                    # A full URL (widget, RCP) used to return the body whatever the status was, so an
+                    # error response reached the parser as data and failed there without a trace.
+                    if resp.status >= 400:
+                        await self._log_error_response(kwargs["url"], resp, ignore_errors)
+                        return None
+
                     if return_as_json:
                         return await resp.json(content_type=None)
 
@@ -103,17 +121,7 @@ class WebApi:
             else:
                 async with self._session.request(method, url, **kwargs) as resp:
                     if 400 <= resp.status < 500:
-                        try:
-                            error = await resp.text()
-                            error_json = json.loads(error)
-                            if error_json:
-                                error_message = f"Error requesting: {url} - {resp.status} -  {error_json['code']} - {error_json['errors']}"
-                            else:
-                                error_message = f"Error requesting: {url} - {resp.status} - 0 - {error}"
-                        except (json.JSONDecodeError, KeyError):
-                            error_message = f"Error requesting: {url} - {resp.status} - 0 - {error}"
-
-                        LOGGER.error(error_message) if not ignore_errors else LOGGER.info(error_message)
+                        await self._log_error_response(url, resp, ignore_errors)
                     else:
                         resp.raise_for_status()
 
@@ -133,6 +141,23 @@ class WebApi:
             # malformed payload degrades to a None return rather than tearing
             # down setup. Kept broad for that reason.
             LOGGER.debug(traceback.format_exc())
+
+    @staticmethod
+    async def _log_error_response(url: str, resp, ignore_errors: bool) -> None:
+        """Log an error response with its status and, when the body is JSON, its error code."""
+        error = await resp.text()
+        try:
+            error_json = json.loads(error)
+            if error_json:
+                error_message = (
+                    f"Error requesting: {url} - {resp.status} -  {error_json['code']} - {error_json['errors']}"
+                )
+            else:
+                error_message = f"Error requesting: {url} - {resp.status} - 0 - {error}"
+        except (json.JSONDecodeError, KeyError, TypeError):
+            error_message = f"Error requesting: {url} - {resp.status} - 0 - {error}"
+
+        LOGGER.error(error_message) if not ignore_errors else LOGGER.info(error_message)
 
     async def get_config(self):
         """Get standard user information."""
@@ -243,19 +268,53 @@ class WebApi:
         VEPUpdate still succeeds, because protobuf tolerates fields it does not
         know, but every single attribute ends up in unknown-field storage and
         MessageToJson() then returns "{}".
+
+        The attribute set depends on ris-os-name. iOS gets overall_range (and
+        in NA range_electric_wltp, tank_level_ad_blue), Android gets
+        chargingstatus, doorlockstatusvehicle, decklidstatus, sunroofstatus,
+        parkbrakestatus (and in NA engine_hood_status). The requests alternate
+        between both per car, so every attribute gets refreshed on every second
+        poll. When the Android profile fails and iOS works, Android is not tried
+        again.
         """
+        use_android = self._widget_android_supported and self._widget_next_android.get(vin, False)
+        self._widget_next_android[vin] = not use_android
+
+        data = await self._request_vehicleattributes(vin, android=use_android)
+        if data is None and use_android:
+            data = await self._request_vehicleattributes(vin, android=False)
+            if data is not None:
+                # iOS works where Android did not: the endpoint rejects the Android profile here.
+                LOGGER.debug("vehicleattributes request with the Android profile failed, staying with iOS")
+                self._widget_android_supported = False
+
+        if data is None:
+            if vin not in self._widget_failing:
+                self._widget_failing.add(vin)
+                LOGGER.warning(
+                    "REST vehicleattributes request failed for %s, pull data is not updated", loghelper.Mask_VIN(vin)
+                )
+            return None
+        if vin in self._widget_failing:
+            self._widget_failing.discard(vin)
+            LOGGER.info("REST vehicleattributes request works again for %s", loghelper.Mask_VIN(vin))
+
+        message = vehicle_events_pb2.VehicleStatusUpdate()
+        try:
+            message.ParseFromString(data)
+        except (TypeError, google.protobuf.message.DecodeError) as err:
+            LOGGER.error("could not decode the vehicleattributes response: %s", err)
+            return None
+        return message
+
+    async def _request_vehicleattributes(self, vin: str, android: bool) -> bytes | None:
+        """Request the widget vehicleattributes once; None when the request failed."""
         url = f"{helper.Widget_url(self._region)}/v1/vehicle/{vin}/vehicleattributes"
         params = {"usecase": WIDGET_VEHICLEATTRIBUTES_USECASE}
+        os_profile = (WIDGET_ANDROID_OS_NAME, WIDGET_ANDROID_OS_VERSION) if android else None
 
-        message = None
-        try:
-            data = await self._request("get", "", url=url, params=params, return_as_json=False)
-            message = vehicle_events_pb2.VehicleStatusUpdate()
-            message.ParseFromString(data)
-        except TypeError as err:
-            LOGGER.error("could not decode the vehicleattributes response: %s", err)
-            return None
-        except google.protobuf.message.DecodeError as err:
-            LOGGER.error("could not decode the vehicleattributes response: %s", err)
-            return None
-        return message or None
+        data = await self._request(
+            "get", "", url=url, params=params, return_as_json=False, ignore_errors=True, os_profile=os_profile
+        )
+        # ignore_errors turns a connection error into [] - treat it like an error response
+        return data if isinstance(data, bytes | bytearray) else None

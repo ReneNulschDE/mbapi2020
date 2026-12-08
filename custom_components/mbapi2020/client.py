@@ -3613,7 +3613,8 @@ class Client:
             if self.websocket and self.websocket.account_blocked:
                 LOGGER.debug("start get_car_p2b_data_via_rest: %s", loghelper.Mask_VIN(vin))
                 p2b_data = await self.webapi.get_car_p2b_data_via_rest(vin)
-                self._process_rest_vep_update(p2b_data)
+                if p2b_data is not None:
+                    self._process_rest_vep_update(p2b_data)
 
             if not car.has_geofencing:
                 return
