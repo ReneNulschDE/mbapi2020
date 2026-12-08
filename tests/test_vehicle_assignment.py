@@ -15,7 +15,7 @@ from typing import Any
 from aiohttp import ClientError
 import pytest
 
-from custom_components.mbapi2020 import client as client_module, vehicle_assignment
+from custom_components.mbapi2020 import client as client_module, repairs
 from custom_components.mbapi2020.car import Car
 from custom_components.mbapi2020.client import Client
 from custom_components.mbapi2020.proto import vehicle_events_pb2
@@ -69,7 +69,7 @@ def _capture_updates(monkeypatch: pytest.MonkeyPatch) -> list[tuple[dict[str, st
     calls: list[tuple[dict[str, str], set[str]]] = []
     monkeypatch.setattr(
         client_module,
-        "async_update_issues",
+        "async_manage_vehicle_unassigned_issues",
         lambda hass, entry, known, assigned: calls.append((known, assigned)),
     )
     return calls
@@ -121,29 +121,88 @@ def test_assigned_vins_reads_assigned_and_fleet_vehicles() -> None:
         "assignedVehicles": [{"vin": SYNTH_VIN}],
         "fleets": [{"bookedVehicles": [{"fin": OTHER_VIN}]}],
     }
-    assert vehicle_assignment.assigned_vins(masterdata) == {SYNTH_VIN, OTHER_VIN}
-    assert vehicle_assignment.assigned_vins({"assignedVehicles": []}) == set()
-    assert vehicle_assignment.assigned_vins({"fleets": []}) is None
+    assert repairs.assigned_vins(masterdata) == {SYNTH_VIN, OTHER_VIN}
+    assert repairs.assigned_vins({"assignedVehicles": []}) == set()
+    assert repairs.assigned_vins({"fleets": []}) is None
 
 
-def test_update_issues_creates_and_clears(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A missing car gets an issue, an assigned or excluded car has its issue removed."""
-    created: list[str] = []
-    deleted: list[str] = []
-    monkeypatch.setattr(
-        vehicle_assignment, "async_create_issue", lambda hass, domain, issue, **kw: created.append(issue)
-    )
-    monkeypatch.setattr(vehicle_assignment, "async_delete_issue", lambda hass, domain, issue: deleted.append(issue))
-    excluded_vin = "W1N00000000000003"
-    entry = FakeConfigEntry(options={"excluded_cars": excluded_vin})
+def _entry(excluded: str = "") -> FakeConfigEntry:
+    entry = FakeConfigEntry(options={"excluded_cars": excluded})
     entry.entry_id = "entry1"
     entry.title = "account"
+    return entry
+
+
+def test_manage_issues_creates_and_clears(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A missing car gets a fixable issue, an assigned or excluded car has its issue removed."""
+    created: list[tuple[str, dict[str, Any]]] = []
+    deleted: list[str] = []
+    fake_ir = SimpleNamespace(
+        IssueSeverity=repairs.ir.IssueSeverity,
+        async_create_issue=lambda hass, domain, issue, **kw: created.append((issue, kw)),
+        async_delete_issue=lambda hass, domain, issue: deleted.append(issue),
+    )
+    monkeypatch.setattr(repairs, "ir", fake_ir)
+    excluded_vin = "W1N00000000000003"
 
     known = {SYNTH_VIN: "S-MB 1", OTHER_VIN: "S-MB 2", excluded_vin: "S-MB 3"}
-    vehicle_assignment.async_update_issues(None, entry, known, {OTHER_VIN})
+    repairs.async_manage_vehicle_unassigned_issues(None, _entry(excluded_vin), known, {OTHER_VIN})
 
-    assert created == [vehicle_assignment.issue_id("entry1", SYNTH_VIN)]
+    assert [issue for issue, _ in created] == [repairs.vehicle_unassigned_issue_id("entry1", SYNTH_VIN)]
+    kwargs = created[0][1]
+    assert kwargs["is_fixable"] is True
+    assert kwargs["data"] == {"entry_id": "entry1", "vin": SYNTH_VIN}
+    assert kwargs["translation_placeholders"]["name"] == "S-MB 1"
+    assert SYNTH_VIN not in kwargs["translation_placeholders"]["vin"]
     assert deleted == [
-        vehicle_assignment.issue_id("entry1", OTHER_VIN),
-        vehicle_assignment.issue_id("entry1", excluded_vin),
+        repairs.vehicle_unassigned_issue_id("entry1", OTHER_VIN),
+        repairs.vehicle_unassigned_issue_id("entry1", excluded_vin),
     ]
+
+
+def _fix_flow(monkeypatch: pytest.MonkeyPatch, device: Any) -> tuple[repairs.VehicleUnassignedFixFlow, list[Any]]:
+    """Return the fix flow with a device registry that records the removals."""
+    removed: list[Any] = []
+    registry = SimpleNamespace(
+        async_get_device=lambda identifiers: device,
+        async_update_device=lambda device_id, remove_config_entry_id: removed.append(
+            (device_id, remove_config_entry_id)
+        ),
+    )
+    monkeypatch.setattr(repairs.dr, "async_get", lambda hass: registry)
+    issue_id = repairs.vehicle_unassigned_issue_id("entry1", SYNTH_VIN)
+    flow = asyncio.run(repairs.async_create_fix_flow(None, issue_id, {"entry_id": "entry1", "vin": SYNTH_VIN}))
+    assert isinstance(flow, repairs.VehicleUnassignedFixFlow)
+    flow.hass = None
+    flow.context = {}
+    flow.flow_id = "flow1"
+    flow.handler = repairs.DOMAIN
+    return flow, removed
+
+
+def test_fix_flow_shows_the_issue_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The confirm step reuses the placeholders of the issue."""
+    flow, removed = _fix_flow(monkeypatch, SimpleNamespace(id="device1"))
+    issue = SimpleNamespace(translation_placeholders={"name": "S-MB 1"})
+    monkeypatch.setattr(repairs.ir, "async_get", lambda hass: SimpleNamespace(async_get_issue=lambda d, i: issue))
+    result = asyncio.run(flow.async_step_init())
+    assert result["type"] == "form"
+    assert result["step_id"] == "confirm"
+    assert result["description_placeholders"] == {"name": "S-MB 1"}
+    assert removed == []
+
+
+def test_fix_flow_removes_the_device(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Confirming removes the device from the config entry and ends the flow."""
+    flow, removed = _fix_flow(monkeypatch, SimpleNamespace(id="device1"))
+    result = asyncio.run(flow.async_step_confirm({}))
+    assert result["type"] == "create_entry"
+    assert removed == [("device1", "entry1")]
+
+
+def test_fix_flow_without_device_just_ends(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A device deleted meanwhile ends the flow without an error."""
+    flow, removed = _fix_flow(monkeypatch, None)
+    result = asyncio.run(flow.async_step_confirm({}))
+    assert result["type"] == "create_entry"
+    assert removed == []
