@@ -173,6 +173,10 @@ WIDGET_API_BASE_NA = "https://widget.amap-prod.mobilesdk.mercedes-benz.com"
 WIDGET_API_BASE_PA = "https://widget.amap-prod.mobilesdk.mercedes-benz.com"
 WIDGET_API_BASE_CN = "https://widget.cn-prod.mobilesdk.mercedes-benz.com"
 WIDGET_VEHICLEATTRIBUTES_USECASE = "widget_tank"
+# The widget vehicleattributes response depends on ris-os-name; Android gets the lock and charging status,
+# iOS gets overall_range. Only the name matters, the version is sent to look like the Android app.
+WIDGET_ANDROID_OS_NAME = "android"
+WIDGET_ANDROID_OS_VERSION = "14"
 DEFAULT_SOCKET_MIN_RETRY = 15
 
 SERVICE_AUXHEAT_CONFIGURE = "auxheat_configure"

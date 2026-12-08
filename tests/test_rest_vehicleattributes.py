@@ -151,11 +151,20 @@ def test_an_excluded_car_is_skipped() -> None:
     assert SYNTH_VIN not in client.cars
 
 
-def test_the_request_carries_the_widget_usecase() -> None:
-    """The mobile SDK always asks for usecase=widget_tank; the pull path has to as well."""
+def _webapi(request: AsyncMock | None = None) -> WebApi:
+    """Return a WebApi without __init__, with only what the widget path touches."""
     webapi = WebApi.__new__(WebApi)
     webapi._region = REGION_EUROPE
-    webapi._request = AsyncMock(return_value=build_rest_vehicleattributes().SerializeToString())
+    webapi._widget_next_android = {}
+    webapi._widget_android_supported = True
+    webapi._widget_failing = set()
+    webapi._request = request or AsyncMock(return_value=build_rest_vehicleattributes().SerializeToString())
+    return webapi
+
+
+def test_the_request_carries_the_widget_usecase() -> None:
+    """The mobile SDK always asks for usecase=widget_tank; the pull path has to as well."""
+    webapi = _webapi()
 
     message = asyncio.run(webapi.get_car_p2b_data_via_rest(SYNTH_VIN))
 
