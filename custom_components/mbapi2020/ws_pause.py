@@ -142,8 +142,6 @@ class WsPauseScheduler:
         websocket = self._websocket
         if websocket is None or self._stopped:
             return
-        # A connect cancelled by the pause can leave is_connecting set, which would block this one.
-        websocket.is_connecting = False
         client = self._coordinator.client
         self._hass.async_create_background_task(
             websocket.async_connect(client.on_data), name="mbapi2020.ws_pause_resume"

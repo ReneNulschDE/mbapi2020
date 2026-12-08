@@ -218,9 +218,7 @@ def make_scheduler(monkeypatch: pytest.MonkeyPatch, now: datetime):
     monkeypatch.setattr(ws_pause.dt_util, "now", lambda: now)
     monkeypatch.setattr(ws_pause.dt_util, "utcnow", lambda: now.astimezone(UTC))
 
-    websocket = SimpleNamespace(
-        paused_until=None, is_connecting=True, async_stop=AsyncMock(), async_connect=MagicMock(return_value=None)
-    )
+    websocket = SimpleNamespace(paused_until=None, async_stop=AsyncMock(), async_connect=MagicMock(return_value=None))
 
     async def fake_connect(_on_data):
         return None
@@ -268,7 +266,6 @@ def test_enter_and_leave(monkeypatch: pytest.MonkeyPatch) -> None:
     asyncio.run(scheduler._async_leave_pause(until))  # noqa: SLF001
     assert websocket.paused_until is None
     assert car.ws_pause_until.value is None
-    assert websocket.is_connecting is False
     websocket.async_connect.assert_called_once_with(coordinator.client.on_data)
     assert hass.background == ["mbapi2020.ws_pause_resume"]
     assert scheduled[-1][1] == "_async_enter_pause"
