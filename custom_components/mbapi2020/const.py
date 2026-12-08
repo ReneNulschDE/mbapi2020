@@ -172,6 +172,7 @@ WIDGET_API_BASE = "https://widget.emea-prod.mobilesdk.mercedes-benz.com"
 WIDGET_API_BASE_NA = "https://widget.amap-prod.mobilesdk.mercedes-benz.com"
 WIDGET_API_BASE_PA = "https://widget.amap-prod.mobilesdk.mercedes-benz.com"
 WIDGET_API_BASE_CN = "https://widget.cn-prod.mobilesdk.mercedes-benz.com"
+WIDGET_VEHICLEATTRIBUTES_USECASE = "widget_tank"
 DEFAULT_SOCKET_MIN_RETRY = 15
 
 SERVICE_AUXHEAT_CONFIGURE = "auxheat_configure"

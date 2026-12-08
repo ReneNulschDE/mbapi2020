@@ -14,12 +14,16 @@ lets the attribute handlers conclude from everything that is absent.
 
 from __future__ import annotations
 
+import asyncio
 import json
+from unittest.mock import AsyncMock
 
 from google.protobuf.json_format import MessageToJson
 
+from custom_components.mbapi2020.const import REGION_EUROPE
 from custom_components.mbapi2020.proto import vehicle_events_pb2
 from custom_components.mbapi2020.vsu_helper import normalize_vsu_car
+from custom_components.mbapi2020.webapi import WebApi
 
 from .conftest import make_client
 from .fixtures.build import SYNTH_VIN, build_rest_vehicleattributes
@@ -145,3 +149,17 @@ def test_an_excluded_car_is_skipped() -> None:
     client._process_rest_vep_update(_reparse(wire, vehicle_events_pb2.VehicleStatusUpdate))
 
     assert SYNTH_VIN not in client.cars
+
+
+def test_the_request_carries_the_widget_usecase() -> None:
+    """The mobile SDK always asks for usecase=widget_tank; the pull path has to as well."""
+    webapi = WebApi.__new__(WebApi)
+    webapi._region = REGION_EUROPE
+    webapi._request = AsyncMock(return_value=build_rest_vehicleattributes().SerializeToString())
+
+    message = asyncio.run(webapi.get_car_p2b_data_via_rest(SYNTH_VIN))
+
+    kwargs = webapi._request.await_args.kwargs
+    assert kwargs["url"].endswith(f"/v1/vehicle/{SYNTH_VIN}/vehicleattributes")
+    assert kwargs["params"] == {"usecase": "widget_tank"}
+    assert message.fin_or_vin == SYNTH_VIN

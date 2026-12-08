@@ -15,7 +15,15 @@ from custom_components.mbapi2020.app_version import AppVersionManager
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .const import REGION_CHINA, RIS_OS_VERSION, SYSTEM_PROXY, VERIFY_SSL, WEBSOCKET_USER_AGENT, WEBSOCKET_USER_AGENT_CN
+from .const import (
+    REGION_CHINA,
+    RIS_OS_VERSION,
+    SYSTEM_PROXY,
+    VERIFY_SSL,
+    WEBSOCKET_USER_AGENT,
+    WEBSOCKET_USER_AGENT_CN,
+    WIDGET_VEHICLEATTRIBUTES_USECASE,
+)
 from .errors import MBAuthError
 from .helper import UrlHelper as helper
 from .oauth import Oauth
@@ -237,10 +245,11 @@ class WebApi:
         MessageToJson() then returns "{}".
         """
         url = f"{helper.Widget_url(self._region)}/v1/vehicle/{vin}/vehicleattributes"
+        params = {"usecase": WIDGET_VEHICLEATTRIBUTES_USECASE}
 
         message = None
         try:
-            data = await self._request("get", "", url=url, return_as_json=False)
+            data = await self._request("get", "", url=url, params=params, return_as_json=False)
             message = vehicle_events_pb2.VehicleStatusUpdate()
             message.ParseFromString(data)
         except TypeError as err:
