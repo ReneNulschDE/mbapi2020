@@ -63,10 +63,16 @@
           "excluded_cars": "Poissuljetut VIN-numerot (pilkulla erotettuina)",
           "pin": "Turva-PIN (luotava mobiilisovelluksessa)",
           "save_files": "VAIN VIRHEENKORJAUS: Ota palvelinviestien tallennus käyttöön viestikansioon",
-          "overwrite_cap_precondnow": "Kokeellinen: Ylikirjoita precondnow-ominaisuus (aseta todeksi)"
+          "overwrite_cap_precondnow": "Kokeellinen: Ylikirjoita precondnow-ominaisuus (aseta todeksi)",
+          "ws_pause_enabled": "Päivittäinen websocket-tauko (oletuksena päällä Kiinassa)",
+          "ws_pause_start_hour": "Päivittäisen websocket-tauon alku (paikallista aikaa)"
         },
         "description": "Määritä asetuksesi. Jotkin muutokset vaativat Home Assistantin uudelleenkäynnistyksen.",
-        "title": "Mercedes ME 2020 -asetukset"
+        "title": "Mercedes ME 2020 -asetukset",
+        "data_description": {
+          "ws_pause_enabled": "MB estää istunnon websocketin (HTTP 429), kun sitä on käytetty 18 eri tunnin aikana. Päivittäinen 7 h 05 min tauko nollaa laskurin ilman uutta kirjautumista. Tauko alkaa minuuttia ennen valittua tuntia. Tauon aikana ei ole reaaliaikaisia päivityksiä eikä komentoja; tiedot päivitetään REST-rajapinnan kautta 3 minuutin välein.",
+          "ws_pause_start_hour": "Tunti, jolloin päivittäinen 7 h 05 min tauko alkaa (se alkaa minuuttia aiemmin)."
+        }
       }
     }
   },

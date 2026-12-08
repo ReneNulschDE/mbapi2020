@@ -15,7 +15,7 @@ from aiohttp import ClientSession, WSMsgType, WSServerHandshakeError, client_exc
 from custom_components.mbapi2020.app_version import AppVersionManager
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import (
@@ -135,11 +135,21 @@ class Websocket:
         # Set by async_unload_entry to prevent dangling tasks (e.g. _graceful_shutdown_and_optionally_reconnect)
         # from re-arming watchdogs after the integration has been unloaded.
         self._unloaded: bool = False
+        # End of the daily websocket pause (ws_pause.py); no handshake may happen before it.
+        self.paused_until: datetime | None = None
+
+    @property
+    def is_paused(self) -> bool:
+        """Return True while the daily websocket pause is active."""
+        return self.paused_until is not None
 
     async def _reconnect_attempt(self) -> None:
         """Attempt reconnection without cancelling the reconnect watchdog."""
         if self._is_orphaned():
             self._LOGGER.debug("Aborting reconnect attempt – instance is orphaned")
+            return
+        if self.is_paused:
+            self._LOGGER.debug("Skipping reconnect attempt – websocket pause until %s", self.paused_until)
             return
 
         self._LOGGER.debug("Starting reconnect attempt")
@@ -197,6 +207,9 @@ class Websocket:
 
     async def _async_connect_internal(self, on_data=None) -> None:
         """Connect internally without cancelling the reconnect watchdog."""
+        if self.is_paused:
+            self._LOGGER.debug("Skipping connect – websocket pause until %s", self.paused_until)
+            return
         if self.is_connecting:
             return
 
@@ -300,6 +313,11 @@ class Websocket:
     async def initiatiate_connection_disconnect_with_reconnect(self):
         """Initiate a connection disconnect."""
 
+        if self.is_paused:
+            # The pause already closed the connection; a watchdog armed by a late message
+            # must neither keep re-arming itself (ignition on) nor schedule a reconnect.
+            return
+
         if any(self._ignition_states.values()):
             self._LOGGER.debug(
                 "initiatiate_connection_disconnect_with_reconnect canceled - Reason: ignitions_state: %s",
@@ -327,6 +345,8 @@ class Websocket:
         finally:
             if self._unloaded:
                 self._LOGGER.debug("Skipping reconnect watchdog re-arm – instance unloaded")
+            elif self.is_paused:
+                self._LOGGER.debug("Skipping reconnect watchdog re-arm – websocket pause")
             else:
                 # Wenn direkt ein Reconnect gewollt ist, hier starten:
                 await self._reconnectwatchdog.trigger()
@@ -349,6 +369,12 @@ class Websocket:
 
         if self.is_stopping and not car_command:
             return
+
+        if car_command and self.is_paused:
+            raise ServiceValidationError(
+                f"The connection to the MB-server is paused until {self.paused_until.isoformat()} "
+                "to avoid the daily MB block. Actions can't be executed during the pause."
+            )
 
         if car_command and self.is_stopping:
             await self._force_immediate_reconnect_for_command()
@@ -589,6 +615,11 @@ class Websocket:
         return self._app_version.apply_websocket_headers(header)
 
     async def _blocked_account_reload_check(self):
+        if self.is_paused:
+            # A reload would connect at once; check again after the pause.
+            await self.component_reload_watcher.trigger()
+            return
+
         if self.account_blocked and self.ws_connect_retry_counter_reseted:
             self.account_blocked = False
             self.ws_connect_retry_counter_reseted = False

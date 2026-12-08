@@ -63,10 +63,16 @@
           "excluded_cars": "Ekskluderte VIN-numre (kommaseparert)",
           "pin": "Sikkerhets-PIN (opprettes i mobilappen)",
           "save_files": "KUN FEILSØKING: Aktiver lagring av servermeldinger til meldingsmappen",
-          "overwrite_cap_precondnow": "Eksp: Overskriv funksjon precondnow (sett til sann)"
+          "overwrite_cap_precondnow": "Eksp: Overskriv funksjon precondnow (sett til sann)",
+          "ws_pause_enabled": "Daglig websocket-pause (på som standard i Kina)",
+          "ws_pause_start_hour": "Start på den daglige websocket-pausen (lokal tid)"
         },
         "description": "Konfigurer alternativene dine. Noen endringer krever omstart av Home Assistant.",
-        "title": "Mercedes ME 2020-alternativer"
+        "title": "Mercedes ME 2020-alternativer",
+        "data_description": {
+          "ws_pause_enabled": "MB blokkerer websocketen til en økt (HTTP 429) når den har vært brukt i 18 forskjellige timer. En daglig pause på 7 t 05 min nullstiller tellingen uten ny innlogging. Pausen starter ett minutt før valgt time. Under pausen er det ingen sanntidsoppdateringer og ingen kommandoer; dataene oppdateres via REST hvert 3. minutt.",
+          "ws_pause_start_hour": "Timen da den daglige pausen på 7 t 05 min starter (den begynner ett minutt før)."
+        }
       }
     }
   },

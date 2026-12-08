@@ -16,6 +16,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.issue_registry import IssueSeverity, async_create_issue
 from homeassistant.helpers.network import NoURLAvailableError, get_url
+from homeassistant.helpers.selector import SelectOptionDict, SelectSelector, SelectSelectorConfig, SelectSelectorMode
 from homeassistant.helpers.storage import STORAGE_DIR
 
 from .china_captcha import consume_captcha_token, ensure_captcha_view
@@ -31,6 +32,8 @@ from .const import (
     CONF_OVERWRITE_PRECONDNOW,
     CONF_PIN,
     CONF_REGION,
+    CONF_WS_PAUSE_ENABLED,
+    CONF_WS_PAUSE_START_HOUR,
     DOMAIN,
     LOGGER,
     REGION_CHINA,
@@ -45,6 +48,7 @@ from .errors import (
     MBLegalTermsError,
     MBRateLimitedError,
 )
+from .ws_pause import pause_enabled, pause_start_hour
 
 AUTH_METHOD_TOKEN = "token"
 AUTH_METHOD_USERPASS = "userpass"
@@ -409,6 +413,14 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         save_debug_files = self.options.get(CONF_DEBUG_FILE_SAVE, False)
         enable_china_gcj_02 = self.options.get(CONF_ENABLE_CHINA_GCJ_02, False)
         overwrite_cap_precondnow = self.options.get(CONF_OVERWRITE_PRECONDNOW, False)
+        ws_pause_enabled = pause_enabled(self.config_entry)
+        ws_pause_start = str(pause_start_hour(self.config_entry))
+        ws_pause_hours = SelectSelector(
+            SelectSelectorConfig(
+                options=[SelectOptionDict(value=str(hour), label=f"{hour:02d}:00") for hour in range(24)],
+                mode=SelectSelectorMode.DROPDOWN,
+            )
+        )
 
         return self.async_show_form(
             step_id="init",
@@ -421,6 +433,8 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                     vol.Optional(CONF_DELETE_AUTH_FILE, default=False): bool,
                     vol.Optional(CONF_ENABLE_CHINA_GCJ_02, default=enable_china_gcj_02): bool,
                     vol.Optional(CONF_OVERWRITE_PRECONDNOW, default=overwrite_cap_precondnow): bool,
+                    vol.Optional(CONF_WS_PAUSE_ENABLED, default=ws_pause_enabled): bool,
+                    vol.Optional(CONF_WS_PAUSE_START_HOUR, default=ws_pause_start): ws_pause_hours,
                 }
             ),
         )

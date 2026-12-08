@@ -287,6 +287,7 @@ class Car:
         self.has_geofencing: bool = True
         self._data_collection_mode: str = "push"
         self._data_collection_mode_ts: float = 0
+        self._ws_pause_until: datetime | None = None
 
     @property
     def is_owner(self):
@@ -328,6 +329,15 @@ class Car:
     def data_collection_mode(self, value):
         self._data_collection_mode = value
         self._data_collection_mode_ts = datetime.now().timestamp()
+
+    @property
+    def ws_pause_until(self):
+        """Get/Set the end of the daily websocket pause, None outside of a pause."""
+        return CarAttribute(self._ws_pause_until, "VALID", None)
+
+    @ws_pause_until.setter
+    def ws_pause_until(self, value: datetime | None):
+        self._ws_pause_until = value
 
     @property
     def last_command_type(self):

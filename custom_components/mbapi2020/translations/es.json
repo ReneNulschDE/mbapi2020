@@ -63,10 +63,16 @@
           "excluded_cars": "VINs excluidos (separados por comas)",
           "pin": "PIN de seguridad (a crear en la aplicación móvil)",
           "save_files": "SOLO PARA DEBUG: Habilitar guardar mensajes del servidor en la carpeta de mensajes",
-          "overwrite_cap_precondnow": "Exp: Sobrescribir capacidad precondnow (establecer en verdadero)"
+          "overwrite_cap_precondnow": "Exp: Sobrescribir capacidad precondnow (establecer en verdadero)",
+          "ws_pause_enabled": "Pausa diaria del websocket (activada por defecto en China)",
+          "ws_pause_start_hour": "Inicio de la pausa diaria del websocket (hora local)"
         },
         "description": "Configura tus opciones. Algunos cambios requieren un reinicio de Home Assistant.",
-        "title": "Opciones Mercedes ME 2020"
+        "title": "Opciones Mercedes ME 2020",
+        "data_description": {
+          "ws_pause_enabled": "MB bloquea el websocket de una sesión (HTTP 429) cuando se ha usado en 18 horas distintas. Una pausa diaria de 7 h 05 min reinicia ese recuento sin un nuevo inicio de sesión. La pausa empieza un minuto antes de la hora elegida. Durante la pausa no hay actualizaciones en directo ni comandos; los datos se actualizan por REST cada 3 minutos.",
+          "ws_pause_start_hour": "Hora a la que empieza la pausa diaria de 7 h 05 min (comienza un minuto antes)."
+        }
       }
     }
   },

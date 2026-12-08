@@ -19,6 +19,7 @@ def make_socket(monkeypatch: pytest.MonkeyPatch, handler) -> Websocket:
     socket._hass = SimpleNamespace(bus=SimpleNamespace(async_listen_once=MagicMock()))  # noqa: SLF001
     socket.ha_stop_handler = None
     socket.is_connecting = False
+    socket.paused_until = None
     socket.is_stopping = False
     socket._connect_internal_active_count = 0  # noqa: SLF001
     socket._queue_task = None  # noqa: SLF001
