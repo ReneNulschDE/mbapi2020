@@ -172,8 +172,6 @@ WIDGET_API_BASE = "https://widget.emea-prod.mobilesdk.mercedes-benz.com"
 WIDGET_API_BASE_NA = "https://widget.amap-prod.mobilesdk.mercedes-benz.com"
 WIDGET_API_BASE_PA = "https://widget.amap-prod.mobilesdk.mercedes-benz.com"
 WIDGET_API_BASE_CN = "https://widget.cn-prod.mobilesdk.mercedes-benz.com"
-# The mobile SDK sends this usecase on every GET /v1/vehicle/{vin}/vehicleattributes
-# (RemoteStatusUseCase in the SDK has no other value)
 WIDGET_VEHICLEATTRIBUTES_USECASE = "widget_tank"
 DEFAULT_SOCKET_MIN_RETRY = 15
 

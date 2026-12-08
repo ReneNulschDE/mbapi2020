@@ -243,9 +243,6 @@ class WebApi:
         VEPUpdate still succeeds, because protobuf tolerates fields it does not
         know, but every single attribute ends up in unknown-field storage and
         MessageToJson() then returns "{}".
-
-        The query parameter usecase=widget_tank is sent because the mobile SDK
-        sends it on every call of this endpoint.
         """
         url = f"{helper.Widget_url(self._region)}/v1/vehicle/{vin}/vehicleattributes"
         params = {"usecase": WIDGET_VEHICLEATTRIBUTES_USECASE}
