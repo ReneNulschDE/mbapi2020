@@ -63,10 +63,16 @@
           "excluded_cars": "VIN-nummer exkluderade (komma-separerade)",
           "pin": "Säkerhets-PIN (ska skapas i mobilappen)",
           "save_files": "ENDAST DEBUG: Aktivera spara servermeddelanden i mappen meddelanden",
-          "overwrite_cap_precondnow": "Exp: Skriv över funktionsförutsättning nu (inställd på sant)"
+          "overwrite_cap_precondnow": "Exp: Skriv över funktionsförutsättning nu (inställd på sant)",
+          "ws_pause_enabled": "Daglig websocket-paus (på som standard i Kina)",
+          "ws_pause_start_hour": "Start för den dagliga websocket-pausen (lokal tid)"
         },
         "description": "Konfigurera dina inställningar. Vissa ändringar kräver att Home Assistant startas om.",
-        "title": "Mercedes ME 2020 Inställningar"
+        "title": "Mercedes ME 2020 Inställningar",
+        "data_description": {
+          "ws_pause_enabled": "MB blockerar en sessions websocket (HTTP 429) när den har använts under 18 olika timmar. En daglig paus på 7 h 05 min nollställer räkningen utan ny inloggning. Pausen börjar en minut före vald timme. Under pausen finns inga liveuppdateringar och inga kommandon; data uppdateras via REST var 3:e minut.",
+          "ws_pause_start_hour": "Timmen då den dagliga pausen på 7 h 05 min börjar (den startar en minut tidigare)."
+        }
       }
     }
   },

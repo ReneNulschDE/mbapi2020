@@ -63,10 +63,16 @@
           "excluded_cars": "Vyloučené VINy (oddělené čárkou)",
           "pin": "Bezpečnostní PIN (vytvořený v mobilní aplikaci)",
           "save_files": "POUZE PRO DEBUG: Povolit ukládání zpráv serveru do složky zpráv",
-          "overwrite_cap_precondnow": "Exp: Přepsat schopnost precondnow (nastavit na true)"
+          "overwrite_cap_precondnow": "Exp: Přepsat schopnost precondnow (nastavit na true)",
+          "ws_pause_enabled": "Denní pauza websocketu (v Číně ve výchozím stavu zapnutá)",
+          "ws_pause_start_hour": "Začátek denní pauzy websocketu (místní čas)"
         },
         "description": "Nakonfigurujte své možnosti. Některé změny vyžadují restart Home Assistant.",
-        "title": "Možnosti Mercedes ME 2020"
+        "title": "Možnosti Mercedes ME 2020",
+        "data_description": {
+          "ws_pause_enabled": "MB zablokuje websocket relace (HTTP 429), jakmile byl použit v 18 různých hodinách. Denní pauza 7 h 05 min tento počet vynuluje bez nového přihlášení. Pauza začíná minutu před zvolenou hodinou. Během pauzy nejsou živé aktualizace ani příkazy; data se každé 3 minuty obnovují přes REST.",
+          "ws_pause_start_hour": "Hodina, ve které začíná denní pauza 7 h 05 min (začíná o minutu dříve)."
+        }
       }
     }
   },

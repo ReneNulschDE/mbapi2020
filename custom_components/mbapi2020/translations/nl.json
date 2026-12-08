@@ -63,10 +63,16 @@
           "excluded_cars": "Uitgesloten chassisnummers (komma-gescheiden)",
           "pin": "PIN-code (aan te maken in de mobiele app)",
           "save_files": "ALLEEN DEBUG: Schakel het opslaan van serverberichten in de berichtenmap in",
-          "overwrite_cap_precondnow": "Exp: Overschrijf capability precondnow (zet op true)"
+          "overwrite_cap_precondnow": "Exp: Overschrijf capability precondnow (zet op true)",
+          "ws_pause_enabled": "Dagelijkse websocket-pauze (standaard aan in China)",
+          "ws_pause_start_hour": "Start van de dagelijkse websocket-pauze (lokale tijd)"
         },
         "description": "Configureer je opties. Sommige wijzigingen vereisen een herstart van Home Assistant.",
-        "title": "Mercedes ME 2020-opties"
+        "title": "Mercedes ME 2020-opties",
+        "data_description": {
+          "ws_pause_enabled": "MB blokkeert de websocket van een sessie (HTTP 429) zodra die in 18 verschillende uren is gebruikt. Een dagelijkse pauze van 7 u 05 min zet die telling terug zonder nieuwe login. De pauze begint één minuut vóór het gekozen uur. Tijdens de pauze zijn er geen live-updates en geen commando's; de gegevens worden elke 3 minuten via REST ververst.",
+          "ws_pause_start_hour": "Uur waarop de dagelijkse pauze van 7 u 05 min begint (hij start een minuut eerder)."
+        }
       }
     }
   },
