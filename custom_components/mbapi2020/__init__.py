@@ -30,13 +30,13 @@ from custom_components.mbapi2020.const import (
 from custom_components.mbapi2020.coordinator import MBAPI2020DataUpdateCoordinator
 from custom_components.mbapi2020.errors import MBAuthTemporaryError, WebsocketError
 from custom_components.mbapi2020.helper import LogHelper as loghelper
-from custom_components.mbapi2020.services import setup_services
-from custom_components.mbapi2020.vehicle_assignment import (
+from custom_components.mbapi2020.repairs import (
     assigned_vins,
-    async_delete_vehicle_issue,
-    async_update_issues,
+    async_delete_vehicle_unassigned_issue,
+    async_manage_vehicle_unassigned_issues,
     registered_vins,
 )
+from custom_components.mbapi2020.services import setup_services
 from custom_components.mbapi2020.ws_pause import WsPauseScheduler, pause_enabled, pause_start_hour
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
@@ -220,7 +220,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry):
 
         # A car removed from the account keeps its device; point the user to it.
         if (assigned := assigned_vins(masterdata)) is not None:
-            async_update_issues(hass, config_entry, registered_vins(hass, config_entry), assigned)
+            async_manage_vehicle_unassigned_issues(hass, config_entry, registered_vins(hass, config_entry), assigned)
 
         for car in vehicles:
             await _setup_car(hass, coordinator, config_entry, car, bff_app_config)
@@ -323,7 +323,7 @@ async def async_remove_config_entry_device(
     """Remove a config entry from a device."""
     for domain, vin in device_entry.identifiers:
         if domain == DOMAIN:
-            async_delete_vehicle_issue(hass, config_entry, vin)
+            async_delete_vehicle_unassigned_issue(hass, config_entry, vin)
     return True
 
 

@@ -68,7 +68,7 @@ from .const import (
 from .errors import MbapiError, MBAuthError
 from .helper import LogHelper as loghelper
 from .oauth import Oauth
-from .vehicle_assignment import assigned_vins, async_update_issues
+from .repairs import assigned_vins, async_manage_vehicle_unassigned_issues
 from .vsu_helper import normalize_vsu_car
 from .webapi import WebApi
 from .websocket import Websocket
@@ -3588,7 +3588,7 @@ class Client:
 
         known = {vin: car.licenseplate or vin for vin, car in self.cars.items()}
         LOGGER.debug("Vehicle list checked after an auth change: %s assigned, %s set up", len(assigned), len(known))
-        async_update_issues(self._hass, self.config_entry, known, assigned)
+        async_manage_vehicle_unassigned_issues(self._hass, self.config_entry, known, assigned)
 
     def _is_car_feature_available(self, vin: str, feature: str = "", feature_list=None) -> bool:
         if self.config_entry.options.get(CONF_FT_DISABLE_CAPABILITY_CHECK, False):
