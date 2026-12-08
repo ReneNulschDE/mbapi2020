@@ -13,11 +13,20 @@ timestamp and the attribute not arriving at all: only the first says anything.
 
 from __future__ import annotations
 
+import logging
+
+import pytest
+
 from custom_components.mbapi2020.client import Client
 from homeassistant.const import STATE_UNKNOWN
 
 from .conftest import make_client
-from .fixtures.build import SYNTH_VIN, build_charging_prediction_status_updates, roundtrip
+from .fixtures.build import (
+    SYNTH_VIN,
+    build_charging_prediction_status_updates,
+    build_vep_endofchargetime_updates,
+    roundtrip,
+)
 
 
 def _client_with(*messages) -> Client:
@@ -104,3 +113,52 @@ def test_the_legacy_attribute_wins_over_an_empty_prediction() -> None:
     # only the local time itself can be asserted.
     assert (attribute.value.hour, attribute.value.minute) == (18, 30)
     assert attribute.value.tzinfo is not None
+
+
+# Older cars: endofchargetime in minutes after midnight, sent over VEP. While
+# the car is not charging it sends the attribute without a value and with a
+# status that says why (issue #515). That has to clear the sensor quietly.
+
+
+def _vep_client_with(*messages) -> Client:
+    """Feed a sequence of VEP messages to one client, in order."""
+    client = make_client()
+    for message in messages:
+        client._process_vep_updates(roundtrip(message))
+    return client
+
+
+@pytest.mark.parametrize("status", [1, 3, 4])
+def test_a_legacy_attribute_without_value_clears_the_state(status: int, caplog: pytest.LogCaptureFixture) -> None:
+    """Not received, invalid and not available all mean: no charge end time, and no warning."""
+    caplog.set_level(logging.DEBUG)
+    client = _vep_client_with(
+        build_vep_endofchargetime_updates(),
+        build_vep_endofchargetime_updates(full_update=False, minutes=None, weekday=None, status=status),
+    )
+    attribute = _end_of_charge(client)
+
+    assert attribute.display_value == STATE_UNKNOWN
+    assert attribute.retrievalstatus == status
+    assert not [record for record in caplog.records if record.levelno >= logging.WARNING]
+
+
+def test_a_legacy_attribute_with_value_sets_the_state() -> None:
+    """The charging case keeps working: the wall clock time becomes the state."""
+    attribute = _end_of_charge(_vep_client_with(build_vep_endofchargetime_updates()))
+
+    assert attribute.display_value != STATE_UNKNOWN
+    assert (attribute.value.hour, attribute.value.minute) == (18, 30)
+
+
+def test_a_valid_legacy_attribute_without_value_keeps_the_state(caplog: pytest.LogCaptureFixture) -> None:
+    """A VALID status without a value is unexpected: keep the state and log it at debug only."""
+    caplog.set_level(logging.DEBUG)
+    client = _vep_client_with(
+        build_vep_endofchargetime_updates(),
+        build_vep_endofchargetime_updates(full_update=False, minutes=None, weekday=None),
+    )
+
+    assert (_end_of_charge(client).value.hour, _end_of_charge(client).value.minute) == (18, 30)
+    assert not [record for record in caplog.records if record.levelno >= logging.WARNING]
+    assert any("endofChargeTime value is None" in record.getMessage() for record in caplog.records)

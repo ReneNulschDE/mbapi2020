@@ -38,14 +38,23 @@ from .const import (
 LOGGER = logging.getLogger(__name__)
 
 
+VIN_LENGTH = 17
+VIN_SERIAL_LENGTH = 6
+
+
 class LogHelper:
     """Helper functions for MBAPI2020 logging."""
 
     @staticmethod
     def Mask_VIN(vin: str) -> str:
-        """Return the VIN with its middle characters masked for logging."""
-        if len(vin) > 12:
-            return vin[:5] + "X" * (12 - 5 + 1) + vin[13:]
+        """Return the VIN with its serial number masked for logging.
+
+        A 17-character VIN keeps positions 1-11 (manufacturer, model series, variant, model year, plant) and
+        masks the serial number (positions 12-17), the same format the diagnostics report uses, so a log line
+        can be matched to a report. Other identifiers are masked completely.
+        """
+        if len(vin) == VIN_LENGTH:
+            return vin[:-VIN_SERIAL_LENGTH] + "X" * VIN_SERIAL_LENGTH
         return "X" * len(vin)
 
     @staticmethod

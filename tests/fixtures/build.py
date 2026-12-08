@@ -74,6 +74,43 @@ def build_vep_updates(
     return message
 
 
+def build_vep_endofchargetime_updates(
+    vin: str = SYNTH_VIN,
+    *,
+    sequence_number: int = 1,
+    full_update: bool = True,
+    minutes: int | None = 18 * 60 + 30,
+    weekday: int | None = 2,
+    status: int = 0,
+) -> vehicle_events_pb2.PushMessage:
+    """Build a vepUpdates message carrying the charge end time of an older car.
+
+    Older cars report it as endofchargetime, a wall clock time in minutes after
+    midnight, next to endofChargeTimeWeekday. While the car is not charging it
+    sends endofchargetime with no value and a status saying why; minutes None
+    with a non-zero status builds that.
+    """
+    message = vehicle_events_pb2.PushMessage()
+    message.vepUpdates.sequence_number = sequence_number
+
+    update = message.vepUpdates.updates[vin]
+    update.vin = vin
+    update.full_update = full_update
+    update.emit_timestamp_in_ms = _EMIT_TIMESTAMP_MS
+
+    end_time = update.attributes["endofchargetime"]
+    end_time.timestamp = _EMIT_TIMESTAMP_MS // 1000
+    end_time.status = status
+    if minutes is not None:
+        end_time.int_value = minutes
+
+    if weekday is not None:
+        end_weekday = update.attributes["endofChargeTimeWeekday"]
+        end_weekday.timestamp = _EMIT_TIMESTAMP_MS // 1000
+        end_weekday.int_value = weekday
+    return message
+
+
 def build_vehicle_status_updates(
     vin: str = SYNTH_VIN,
     *,

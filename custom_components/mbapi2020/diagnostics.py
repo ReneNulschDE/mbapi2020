@@ -13,19 +13,14 @@ from homeassistant.core import HomeAssistant
 from .const import DOMAIN, JSON_EXPORT_IGNORED_KEYS
 from .helper import LogHelper as loghelper, MBJSONEncoder
 
-VIN_LENGTH = 17
-VIN_SERIAL_LENGTH = 6
-
 
 def _mask_vin_serial(vin: str) -> str:
     """Mask the serial number (positions 12-17) of a VIN or FIN.
 
     Positions 1-11 (manufacturer, model series, variant, model year, plant)
     stay readable so the vehicle type can still be told from the report.
-    Anything that is not a 17-character VIN falls back to Mask_VIN.
+    This is the format the log uses as well, see Mask_VIN.
     """
-    if len(vin) == VIN_LENGTH:
-        return vin[:-VIN_SERIAL_LENGTH] + "X" * VIN_SERIAL_LENGTH
     return loghelper.Mask_VIN(vin)
 
 

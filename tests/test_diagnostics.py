@@ -13,6 +13,7 @@ from types import SimpleNamespace
 from custom_components.mbapi2020.car import Car, CarAttribute, Location
 from custom_components.mbapi2020.const import DOMAIN
 from custom_components.mbapi2020.diagnostics import _mask_vin_serial, async_get_config_entry_diagnostics
+from custom_components.mbapi2020.helper import LogHelper as loghelper
 
 from .conftest import SYNTH_FIN, SYNTH_VIN
 
@@ -96,3 +97,9 @@ def test_only_the_serial_number_of_a_vin_is_masked() -> None:
     assert _mask_vin_serial("w1nkm5bb6vu123456") == "w1nkm5bb6vuXXXXXX"
     # not a VIN: the log masking keeps less, never more
     assert _mask_vin_serial("ABC123") == "XXXXXX"
+
+
+def test_the_log_masks_a_vin_like_the_report() -> None:
+    """Issue #515: a log line has to be matchable to the diagnostics report."""
+    assert loghelper.Mask_VIN("W1NKM5BB6VU123456") == _mask_vin_serial("W1NKM5BB6VU123456")
+    assert loghelper.Mask_VIN("W1NKM5BB6VU123456") == "W1NKM5BB6VUXXXXXX"
