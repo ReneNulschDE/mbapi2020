@@ -238,6 +238,11 @@ class Websocket:
             self._LOGGER.debug("async_connect tasks finished with exception: %s", e)
         finally:
             self._connect_internal_active_count -= 1
+            if self._connect_internal_active_count == 0:
+                # The handler sets is_connecting before every handshake and clears it only
+                # after a successful one. If it ends without a connection (e.g. cancelled
+                # while waiting after a 429), the flag would block every later connect.
+                self.is_connecting = False
             self._LOGGER.debug(
                 "_async_connect_internal EXIT (remaining active: %d)", self._connect_internal_active_count
             )
