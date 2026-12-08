@@ -336,7 +336,10 @@ class Client:
                 "user_vehicle_auth_changed_update - Data: %s",
                 MessageToJson(data, preserving_proto_field_name=True),
             )
-            return None
+            sequence_number = data.user_vehicle_auth_changed_update.sequence_number
+            ack_command = client_pb2.ClientMessage()
+            ack_command.acknowledge_user_vehicle_auth_changed_update.sequence_number = sequence_number
+            return ack_command
 
         if msg_type == "user_picture_update":
             self._write_debug_output(data, "upu")
