@@ -68,6 +68,7 @@ from .const import (
 from .errors import MbapiError, MBAuthError
 from .helper import LogHelper as loghelper
 from .oauth import Oauth
+from .vehicle_assignment import assigned_vins, async_update_issues
 from .vsu_helper import normalize_vsu_car
 from .webapi import WebApi
 from .websocket import Websocket
@@ -176,6 +177,8 @@ SIGPOS_TYPE_DEFAULTS: dict[int, tuple[int, int, int]] = {
 # only a trigger to fetch the REST list again. Pushes tend to come in bursts
 # (a full update followed by partial ones), which the delay folds into one call.
 CAPABILITIES_REFRESH_DELAY = 5
+# Wait a little after an auth change, so the vehicle list already shows it.
+VEHICLE_ASSIGNMENT_CHECK_DELAY = 10
 
 
 def command_capability_features(capabilities: dict[str, Any] | None) -> dict[str, bool]:
@@ -271,6 +274,7 @@ class Client:
         self.cars: dict[str, Car] = {}
         # VINs with a capabilities refresh scheduled but not yet run
         self._capabilities_refresh_pending: set[str] = set()
+        self._vehicle_assignment_check_pending: bool = False
 
     @property
     def pin(self) -> str:
@@ -336,6 +340,7 @@ class Client:
                 "user_vehicle_auth_changed_update - Data: %s",
                 MessageToJson(data, preserving_proto_field_name=True),
             )
+            self._schedule_vehicle_assignment_check()
             sequence_number = data.user_vehicle_auth_changed_update.sequence_number
             ack_command = client_pb2.ClientMessage()
             ack_command.acknowledge_user_vehicle_auth_changed_update.sequence_number = sequence_number
@@ -3549,6 +3554,41 @@ class Client:
         current_car.capabilities = capabilities
         current_car.features.update(command_capability_features(capabilities))
         LOGGER.debug("Command capabilities of %s refreshed", loghelper.Mask_VIN(vin))
+
+    def _schedule_vehicle_assignment_check(self) -> None:
+        """Check the vehicle list of the account again, once per burst of auth changes."""
+        if self._vehicle_assignment_check_pending:
+            return
+        self._vehicle_assignment_check_pending = True
+        self.config_entry.async_create_background_task(
+            self._hass,
+            self._check_vehicle_assignment(),
+            "mbapi2020 vehicle assignment check",
+        )
+
+    async def _check_vehicle_assignment(self, delay: float = VEHICLE_ASSIGNMENT_CHECK_DELAY) -> None:
+        """Raise a repair issue for each car the account can no longer access.
+
+        The auth change message does not say what changed, so the vehicle list
+        is fetched again. A failed or unusable answer changes nothing.
+        """
+        try:
+            await asyncio.sleep(delay)
+            masterdata = await self.webapi.get_user_info()
+        except (ClientError, MBAuthError, MbapiError) as err:
+            LOGGER.info("Checking the vehicle list after an auth change failed: %s", err)
+            return
+        finally:
+            self._vehicle_assignment_check_pending = False
+
+        assigned = assigned_vins(masterdata)
+        if assigned is None:
+            LOGGER.debug("No usable vehicle list after an auth change, keeping the current state")
+            return
+
+        known = {vin: car.licenseplate or vin for vin, car in self.cars.items()}
+        LOGGER.debug("Vehicle list checked after an auth change: %s assigned, %s set up", len(assigned), len(known))
+        async_update_issues(self._hass, self.config_entry, known, assigned)
 
     def _is_car_feature_available(self, vin: str, feature: str = "", feature_list=None) -> bool:
         if self.config_entry.options.get(CONF_FT_DISABLE_CAPABILITY_CHECK, False):

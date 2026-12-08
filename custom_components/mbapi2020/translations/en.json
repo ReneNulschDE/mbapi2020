@@ -56,6 +56,10 @@
         }
       },
       "title": "Restart required"
+    },
+    "vehicle_unassigned": {
+      "title": "Vehicle {name} is no longer assigned to the account",
+      "description": "The Mercedes-Benz account {account} can no longer access the vehicle {name} ({vin}). Its access may have been removed in the Mercedes app, or the vehicle was removed from the account.\n\nIf this is intended, delete the device {name} in Home Assistant. If the account has no vehicles left, remove the integration entry. If access was given back, the issue goes away with the next check or restart."
     }
   },
   "options": {
