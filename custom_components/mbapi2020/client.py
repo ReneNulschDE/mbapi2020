@@ -90,6 +90,10 @@ _TEMPERATURE_ZONES = {
     "REAR_LEFT": "rearLeft",
     "REAR_RIGHT": "rearRight",
 }
+# Attribute statuses that explain a missing endofchargetime value. VEP messages carry the
+# AttributeStatus number (1 not received, 3 invalid, 4 not available); the VSU translation in
+# vsu_helper turns "not received" into the legacy string instead.
+_ENDOFCHARGETIME_NO_VALUE_STATUSES = frozenset({1, 3, 4, "NOT_RECEIVED"})
 # On the other head units the app starts a car without a precondNow state by
 # setting a departure time this far ahead.
 PRECOND_DEPARTURE_LEAD_MINUTES = 15
@@ -1040,18 +1044,21 @@ class Client:
             time_stamp = endofchargetime.get("timestamp", 0)
             end_time_value = endofchargetime.get("int_value", None)
             status = endofchargetime.get("status", "VALID")
-            if end_time_value is None and status == 3:
-                return CarAttribute(
-                    value=STATE_UNKNOWN,
-                    retrievalstatus=status,
-                    timestamp=time_stamp,
-                    display_value=STATE_UNKNOWN,
-                    unit=None,
-                )
-
             if end_time_value is None:
-                LOGGER.warning(
-                    "get_car_values_handle_endofchargetime - endofChargeTime value is None for car %s",
+                # Without a running charge the car sends the attribute with no value and a status that says
+                # why (not received, invalid, not available). That is a normal state, not an error, and the
+                # sensor has to follow it instead of keeping the last charge end time
+                if status in _ENDOFCHARGETIME_NO_VALUE_STATUSES:
+                    return CarAttribute(
+                        value=STATE_UNKNOWN,
+                        retrievalstatus=status,
+                        timestamp=time_stamp,
+                        display_value=STATE_UNKNOWN,
+                        unit=None,
+                    )
+                LOGGER.debug(
+                    "get_car_values_handle_endofchargetime - endofChargeTime value is None (status %s) for car %s",
+                    status,
                     loghelper.Mask_VIN(vin),
                 )
                 return None
