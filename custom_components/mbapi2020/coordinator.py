@@ -41,6 +41,10 @@ class MBAPI2020DataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Daily websocket pause (ws_pause.WsPauseScheduler), None when switched off.
         self.ws_pause = None
         self._entry_setup_lock = asyncio.Lock()
+        # Set once the websocket (or a fallback) delivered the initial car data.
+        self.dataload_complete = asyncio.Event()
+        # While async_setup_entry runs, it forwards the platforms itself.
+        self.setup_in_progress: bool = True
         session = async_get_clientsession(hass, VERIFY_SSL)
 
         # Find the right way to migrate old configs
@@ -68,12 +72,29 @@ class MBAPI2020DataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return {}  # self.client.cars
 
     async def on_dataload_complete(self):
-        """Create sensors after the web_socket initial data is complete.
+        """Signal that the initial car data is loaded and create the entities.
+
+        While async_setup_entry is still running, only the event is set: the
+        setup forwards the platforms itself, so Home Assistant waits for them
+        inside the entry setup. Later calls (fallback timer after a setup
+        timeout) forward the platforms here.
+        """
+        self.client._dataload_complete_fired = True
+        self.dataload_complete.set()
+
+        if self.setup_in_progress:
+            LOGGER.debug("Car data load complete - entity creation follows in the entry setup")
+            return
+
+        await self.async_forward_platforms()
+
+    async def async_forward_platforms(self):
+        """Create the entities once.
 
         The lock is required because this can be called concurrently from the
-        regular completion path and from the fallback timer in the client.
-        Home Assistant does not guard against forwarding an entry twice while
-        the entry setup is still in progress, so a second call would raise
+        entry setup and from the fallback timer in the client. Home Assistant
+        does not guard against forwarding an entry twice while the entry setup
+        is still in progress, so a second call would raise
         "Config entry ... has already been setup!" for every platform.
         """
         async with self._entry_setup_lock:

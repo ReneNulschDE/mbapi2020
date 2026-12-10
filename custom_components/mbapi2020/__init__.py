@@ -57,6 +57,9 @@ from homeassistant.util import slugify
 
 CONFIG_SCHEMA = vol.Schema({DOMAIN: vol.Schema({})}, extra=vol.ALLOW_EXTRA)
 
+# Wall-clock seconds async_setup_entry waits for the first full data set of every car.
+INITIAL_DATALOAD_TIMEOUT = 30
+
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Set up MBAPI2020."""
@@ -245,24 +248,24 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry):
         LOGGER.error("Websocket error: %s", err)
         raise ConfigEntryNotReady from err
 
-    retry_counter: int = 0
-    while not coordinator.entry_setup_complete:
-        # async websocket data load not complete, wait 0.5 seconds or break up after 60 checks (30sec)
-        if retry_counter == 60 and coordinator.client.websocket.account_blocked:
-            for vin in coordinator.client.cars:
-                await coordinator.client.update_poll_states(vin)
+    try:
+        async with asyncio.timeout(INITIAL_DATALOAD_TIMEOUT):
+            await coordinator.dataload_complete.wait()
+    except TimeoutError:
+        # No full data set for every car in time: fill in what REST offers. Missing
+        # sensors are created once the websocket delivers their data.
+        await asyncio.gather(*(coordinator.client.update_poll_states(vin) for vin in coordinator.client.cars))
+        if coordinator.client.websocket.account_blocked:
             LOGGER.warning("Account is blocked. Reload will happen after unblock at midnight (GMT).")
-            break
-        if retry_counter == 60 and not coordinator.client.account_blocked:
-            for vin in coordinator.client.cars:
-                await coordinator.client.update_poll_states(vin)
+        else:
             LOGGER.warning(
-                "No full_update set received via websocket for some/all cars. Not all sensors may be available. Missing sensors will be created after the data will be available."
+                "No full_update set received via websocket for some/all cars within %s seconds. Not all sensors may be available. Missing sensors will be created after the data will be available.",
+                INITIAL_DATALOAD_TIMEOUT,
             )
-            break
 
-        await asyncio.sleep(0.5)
-        retry_counter += 1
+    # Forward inside the entry setup, so Home Assistant waits for the platforms here.
+    coordinator.setup_in_progress = False
+    await coordinator.async_forward_platforms()
 
     return True
 
