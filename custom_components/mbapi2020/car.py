@@ -230,6 +230,7 @@ CarAlarm_OPTIONS = [
     "lastTheftWarningReason",
     "parkEventLevel",
     "parkEventType",
+    "parkEventSensorStatus",
     "theftAlarmActive",
     "theftSystemArmed",
     "towProtectionSensorStatus",

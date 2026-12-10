@@ -711,6 +711,7 @@ BinarySensors = {
             "lastTheftWarningReason",
             "parkEventLevel",
             "parkEventType",
+            "parkEventSensorStatus",
             "theftAlarmActive",
             "towProtectionSensorStatus",
             "towSensor",
