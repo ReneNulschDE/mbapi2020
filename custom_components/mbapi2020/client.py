@@ -55,6 +55,7 @@ from .car import (
     Windows,
     Wipers,
 )
+from .charging_transactions import ChargingTransactions
 from .const import (
     CONF_DEBUG_FILE_SAVE,
     CONF_EXCLUDED_CARS,
@@ -262,6 +263,7 @@ class Client:
             app_version=self.app_version,
         )
         self.webapi.session_id = self.session_id
+        self.charging_transactions = ChargingTransactions(self)
         self.websocket: Websocket = Websocket(
             hass=self._hass,
             oauth=self.oauth,

@@ -226,6 +226,15 @@ class WebApi:
         url = f"/v1/geofencing/vehicles/{vin}/fences/violations"
         return await self._request("get", url, rcp_headers=False, ignore_errors=True)
 
+    async def get_charging_transactions(self, year: int, month: int):
+        """Get the finished charging sessions of the account for one month."""
+        url = f"/v2/transactions/charging?year={year}&month={month}"
+        return await self._request("get", url, rcp_headers=False, ignore_errors=True)
+
+    async def get_user_transactions(self):
+        """Get the recent transactions of the account, each with the VIN it belongs to."""
+        return await self._request("get", "/v1/user/transactions", rcp_headers=False, ignore_errors=True)
+
     async def get_fleet_info(self, company: str, fleet: str):
         """Get fleet information."""
         url = f"/v1/company/{company}/fleet/{fleet}?size=100&filter="

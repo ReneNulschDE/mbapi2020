@@ -997,6 +997,15 @@
           "4": "Intermediate ventilating",
           "5": "Running"
         }
+      },
+      "charging_last_session": {
+        "name": "Last charging session"
+      },
+      "charging_energy_total": {
+        "name": "Charging energy total"
+      },
+      "charging_cost_total": {
+        "name": "Charging cost total"
       }
     },
     "switch": {

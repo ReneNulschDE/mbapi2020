@@ -69,7 +69,22 @@ class MBAPI2020DataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             except Exception as err:
                 raise MbapiError from err
 
+            await self._async_update_charging_transactions()
+
         return {}  # self.client.cars
+
+    async def _async_update_charging_transactions(self) -> None:
+        """Read the charging sessions of the account and create their sensors.
+
+        The sensors of a car only exist once the backend lists a session for
+        it, so a fresh list is followed by the check for missing sensors.
+        """
+        if not await self.client.charging_transactions.async_update():
+            return
+
+        for vin in list(self.client.cars):
+            if self.client.charging_transactions.has_sessions(vin):
+                await self.check_missing_sensors_for_vin(vin)
 
     async def on_dataload_complete(self):
         """Signal that the initial car data is loaded and create the entities.
