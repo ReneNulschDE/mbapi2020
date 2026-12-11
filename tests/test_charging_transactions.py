@@ -469,7 +469,10 @@ def test_a_restored_counter_continues_where_it_stopped() -> None:
     before._restore({"total": 10.0, "last_session_end": DAY_1.isoformat(), "native_unit_of_measurement": "GBP"})
     before._refresh()
     stored = before.extra_restore_state_data.as_dict()
-    assert stored == {"total": 11.94, "last_session_end": DAY_2.isoformat(), "native_unit_of_measurement": "GBP"}
+    assert stored["total"] == 11.94
+    assert stored["last_session_end"] == DAY_2.isoformat()
+    assert stored["native_unit_of_measurement"] == "GBP"
+    assert sorted(stored["counted"].values(), key=str) == [1.94, None]
 
     after = _sensor(MercedesMEChargingCounterSensor, CHARGING_COST_TOTAL, sessions)
     after._restore(stored)
@@ -479,18 +482,116 @@ def test_a_restored_counter_continues_where_it_stopped() -> None:
     assert after.native_unit_of_measurement == "GBP"
 
 
-def test_a_session_without_a_price_moves_the_marker_but_not_the_cost() -> None:
-    """It is done with either way, and must not be picked up later."""
+def test_a_session_in_another_currency_is_not_added_to_the_cost() -> None:
+    """One total has one currency."""
     sessions = FakeSessions()
     sessions.sessions = [_session(DAY_1)]
     sensor = _sensor(MercedesMEChargingCounterSensor, CHARGING_COST_TOTAL, sessions)
     sensor._refresh()
 
-    sessions.sessions = [_session(DAY_2, cost=None), _session(DAY_3, cost=2.5, currency="EUR")]
+    sessions.sessions = [_session(DAY_1), _session(DAY_2, cost=2.5, currency="EUR")]
     sensor._refresh()
 
     assert sensor.native_value == 0
-    assert sensor.extra_state_attributes["last_session_end"] == DAY_3
+    assert sensor.native_unit_of_measurement == "GBP"
+
+
+def test_a_session_listed_late_behind_a_newer_one_is_still_counted() -> None:
+    """A public charge may reach the list after the home charge that followed it."""
+    sessions = FakeSessions()
+    sessions.sessions = [_session(DAY_1)]
+    sensor = _sensor(MercedesMEChargingCounterSensor, CHARGING_ENERGY_TOTAL, sessions)
+    sensor._refresh()
+
+    sessions.sessions = [_session(DAY_1), _session(DAY_2, kwh=27.7)]
+    sensor._refresh()
+    late = _session(DAY_2 - timedelta(days=1), kwh=12.1)
+    sessions.sessions = [_session(DAY_1), late, _session(DAY_2, kwh=27.7)]
+    assert sensor._refresh() is True
+    assert sensor._refresh() is False
+
+    assert sensor.native_value == 39.8
+    assert sensor.extra_state_attributes["last_session_end"] == DAY_2
+
+
+def test_a_price_filled_in_later_is_added_when_it_arrives() -> None:
+    """The energy is counted at once, the cost as soon as there is one."""
+    sessions = FakeSessions()
+    sessions.sessions = [_session(DAY_1)]
+    energy = _sensor(MercedesMEChargingCounterSensor, CHARGING_ENERGY_TOTAL, sessions)
+    cost = _sensor(MercedesMEChargingCounterSensor, CHARGING_COST_TOTAL, sessions)
+    energy._refresh()
+    cost._refresh()
+
+    sessions.sessions = [_session(DAY_1), _session(DAY_2, kwh=27.7, cost=None)]
+    energy._refresh()
+    cost._refresh()
+    assert (energy.native_value, cost.native_value) == (27.7, 0)
+
+    sessions.sessions = [_session(DAY_1), _session(DAY_2, kwh=27.7, cost=1.94)]
+    energy._refresh()
+    assert cost._refresh() is True
+    cost._refresh()
+
+    assert (energy.native_value, cost.native_value) == (27.7, 1.94)
+
+
+def test_a_corrected_session_changes_the_total_by_the_difference() -> None:
+    """Neither added a second time nor left at the old value."""
+    sessions = FakeSessions()
+    sessions.sessions = [_session(DAY_1)]
+    sensor = _sensor(MercedesMEChargingCounterSensor, CHARGING_ENERGY_TOTAL, sessions)
+    sensor._refresh()
+
+    sessions.sessions = [_session(DAY_1), _session(DAY_2, kwh=27.7)]
+    sensor._refresh()
+    sessions.sessions = [_session(DAY_1), _session(DAY_2, kwh=25.2)]
+    sensor._refresh()
+
+    assert sensor.native_value == 25.2
+
+
+def test_a_session_from_before_the_counter_is_never_counted_even_when_it_changes() -> None:
+    """The counter starts at zero and that start must hold."""
+    sessions = FakeSessions()
+    sessions.sessions = [_session(DAY_1, cost=None)]
+    sensor = _sensor(MercedesMEChargingCounterSensor, CHARGING_COST_TOTAL, sessions)
+    sensor._refresh()
+
+    sessions.sessions = [_session(DAY_1, cost=3.33)]
+    sensor._refresh()
+
+    assert sensor.native_value == 0
+
+
+def test_a_counter_stored_by_the_first_version_is_taken_over_without_recounting() -> None:
+    """That version kept the end of the last counted session and no list."""
+    sessions = FakeSessions()
+    sessions.sessions = [_session(DAY_1), _session(DAY_2, kwh=47.3)]
+    sensor = _sensor(MercedesMEChargingCounterSensor, CHARGING_ENERGY_TOTAL, sessions)
+    sensor._restore({"total": 47.3, "last_session_end": DAY_2.isoformat(), "native_unit_of_measurement": "kWh"})
+    sensor._refresh()
+    assert sensor.native_value == 47.3
+
+    sessions.sessions = [_session(DAY_1), _session(DAY_2, kwh=47.3), _session(DAY_3, kwh=10.0)]
+    sensor._refresh()
+    sensor._refresh()
+
+    assert sensor.native_value == 57.3
+
+
+def test_sessions_that_can_no_longer_be_listed_are_forgotten() -> None:
+    """The stored list must not grow for as long as the car is charged."""
+    sessions = FakeSessions()
+    sensor = _sensor(MercedesMEChargingCounterSensor, CHARGING_ENERGY_TOTAL, sessions)
+    sensor._restore({"total": 0, "counted": {}, "last_session_end": None, "native_unit_of_measurement": "kWh"})
+
+    for week in range(30):
+        sessions.sessions = [_session(DAY_1 + timedelta(weeks=week), kwh=10.0)]
+        sensor._refresh()
+
+    assert sensor.native_value == 300
+    assert len(sensor.extra_restore_state_data.as_dict()["counted"]) <= 11
 
 
 def test_the_unit_comes_from_the_sensor_platform(monkeypatch) -> None:

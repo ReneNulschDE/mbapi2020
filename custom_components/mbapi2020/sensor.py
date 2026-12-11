@@ -7,7 +7,7 @@ https://github.com/ReneNulschDE/mbapi2020/
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -250,7 +250,9 @@ CHARGING_ENERGY_TOTAL = MercedesMEChargingSensorDescription(
     icon="mdi:battery-charging",
     device_class=SensorDeviceClass.ENERGY,
     native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
-    state_class=SensorStateClass.TOTAL_INCREASING,
+    # Not TOTAL_INCREASING: a session the backend corrects downwards would be
+    # taken for a meter reset by the statistics.
+    state_class=SensorStateClass.TOTAL,
     suggested_display_precision=1,
 )
 CHARGING_COST_TOTAL = MercedesMEChargingSensorDescription(
@@ -372,11 +374,22 @@ class MercedesMEChargingLastSessionSensor(MercedesMEChargingSensor):
         return state
 
 
+# A session is listed in the month it ended in and two months are read, so a
+# session older than this can no longer show up or change.
+CHARGING_COUNTED_SESSION_MAX_AGE = timedelta(days=70)
+
+
+def _session_key(session: ChargingSession) -> str:
+    """Return what identifies a session across reads; the end comes first so it can be read back."""
+    return f"{session.stop.isoformat()}|{session.start.isoformat()}"
+
+
 @dataclass
 class ChargingCounterStoredData(ExtraStoredData):
     """What a charging counter needs to continue after a restart."""
 
     total: float
+    counted: dict[str, float | None]
     last_session_end: str | None
     native_unit_of_measurement: str | None
 
@@ -384,6 +397,7 @@ class ChargingCounterStoredData(ExtraStoredData):
         """Return a dict representation of the counter."""
         return {
             "total": self.total,
+            "counted": self.counted,
             "last_session_end": self.last_session_end,
             "native_unit_of_measurement": self.native_unit_of_measurement,
         }
@@ -392,10 +406,13 @@ class ChargingCounterStoredData(ExtraStoredData):
 class MercedesMEChargingCounterSensor(MercedesMEChargingSensor):
     """Counter over the charging sessions: energy, or cost.
 
-    The backend reports sessions, not a meter reading. The counter adds every
-    session that ended after the last one it counted and never resets, which
-    is what a utility meter helper or the statistics need. It starts at zero
-    when the sensor is created; sessions from before that are not counted.
+    The backend reports sessions, not a meter reading. The counter remembers
+    what it added for each session and never resets, which is what a utility
+    meter helper or the statistics need. Remembering the sessions rather than
+    the end of the last one keeps it right when the backend lists a session
+    late, behind a newer one, or fills in or corrects a value afterwards: the
+    session is then added, or the difference is. It starts at zero when the
+    sensor is created; sessions listed at that moment are not counted.
     """
 
     def __init__(self, description: MercedesMEChargingSensorDescription, vin: str, coordinator) -> None:
@@ -403,8 +420,14 @@ class MercedesMEChargingCounterSensor(MercedesMEChargingSensor):
         super().__init__(description, vin, coordinator)
         self._is_cost = description.device_class == SensorDeviceClass.MONETARY
         self._total: float = 0.0
+        # Session key -> the amount added for it. None marks a session that is
+        # never counted, because it was there before the counter was.
+        self._counted: dict[str, float | None] = {}
         self._last_session_end: datetime | None = None
-        self._initialized = False
+        # Set while a counter stored without the session list is taken over
+        self._legacy_end: datetime | None = None
+        self._started = False
+        self._published = False
 
     async def async_added_to_hass(self):
         """Restore the counter before the first sessions are taken over."""
@@ -414,11 +437,18 @@ class MercedesMEChargingCounterSensor(MercedesMEChargingSensor):
 
     def _restore(self, stored: dict[str, Any]) -> None:
         """Take over the stored counter."""
+        self._started = True
         total = stored.get("total")
         if isinstance(total, (int, float)):
             self._total = float(total)
         if isinstance(last_end := stored.get("last_session_end"), str):
             self._last_session_end = dt_util.parse_datetime(last_end)
+        if isinstance(counted := stored.get("counted"), dict):
+            self._counted = {
+                key: float(amount) if isinstance(amount, (int, float)) else None for key, amount in counted.items()
+            }
+        else:
+            self._legacy_end = self._last_session_end
         if self._is_cost and isinstance(unit := stored.get("native_unit_of_measurement"), str):
             self._attr_native_unit_of_measurement = unit
 
@@ -427,41 +457,77 @@ class MercedesMEChargingCounterSensor(MercedesMEChargingSensor):
         """Return the counter to store."""
         return ChargingCounterStoredData(
             total=self._total,
+            counted=dict(self._counted),
             last_session_end=self._last_session_end.isoformat() if self._last_session_end else None,
             native_unit_of_measurement=self.native_unit_of_measurement,
         )
 
-    def _refresh(self) -> bool:
-        """Add the sessions that ended after the last counted one."""
-        sessions = self._sessions()
-        changed = not self._initialized
-        self._initialized = True
+    def _amount(self, session: ChargingSession) -> float | None:
+        """Return what the session adds to this counter, None when that is not known yet."""
+        if not self._is_cost:
+            return session.energy_kwh
+        if session.cost is None:
+            return None
+        if session.currency != self.native_unit_of_measurement:
+            LOGGER.debug("Charging session in %s not added to a total in another currency", session.currency)
+            return None
+        return session.cost
 
-        if self._last_session_end is None:
-            # Nothing counted so far: start behind the sessions that are already there
-            self._last_session_end = sessions[-1].stop if sessions else dt_util.utcnow()
-            self._set_currency(sessions)
+    def _refresh(self) -> bool:
+        """Add what the listed sessions changed since they were last seen."""
+        sessions = self._sessions()
+        changed = not self._published
+        self._published = True
+        self._set_currency(sessions)
+
+        if not self._started:
+            # A new counter starts behind the sessions that are already there
+            self._started = True
+            self._counted = {_session_key(session): None for session in sessions}
+            if sessions:
+                self._last_session_end = sessions[-1].stop
             return True
 
         for session in sessions:
-            if session.stop <= self._last_session_end:
+            key = _session_key(session)
+            if key in self._counted:
+                if (previous := self._counted[key]) is None:
+                    continue
+            elif self._legacy_end is not None and session.stop <= self._legacy_end:
+                # Counted, or deliberately not, by a version that only kept the end of the last session
+                self._counted[key] = None
+                changed = True
                 continue
-            self._last_session_end = session.stop
+            else:
+                previous = None
+
+            # A session without a known amount is not remembered, so it is taken up once it has one
+            if (amount := self._amount(session)) is None or amount == previous:
+                continue
+
+            self._total = round(self._total + amount - (previous or 0.0), 2 if self._is_cost else 3)
+            self._counted[key] = amount
             changed = True
-            if not self._is_cost:
-                self._total = round(self._total + session.energy_kwh, 3)
-                continue
-            self._set_currency([session])
-            if session.cost is None:
-                continue
-            if session.currency != self.native_unit_of_measurement:
-                LOGGER.debug("Charging session in %s not added to a total in another currency", session.currency)
-                continue
-            self._total = round(self._total + session.cost, 2)
-        return changed
+            if self._last_session_end is None or session.stop > self._last_session_end:
+                self._last_session_end = session.stop
+
+        self._legacy_end = None
+        return self._forget_old_sessions(sessions) or changed
+
+    def _forget_old_sessions(self, sessions: list[ChargingSession]) -> bool:
+        """Drop the sessions that can no longer be listed, True when one was dropped."""
+        newest = sessions[-1].stop if sessions else self._last_session_end
+        if newest is None:
+            return False
+        limit = (newest - CHARGING_COUNTED_SESSION_MAX_AGE).isoformat()
+        # The key starts with the end of the session in ISO format, all in UTC
+        old = [key for key in self._counted if key.split("|", 1)[0] < limit]
+        for key in old:
+            del self._counted[key]
+        return bool(old)
 
     def _set_currency(self, sessions: list[ChargingSession]) -> None:
-        """Take the currency of the cost counter from the first session that names one."""
+        """Take the currency of the cost counter from the newest session that names one."""
         if not self._is_cost or self.native_unit_of_measurement:
             return
         for session in reversed(sessions):
