@@ -970,6 +970,15 @@
           "4": "Zwischenposition Lüften",
           "5": "Fährt"
         }
+      },
+      "charging_last_session": {
+        "name": "Letzter Ladevorgang"
+      },
+      "charging_energy_total": {
+        "name": "Ladeenergie gesamt"
+      },
+      "charging_cost_total": {
+        "name": "Ladekosten gesamt"
       }
     },
     "switch": {

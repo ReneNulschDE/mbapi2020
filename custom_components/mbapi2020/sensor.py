@@ -6,15 +6,27 @@ https://github.com/ReneNulschDE/mbapi2020/
 
 from __future__ import annotations
 
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Any
 
-from homeassistant.components.sensor import RestoreSensor
+from homeassistant.components.sensor import (
+    RestoreSensor,
+    SensorDeviceClass,
+    SensorEntity,
+    SensorEntityDescription,
+    SensorStateClass,
+)
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import STATE_UNKNOWN
+from homeassistant.const import STATE_UNKNOWN, UnitOfEnergy
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.restore_state import ExtraStoredData
+from homeassistant.util import dt as dt_util, slugify
 
 from . import MercedesMeEntity
+from .charging_transactions import ChargingSession
 from .const import (
     CONF_FT_DISABLE_CAPABILITY_CHECK,
     DOMAIN,
@@ -92,6 +104,9 @@ async def create_missing_sensors_for_car(car, coordinator, async_add_entities):
         device = _create_sensor_if_eligible(key, value, car, coordinator, True)
         _check_and_add_device(device, car)
 
+    for device in _create_charging_sensors(car, coordinator):
+        _check_and_add_device(device, car)
+
     if missing_sensors:
         await async_add_entities(missing_sensors, True)
         return len(missing_sensors)
@@ -122,6 +137,8 @@ async def async_setup_entry(
             device = _create_sensor_if_eligible(key, value, car, coordinator, True, initial_setup=True)
             if device:
                 sensor_list.append(device)
+
+        sensor_list.extend(_create_charging_sensors(car, coordinator))
 
     async_add_entities(sensor_list, True)
 
@@ -210,3 +227,323 @@ class MercedesMESensorPoll(MercedesMeEntity, RestoreSensor):
 
         self._car.remove_sensor(f"sensor.{self._attr_unique_id}")
         await super().async_will_remove_from_hass()
+
+
+@dataclass(frozen=True, kw_only=True)
+class MercedesMEChargingSensorDescription(SensorEntityDescription):
+    """Configuration class for the sensors built from the charging sessions."""
+
+    attributes: list[str] | None = None
+
+
+CHARGING_LAST_SESSION = MercedesMEChargingSensorDescription(
+    key="charging_last_session",
+    translation_key="charging_last_session",
+    name="Last charging session",
+    icon="mdi:ev-plug-type2",
+    device_class=SensorDeviceClass.TIMESTAMP,
+)
+CHARGING_ENERGY_TOTAL = MercedesMEChargingSensorDescription(
+    key="charging_energy_total",
+    translation_key="charging_energy_total",
+    name="Charging energy total",
+    icon="mdi:battery-charging",
+    device_class=SensorDeviceClass.ENERGY,
+    native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+    # Not TOTAL_INCREASING: a session the backend corrects downwards would be
+    # taken for a meter reset by the statistics.
+    state_class=SensorStateClass.TOTAL,
+    suggested_display_precision=1,
+)
+CHARGING_COST_TOTAL = MercedesMEChargingSensorDescription(
+    key="charging_cost_total",
+    translation_key="charging_cost_total",
+    name="Charging cost total",
+    icon="mdi:cash",
+    device_class=SensorDeviceClass.MONETARY,
+    state_class=SensorStateClass.TOTAL,
+    suggested_display_precision=2,
+)
+
+
+def _create_charging_sensors(car, coordinator) -> list[MercedesMEChargingSensor]:
+    """Return the charging session sensors a car should have.
+
+    They are created once the backend lists a session for the car. A sensor
+    that existed before is created right away, so its counter does not stay
+    unavailable through a month without charging.
+    """
+    has_sessions = coordinator.client.charging_transactions.has_sessions(car.finorvin)
+    registry = er.async_get(coordinator.hass)
+
+    sensors: list[MercedesMEChargingSensor] = []
+    for sensor_class, description in (
+        (MercedesMEChargingLastSessionSensor, CHARGING_LAST_SESSION),
+        (MercedesMEChargingCounterSensor, CHARGING_ENERGY_TOTAL),
+        (MercedesMEChargingCounterSensor, CHARGING_COST_TOTAL),
+    ):
+        unique_id = slugify(f"{car.finorvin}_{description.key}")
+        if has_sessions or registry.async_get_entity_id("sensor", DOMAIN, unique_id):
+            sensors.append(sensor_class(description, car.finorvin, coordinator))
+    return sensors
+
+
+class MercedesMEChargingSensor(MercedesMeEntity, RestoreSensor):
+    """Base of the sensors built from the charging sessions of a car."""
+
+    def __init__(self, description: MercedesMEChargingSensorDescription, vin: str, coordinator) -> None:
+        """Initialize."""
+        super().__init__(description.key, description, vin, coordinator)
+        self._name = f"{self._car.licenseplate} {description.name}"
+
+    @property
+    def unit_of_measurement(self) -> str | None:
+        """Return the unit the sensor platform derives, not the one of the car attributes."""
+        return SensorEntity.unit_of_measurement.fget(self)  # type: ignore[attr-defined]
+
+    def _sessions(self) -> list[ChargingSession]:
+        """Return the charging sessions of this car, oldest first."""
+        return self._coordinator.client.charging_transactions.sessions_for(self._vin)
+
+    def _refresh(self) -> bool:
+        """Take over the current sessions, True when the state changed."""
+        raise NotImplementedError
+
+    async def async_update(self) -> None:
+        """Refresh from the sessions; the caller writes the state."""
+        self._refresh()
+
+    def _mercedes_me_update(self) -> None:
+        """Write the state when the sessions changed it.
+
+        This runs for every message the car pushes, so an unchanged state is
+        not written again.
+        """
+        if self._refresh() and self.hass is not None:
+            self.async_write_ha_state()
+
+    async def async_added_to_hass(self):
+        """Add callback after being added to hass."""
+        self._car.add_sensor(f"sensor.{self._attr_unique_id}")
+        await super().async_added_to_hass()
+
+    async def async_will_remove_from_hass(self):
+        """Entity being removed from hass."""
+        self._car.remove_sensor(f"sensor.{self._attr_unique_id}")
+        await super().async_will_remove_from_hass()
+
+
+class MercedesMEChargingLastSessionSensor(MercedesMEChargingSensor):
+    """The most recent charging session: its end as state, the rest as attributes."""
+
+    _session: ChargingSession | None = None
+
+    def _refresh(self) -> bool:
+        """Pick the session that ended last."""
+        sessions = self._sessions()
+        session = sessions[-1] if sessions else self._session
+        changed = session != self._session
+        self._session = session
+        return changed
+
+    @property
+    def native_value(self) -> datetime | None:
+        """Return the end of the session."""
+        return self._session.stop if self._session else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return the details of the session."""
+        state: dict[str, Any] = {"car": self._car.licenseplate, "vin": self._vin}
+        if (session := self._session) is None:
+            return state
+
+        state["start"] = session.start
+        state["end"] = session.stop
+        state["energy"] = session.energy_kwh
+        state["energy_unit"] = UnitOfEnergy.KILO_WATT_HOUR
+        optional = {
+            "cost": session.cost,
+            "currency": session.currency,
+            "type": session.session_type,
+            "location": session.location_name,
+            "address": session.location_address,
+            "city": session.location_city,
+        }
+        state.update({key: value for key, value in optional.items() if value is not None})
+        return state
+
+
+# A session is listed in the month it ended in and two months are read, so a
+# session older than this can no longer show up or change.
+CHARGING_COUNTED_SESSION_MAX_AGE = timedelta(days=70)
+
+
+def _session_key(session: ChargingSession) -> str:
+    """Return what identifies a session across reads; the end comes first so it can be read back."""
+    return f"{session.stop.isoformat()}|{session.start.isoformat()}"
+
+
+@dataclass
+class ChargingCounterStoredData(ExtraStoredData):
+    """What a charging counter needs to continue after a restart."""
+
+    total: float
+    counted: dict[str, float | None]
+    last_session_end: str | None
+    native_unit_of_measurement: str | None
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return a dict representation of the counter."""
+        return {
+            "total": self.total,
+            "counted": self.counted,
+            "last_session_end": self.last_session_end,
+            "native_unit_of_measurement": self.native_unit_of_measurement,
+        }
+
+
+class MercedesMEChargingCounterSensor(MercedesMEChargingSensor):
+    """Counter over the charging sessions: energy, or cost.
+
+    The backend reports sessions, not a meter reading. The counter remembers
+    what it added for each session and never resets, which is what a utility
+    meter helper or the statistics need. Remembering the sessions rather than
+    the end of the last one keeps it right when the backend lists a session
+    late, behind a newer one, or fills in or corrects a value afterwards: the
+    session is then added, or the difference is. It starts at zero when the
+    sensor is created; sessions listed at that moment are not counted.
+    """
+
+    def __init__(self, description: MercedesMEChargingSensorDescription, vin: str, coordinator) -> None:
+        """Initialize."""
+        super().__init__(description, vin, coordinator)
+        self._is_cost = description.device_class == SensorDeviceClass.MONETARY
+        self._total: float = 0.0
+        # Session key -> the amount added for it. None marks a session that is
+        # never counted, because it was there before the counter was.
+        self._counted: dict[str, float | None] = {}
+        self._last_session_end: datetime | None = None
+        # Set while a counter stored without the session list is taken over
+        self._legacy_end: datetime | None = None
+        self._started = False
+        self._published = False
+
+    async def async_added_to_hass(self):
+        """Restore the counter before the first sessions are taken over."""
+        if (stored := await self.async_get_last_extra_data()) is not None:
+            self._restore(stored.as_dict())
+        await super().async_added_to_hass()
+
+    def _restore(self, stored: dict[str, Any]) -> None:
+        """Take over the stored counter."""
+        self._started = True
+        total = stored.get("total")
+        if isinstance(total, (int, float)):
+            self._total = float(total)
+        if isinstance(last_end := stored.get("last_session_end"), str):
+            self._last_session_end = dt_util.parse_datetime(last_end)
+        if isinstance(counted := stored.get("counted"), dict):
+            self._counted = {
+                key: float(amount) if isinstance(amount, (int, float)) else None for key, amount in counted.items()
+            }
+        else:
+            self._legacy_end = self._last_session_end
+        if self._is_cost and isinstance(unit := stored.get("native_unit_of_measurement"), str):
+            self._attr_native_unit_of_measurement = unit
+
+    @property
+    def extra_restore_state_data(self) -> ChargingCounterStoredData:
+        """Return the counter to store."""
+        return ChargingCounterStoredData(
+            total=self._total,
+            counted=dict(self._counted),
+            last_session_end=self._last_session_end.isoformat() if self._last_session_end else None,
+            native_unit_of_measurement=self.native_unit_of_measurement,
+        )
+
+    def _amount(self, session: ChargingSession) -> float | None:
+        """Return what the session adds to this counter, None when that is not known yet."""
+        if not self._is_cost:
+            return session.energy_kwh
+        if session.cost is None:
+            return None
+        if session.currency != self.native_unit_of_measurement:
+            LOGGER.debug("Charging session in %s not added to a total in another currency", session.currency)
+            return None
+        return session.cost
+
+    def _refresh(self) -> bool:
+        """Add what the listed sessions changed since they were last seen."""
+        sessions = self._sessions()
+        changed = not self._published
+        self._published = True
+        self._set_currency(sessions)
+
+        if not self._started:
+            # A new counter starts behind the sessions that are already there
+            self._started = True
+            self._counted = {_session_key(session): None for session in sessions}
+            if sessions:
+                self._last_session_end = sessions[-1].stop
+            return True
+
+        for session in sessions:
+            key = _session_key(session)
+            if key in self._counted:
+                if (previous := self._counted[key]) is None:
+                    continue
+            elif self._legacy_end is not None and session.stop <= self._legacy_end:
+                # Counted, or deliberately not, by a version that only kept the end of the last session
+                self._counted[key] = None
+                changed = True
+                continue
+            else:
+                previous = None
+
+            # A session without a known amount is not remembered, so it is taken up once it has one
+            if (amount := self._amount(session)) is None or amount == previous:
+                continue
+
+            self._total = round(self._total + amount - (previous or 0.0), 2 if self._is_cost else 3)
+            self._counted[key] = amount
+            changed = True
+            if self._last_session_end is None or session.stop > self._last_session_end:
+                self._last_session_end = session.stop
+
+        self._legacy_end = None
+        return self._forget_old_sessions(sessions) or changed
+
+    def _forget_old_sessions(self, sessions: list[ChargingSession]) -> bool:
+        """Drop the sessions that can no longer be listed, True when one was dropped."""
+        newest = sessions[-1].stop if sessions else self._last_session_end
+        if newest is None:
+            return False
+        limit = (newest - CHARGING_COUNTED_SESSION_MAX_AGE).isoformat()
+        # The key starts with the end of the session in ISO format, all in UTC
+        old = [key for key in self._counted if key.split("|", 1)[0] < limit]
+        for key in old:
+            del self._counted[key]
+        return bool(old)
+
+    def _set_currency(self, sessions: list[ChargingSession]) -> None:
+        """Take the currency of the cost counter from the newest session that names one."""
+        if not self._is_cost or self.native_unit_of_measurement:
+            return
+        for session in reversed(sessions):
+            if session.currency:
+                self._attr_native_unit_of_measurement = session.currency
+                return
+
+    @property
+    def native_value(self) -> float:
+        """Return the counter."""
+        return self._total
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return the end of the last counted session."""
+        state: dict[str, Any] = {"car": self._car.licenseplate, "vin": self._vin}
+        if self._last_session_end is not None:
+            state["last_session_end"] = self._last_session_end
+        return state

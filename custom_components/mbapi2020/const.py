@@ -66,6 +66,12 @@ LOGGER = logging.getLogger(__package__)
 
 UPDATE_INTERVAL = timedelta(seconds=180)
 
+# The list of finished charging sessions changes a few times a week at most
+CHARGING_TRANSACTIONS_UPDATE_INTERVAL = timedelta(hours=1)
+# An account or region without that list is asked once a day only
+CHARGING_TRANSACTIONS_RETRY_INTERVAL = timedelta(hours=24)
+CHARGING_TRANSACTIONS_FAILURES_BEFORE_BACKOFF = 3
+
 # Daily websocket pause. MB answers the websocket handshake with HTTP 429 once a session
 # has made handshakes in 18 different UTC hours. A pause of at least 6 h without any
 # handshake resets that count; REST calls and token refreshes do not count. 7 h 05 min

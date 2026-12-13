@@ -318,6 +318,37 @@ positionHeading
 
   ```
 
+- Charging sessions
+
+  Three sensors built from the list of finished charging sessions that Mercedes keeps for
+  the account (the one the app shows under charging history). They are created once the
+  list contains a session for the car.
+
+  ```
+  Internal Names: charging_last_session, charging_energy_total, charging_cost_total
+  ```
+
+  - Last charging session - the end of the most recent session. Start, end, energy, cost,
+    currency, type (`PRIVATE_HOME`, `PUBLIC`) and location are attributes. The address is
+    only given for public chargers.
+  - Charging energy total - counter in kWh over all sessions since the sensor was created
+  - Charging cost total - the same for the price, in the currency Mercedes reports
+
+  The two counters never reset. Use a
+  [utility meter](https://www.home-assistant.io/integrations/utility_meter/) helper on them
+  to get the energy or the cost per day, month or year.
+
+  Things to know:
+
+  - A session is counted when Mercedes lists it, which is after it has ended, and as one
+    block. Monthly and yearly values are right, an hourly graph is not.
+  - The price of a session at home is calculated by Mercedes from the tariff stored in the
+    app. It is an estimate, not a bill.
+  - The list is read once per hour.
+  - With more than one car in the account, a session is assigned to a car through a second
+    list that only covers home charging of roughly the last 30 days. A session that cannot
+    be assigned is not counted. This case is untested, feedback is welcome.
+
 - Smart Charging
 
   Four sensors for cars whose charging is managed by a provider. A car without that
