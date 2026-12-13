@@ -13,8 +13,6 @@ IMPORTANT:
 - North America: For Cars built 2019 or newer only
 - Thailand, India: Please use the region "Europe".
 - Mexico, Brazil,...: Please use the region "APAC"
-- China: There is a test release [v0.46.0-beta.1](https://github.com/ReneNulschDE/mbapi2020/releases/tag/v0.46.0-beta.1) available, again...
-- Smart cars data are not available after 2025-01-06
 - Discussions, Feature Requests via [HA-Community Forum](https://community.home-assistant.io/t/mercedes-me-component/41911)
 
 ### Disclaimer
@@ -37,24 +35,7 @@ This is an unofficial community project. It is not affiliated with, endorsed by 
 - Enter your Mercedes-Benz account credentials (username/password) in the integration setup
 
 **Important Notes:**
-- consider using a dedicated Mercedes-Benz account for Home Assistant
 - if MFA is enabled on your Mercedes-Benz account, authentication will fail. You must disable MFA or use a separate account without MFA.
-
-
-### How to Prevent Account Blocking
-
-To reduce the risk of your account being blocked, please follow these recommendations (see also the [Disclaimer](#disclaimer)):
-
-1. **Create a separate MB user account for use with this component.**
-2. **Invite the new user to the vehicle:**  
-   The primary user of the vehicle can invite the new HA-MB account to access the vehicle. Up to six additional users can be invited to each vehicle.
-3. **Use each account in a single environment only:**  
-   Use one account exclusively in HA or in the official MB tools, but never in both simultaneously.
-
-#### Important Notes
-
-- Certain features, such as geofencing data, are available only to the primary user.
-- If geofencing is required in your HA environment, use the primary user account in HA and the secondary accounts in the official MB apps.
 
 ---
 
