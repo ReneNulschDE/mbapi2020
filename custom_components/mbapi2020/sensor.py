@@ -475,9 +475,15 @@ class MercedesMEChargingCounterSensor(MercedesMEChargingSensor):
 
     def _refresh(self) -> bool:
         """Add what the listed sessions changed since they were last seen."""
-        sessions = self._sessions()
         changed = not self._published
         self._published = True
+        if not self._coordinator.client.charging_transactions.loaded:
+            # Before the first read an empty list says nothing about the sessions.
+            # Starting, or taking over a stored counter, against it would count
+            # every listed session again once the list arrives.
+            return changed
+
+        sessions = self._sessions()
         self._set_currency(sessions)
 
         if not self._started:

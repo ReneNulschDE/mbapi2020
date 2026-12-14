@@ -350,6 +350,7 @@ class FakeSessions:
     def __init__(self) -> None:
         """Start without sessions."""
         self.sessions: list[ChargingSession] = []
+        self.loaded = True
 
     def sessions_for(self, vin: str) -> list[ChargingSession]:
         """Return the sessions."""
@@ -578,6 +579,60 @@ def test_a_counter_stored_by_the_first_version_is_taken_over_without_recounting(
     sensor._refresh()
 
     assert sensor.native_value == 57.3
+
+
+def test_a_first_version_counter_is_not_recounted_when_the_list_arrives_after_the_first_update() -> None:
+    """The sensor is updated once before the list is read; that empty list must not end the takeover."""
+    sessions = FakeSessions()
+    sessions.loaded = False
+    sensor = _sensor(MercedesMEChargingCounterSensor, CHARGING_ENERGY_TOTAL, sessions)
+    sensor._restore({"total": 47.3, "last_session_end": DAY_2.isoformat(), "native_unit_of_measurement": "kWh"})
+    sensor._refresh()
+    assert sensor.native_value == 47.3
+
+    sessions.loaded = True
+    sessions.sessions = [_session(DAY_1), _session(DAY_2, kwh=47.3)]
+    sensor._refresh()
+    assert sensor.native_value == 47.3
+
+    sessions.sessions = [_session(DAY_1), _session(DAY_2, kwh=47.3), _session(DAY_3, kwh=10.0)]
+    sensor._refresh()
+
+    assert sensor.native_value == 57.3
+
+
+def test_a_counter_without_a_stored_state_does_not_start_before_the_list_is_read() -> None:
+    """A sensor known to the registry is created before the list; it must still start behind the listed sessions."""
+    sessions = FakeSessions()
+    sessions.loaded = False
+    sensor = _sensor(MercedesMEChargingCounterSensor, CHARGING_ENERGY_TOTAL, sessions)
+    sensor._refresh()
+
+    sessions.loaded = True
+    sessions.sessions = [_session(DAY_1), _session(DAY_2, kwh=47.3)]
+    sensor._refresh()
+    assert sensor.native_value == 0
+
+    sessions.sessions = [_session(DAY_1), _session(DAY_2, kwh=47.3), _session(DAY_3, kwh=10.0)]
+    sensor._refresh()
+
+    assert sensor.native_value == 10.0
+
+
+def test_the_store_reports_the_list_as_read_only_after_a_valid_answer() -> None:
+    """A failed read leaves the store unread, a valid one marks it for good."""
+    webapi = FakeWebApi({})
+    store = _store(webapi)
+    asyncio.run(store.async_update(NOW))
+    assert store.loaded is False
+
+    webapi.months = {(2026, 11): NOVEMBER, (2026, 12): DECEMBER}
+    asyncio.run(store.async_update(NOW + CHARGING_TRANSACTIONS_UPDATE_INTERVAL))
+    assert store.loaded is True
+
+    webapi.months = {}
+    asyncio.run(store.async_update(NOW + 2 * CHARGING_TRANSACTIONS_UPDATE_INTERVAL))
+    assert store.loaded is True
 
 
 def test_sessions_that_can_no_longer_be_listed_are_forgotten() -> None:
