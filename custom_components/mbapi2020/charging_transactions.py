@@ -177,6 +177,12 @@ class ChargingTransactions:
         self._sessions: dict[str, list[ChargingSession]] = {}
         self._next_update: datetime | None = None
         self._failures = 0
+        self._loaded = False
+
+    @property
+    def loaded(self) -> bool:
+        """Return if the list was read at least once, so that no sessions means none are listed."""
+        return self._loaded
 
     def sessions_for(self, vin: str) -> list[ChargingSession]:
         """Return the known sessions of a car, oldest first."""
@@ -218,6 +224,7 @@ class ChargingTransactions:
 
         sessions = [session for payload in payloads for session in parse_sessions(payload)]
         self._sessions = await self._async_assign(sessions)
+        self._loaded = True
         return True
 
     def _vin_aliases(self) -> dict[str, str]:
