@@ -173,8 +173,8 @@ def test_manage_issues_creates_and_clears(monkeypatch: pytest.MonkeyPatch) -> No
     ]
 
 
-def _device() -> Any:
-    return SimpleNamespace(id="device1", identifiers={(repairs.DOMAIN, SYNTH_VIN)})
+def _device(**kwargs: Any) -> Any:
+    return SimpleNamespace(id="device1", identifiers={(repairs.DOMAIN, SYNTH_VIN)}, **kwargs)
 
 
 def _fix_flow(monkeypatch: pytest.MonkeyPatch, device: Any) -> tuple[repairs.VehicleUnassignedFixFlow, list[Any]]:
@@ -184,6 +184,7 @@ def _fix_flow(monkeypatch: pytest.MonkeyPatch, device: Any) -> tuple[repairs.Veh
         async_update_device=lambda device_id, remove_config_entry_id: removed.append(
             (device_id, remove_config_entry_id)
         ),
+        async_remove_device=removed.append,
     )
     monkeypatch.setattr(repairs.dr, "async_get", lambda hass: registry)
     devices = [device] if device else []
@@ -254,7 +255,15 @@ def test_fix_flow_ignore_without_issue_just_ends(monkeypatch: pytest.MonkeyPatch
 
 
 def test_fix_flow_removes_the_device(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Confirming removes the device from the config entry and ends the flow."""
+    """Confirming removes the device, which belongs to this config entry only."""
+    flow, removed = _fix_flow(monkeypatch, _device(config_entry_id="entry1"))
+    result = asyncio.run(flow.async_step_confirm({}))
+    assert result["type"] == "create_entry"
+    assert removed == ["device1"]
+
+
+def test_fix_flow_keeps_a_shared_device(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Before HA 2026.8 two accounts can share the device, so only this config entry is removed from it."""
     flow, removed = _fix_flow(monkeypatch, _device())
     result = asyncio.run(flow.async_step_confirm({}))
     assert result["type"] == "create_entry"

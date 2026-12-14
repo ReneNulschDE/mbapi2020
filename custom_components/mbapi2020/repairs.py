@@ -80,7 +80,7 @@ class VehicleUnassignedFixFlow(RepairsFlow):
         if user_input is not None:
             if device := vehicle_device(self.hass, self.entry_id, self.vin):
                 LOGGER.info("Deleting the device of vehicle %s", loghelper.Mask_VIN(self.vin))
-                dr.async_get(self.hass).async_update_device(device.id, remove_config_entry_id=self.entry_id)
+                remove_vehicle_device(self.hass, self.entry_id, device)
             return self.async_create_entry(title="", data={})
 
         return self.async_show_form(
@@ -143,6 +143,20 @@ def vehicle_device(hass: HomeAssistant, entry_id: str, vin: str) -> dr.DeviceEnt
         if (DOMAIN, vin) in device.identifiers:
             return device
     return None
+
+
+def remove_vehicle_device(hass: HomeAssistant, entry_id: str, device: dr.DeviceEntry) -> None:
+    """Remove the device of a vehicle from a config entry.
+
+    Since Home Assistant 2026.8 a device belongs to exactly one config entry and
+    has a config_entry_id; it is removed as a whole. Before that, a vehicle set up
+    in two accounts shared one device, which must stay for the other account.
+    """
+    device_registry = dr.async_get(hass)
+    if hasattr(device, "config_entry_id"):
+        device_registry.async_remove_device(device.id)
+    else:
+        device_registry.async_update_device(device.id, remove_config_entry_id=entry_id)
 
 
 def registered_vins(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
