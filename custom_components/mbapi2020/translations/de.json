@@ -49,11 +49,11 @@
       "title": "Neustart erforderlich"
     },
     "vehicle_unassigned": {
-      "title": "Fahrzeug {name} ist dem Account nicht mehr zugeordnet",
+      "title": "Fahrzeug {name} nicht mehr im Account",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Fahrzeug {name} ist dem Account nicht mehr zugeordnet",
+            "title": "Fahrzeug {name} nicht mehr im Account",
             "description": "Der Mercedes-Benz-Account {account} hat keinen Zugriff mehr auf das Fahrzeug {name} ({vin}). Das passiert, wenn der Zugriff in der Mercedes-App entzogen wurde, zum Beispiel eine Freigabe, die der Hauptnutzer zurückgenommen hat, oder wenn das Fahrzeug aus dem Account entfernt wurde.\n\nHome Assistant erhält für dieses Fahrzeug keine Aktualisierungen mehr. Seine Entitäten behalten bis zum nächsten Neustart ihre letzten Werte und sind danach nicht verfügbar.\n\n- **Das Fahrzeug soll wieder funktionieren:** Gib dem Account in der Mercedes-App wieder Zugriff und schließe diesen Dialog. Die Meldung verschwindet bei der nächsten Prüfung oder dem nächsten Neustart von Home Assistant.\n- **Du brauchst das Fahrzeug nicht mehr:** Lösche das Gerät.\n- **Du möchtest das Gerät und seine Entitäten behalten:** Ignoriere diese Meldung.",
             "menu_options": {
               "confirm": "Gerät und Entitäten löschen",
