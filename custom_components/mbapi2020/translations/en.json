@@ -61,10 +61,21 @@
       "title": "Vehicle {name} is no longer assigned to the account",
       "fix_flow": {
         "step": {
-          "confirm": {
+          "init": {
             "title": "Vehicle {name} is no longer assigned to the account",
-            "description": "The Mercedes-Benz account {account} can no longer access the vehicle {name} ({vin}). This happens when the access was removed in the Mercedes app, for example a shared access withdrawn by the main user, or when the vehicle was removed from the account.\n\nHome Assistant no longer receives updates for this vehicle. Its entities keep their last values until the next restart and are unavailable after it.\n\nIf the vehicle should stay in Home Assistant:\n1. Give the account access to the vehicle again in the Mercedes app.\n2. Close this dialog. The issue goes away with the next check or the next restart of Home Assistant.\n\nIf the access was removed on purpose:\n1. Select **Submit** to delete the device {name} and its entities from Home Assistant.\n2. If the account has no vehicles left, also delete the Mercedes-Benz entry {account} under **Settings** > **Devices & services**.\n\nAfter the device is deleted, this issue is resolved."
+            "description": "The Mercedes-Benz account {account} can no longer access the vehicle {name} ({vin}). This happens when the access was removed in the Mercedes app, for example a shared access withdrawn by the main user, or when the vehicle was removed from the account.\n\nHome Assistant no longer receives updates for this vehicle. Its entities keep their last values until the next restart and are unavailable after it.\n\n- **The vehicle should work again:** give the account access in the Mercedes app and close this dialog. The issue goes away with the next check or the next restart of Home Assistant.\n- **You no longer need the vehicle:** delete the device.\n- **You want to keep the device and its entities:** ignore this issue.",
+            "menu_options": {
+              "confirm": "Delete the device and its entities",
+              "ignore": "Ignore and keep the device"
+            }
+          },
+          "confirm": {
+            "title": "Delete vehicle {name}",
+            "description": "The device {name} and its entities are deleted from Home Assistant. This cannot be undone.\n\nIf the account has no vehicles left, also delete the Mercedes-Benz entry {account} under **Settings** > **Devices & services**."
           }
+        },
+        "abort": {
+          "issue_ignored": "The issue is ignored. The device stays in Home Assistant."
         }
       }
     }

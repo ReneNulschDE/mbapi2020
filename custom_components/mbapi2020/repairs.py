@@ -40,7 +40,11 @@ class RestartRequiredFixFlow(RepairsFlow):
 
 
 class VehicleUnassignedFixFlow(RepairsFlow):
-    """Delete the device of a vehicle the account can no longer access."""
+    """Delete the device of a vehicle the account can no longer access, or ignore the issue.
+
+    Home Assistant offers its own ignore button only for issues without a fix
+    flow, so the flow has to offer it.
+    """
 
     def __init__(self, entry_id: str, vin: str) -> None:
         """Initialise the fix flow for the vehicle of the issue.
@@ -51,24 +55,44 @@ class VehicleUnassignedFixFlow(RepairsFlow):
         self.vin = vin
 
     async def async_step_init(self, user_input: dict[str, str] | None = None) -> data_entry_flow.FlowResult:
-        """Handle the first step of a fix flow."""
-        return await self.async_step_confirm()
+        """Let the user choose between deleting the device and keeping it."""
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=["confirm", "ignore"],
+            description_placeholders=self._placeholders(),
+        )
+
+    async def async_step_ignore(self, user_input: dict[str, str] | None = None) -> data_entry_flow.FlowResult:
+        """Ignore the issue and keep the device.
+
+        The flow ends with an abort, because any other end deletes the issue
+        and the next check would raise it again.
+        """
+        placeholders = self._placeholders()
+        issue_id = vehicle_unassigned_issue_id(self.entry_id, self.vin)
+        # The issue is gone when the vehicle came back while the dialog was open
+        if ir.async_get(self.hass).async_get_issue(DOMAIN, issue_id):
+            ir.async_ignore_issue(self.hass, DOMAIN, issue_id, True)
+        return self.async_abort(reason="issue_ignored", description_placeholders=placeholders)
 
     async def async_step_confirm(self, user_input: dict[str, str] | None = None) -> data_entry_flow.FlowResult:
         """Ask for confirmation, then remove the device from the config entry."""
         if user_input is not None:
-            device_registry = dr.async_get(self.hass)
-            if device := device_registry.async_get_device(identifiers={(DOMAIN, self.vin)}):
+            if device := vehicle_device(self.hass, self.entry_id, self.vin):
                 LOGGER.info("Deleting the device of vehicle %s", loghelper.Mask_VIN(self.vin))
-                device_registry.async_update_device(device.id, remove_config_entry_id=self.entry_id)
+                remove_vehicle_device(self.hass, self.entry_id, device)
             return self.async_create_entry(title="", data={})
 
-        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, vehicle_unassigned_issue_id(self.entry_id, self.vin))
         return self.async_show_form(
             step_id="confirm",
             data_schema=vol.Schema({}),
-            description_placeholders=dict(issue.translation_placeholders or {}) if issue else None,
+            description_placeholders=self._placeholders(),
         )
+
+    def _placeholders(self) -> dict[str, str] | None:
+        """Return the text placeholders of the issue, None when it is gone."""
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, vehicle_unassigned_issue_id(self.entry_id, self.vin))
+        return dict(issue.translation_placeholders or {}) if issue else None
 
 
 async def async_create_fix_flow(
@@ -113,6 +137,28 @@ def vehicle_unassigned_issue_id(entry_id: str, vin: str) -> str:
     return f"{VEHICLE_UNASSIGNED}_{entry_id}_{vin}"
 
 
+def vehicle_device(hass: HomeAssistant, entry_id: str, vin: str) -> dr.DeviceEntry | None:
+    """Return the device of a vehicle within a config entry, None when there is none."""
+    for device in dr.async_entries_for_config_entry(dr.async_get(hass), entry_id):
+        if (DOMAIN, vin) in device.identifiers:
+            return device
+    return None
+
+
+def remove_vehicle_device(hass: HomeAssistant, entry_id: str, device: dr.DeviceEntry) -> None:
+    """Remove the device of a vehicle from a config entry.
+
+    Since Home Assistant 2026.8 a device belongs to exactly one config entry and
+    has a config_entry_id; it is removed as a whole. Before that, a vehicle set up
+    in two accounts shared one device, which must stay for the other account.
+    """
+    device_registry = dr.async_get(hass)
+    if hasattr(device, "config_entry_id"):
+        device_registry.async_remove_device(device.id)
+    else:
+        device_registry.async_update_device(device.id, remove_config_entry_id=entry_id)
+
+
 def registered_vins(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
     """Return the VINs of the devices registered for a config entry, with the device names."""
     vins: dict[str, str] = {}
@@ -132,12 +178,14 @@ def async_manage_vehicle_unassigned_issues(
 ) -> None:
     """Raise a repair issue for each known vehicle the account no longer has, clear it for the others.
 
-    known maps the VINs set up in Home Assistant to a display name.
+    known maps the VINs set up in Home Assistant to a display name. A vehicle whose
+    device is disabled gets no issue: the user has already decided to keep it unused.
     """
     excluded = entry.options.get(CONF_EXCLUDED_CARS, []) if entry.options else []
     for vin, name in known.items():
         issue_id = vehicle_unassigned_issue_id(entry.entry_id, vin)
-        if vin in assigned or vin in excluded:
+        device = vehicle_device(hass, entry.entry_id, vin)
+        if vin in assigned or vin in excluded or (device is not None and device.disabled):
             ir.async_delete_issue(hass, DOMAIN, issue_id)
             continue
 

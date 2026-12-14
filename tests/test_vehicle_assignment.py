@@ -133,8 +133,18 @@ def _entry(excluded: str = "") -> FakeConfigEntry:
     return entry
 
 
+def _set_devices(monkeypatch: pytest.MonkeyPatch, disabled: dict[str, bool]) -> None:
+    """Register a device per VIN, with its disabled state."""
+    devices = [
+        SimpleNamespace(identifiers={(repairs.DOMAIN, vin)}, disabled=is_disabled)
+        for vin, is_disabled in disabled.items()
+    ]
+    monkeypatch.setattr(repairs.dr, "async_get", lambda hass: None)
+    monkeypatch.setattr(repairs.dr, "async_entries_for_config_entry", lambda registry, entry_id: devices)
+
+
 def test_manage_issues_creates_and_clears(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A missing car gets a fixable issue, an assigned or excluded car has its issue removed."""
+    """A missing car gets a fixable issue, an assigned, excluded or disabled car has its issue removed."""
     created: list[tuple[str, dict[str, Any]]] = []
     deleted: list[str] = []
     fake_ir = SimpleNamespace(
@@ -144,8 +154,10 @@ def test_manage_issues_creates_and_clears(monkeypatch: pytest.MonkeyPatch) -> No
     )
     monkeypatch.setattr(repairs, "ir", fake_ir)
     excluded_vin = "W1N00000000000003"
+    disabled_vin = "W1N00000000000004"
+    _set_devices(monkeypatch, {SYNTH_VIN: False, disabled_vin: True})
 
-    known = {SYNTH_VIN: "S-MB 1", OTHER_VIN: "S-MB 2", excluded_vin: "S-MB 3"}
+    known = {SYNTH_VIN: "S-MB 1", OTHER_VIN: "S-MB 2", excluded_vin: "S-MB 3", disabled_vin: "S-MB 4"}
     repairs.async_manage_vehicle_unassigned_issues(None, _entry(excluded_vin), known, {OTHER_VIN})
 
     assert [issue for issue, _ in created] == [repairs.vehicle_unassigned_issue_id("entry1", SYNTH_VIN)]
@@ -157,19 +169,26 @@ def test_manage_issues_creates_and_clears(monkeypatch: pytest.MonkeyPatch) -> No
     assert deleted == [
         repairs.vehicle_unassigned_issue_id("entry1", OTHER_VIN),
         repairs.vehicle_unassigned_issue_id("entry1", excluded_vin),
+        repairs.vehicle_unassigned_issue_id("entry1", disabled_vin),
     ]
+
+
+def _device(**kwargs: Any) -> Any:
+    return SimpleNamespace(id="device1", identifiers={(repairs.DOMAIN, SYNTH_VIN)}, **kwargs)
 
 
 def _fix_flow(monkeypatch: pytest.MonkeyPatch, device: Any) -> tuple[repairs.VehicleUnassignedFixFlow, list[Any]]:
     """Return the fix flow with a device registry that records the removals."""
     removed: list[Any] = []
     registry = SimpleNamespace(
-        async_get_device=lambda identifiers: device,
         async_update_device=lambda device_id, remove_config_entry_id: removed.append(
             (device_id, remove_config_entry_id)
         ),
+        async_remove_device=removed.append,
     )
     monkeypatch.setattr(repairs.dr, "async_get", lambda hass: registry)
+    devices = [device] if device else []
+    monkeypatch.setattr(repairs.dr, "async_entries_for_config_entry", lambda registry, entry_id: devices)
     issue_id = repairs.vehicle_unassigned_issue_id("entry1", SYNTH_VIN)
     flow = asyncio.run(repairs.async_create_fix_flow(None, issue_id, {"entry_id": "entry1", "vin": SYNTH_VIN}))
     assert isinstance(flow, repairs.VehicleUnassignedFixFlow)
@@ -180,21 +199,72 @@ def _fix_flow(monkeypatch: pytest.MonkeyPatch, device: Any) -> tuple[repairs.Veh
     return flow, removed
 
 
-def test_fix_flow_shows_the_issue_text(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The confirm step reuses the placeholders of the issue."""
-    flow, removed = _fix_flow(monkeypatch, SimpleNamespace(id="device1"))
-    issue = SimpleNamespace(translation_placeholders={"name": "S-MB 1"})
+def _set_issue(monkeypatch: pytest.MonkeyPatch, issue: Any) -> list[tuple[str, str, bool]]:
+    """Put an issue into the registry and record what is ignored."""
+    ignored: list[tuple[str, str, bool]] = []
     monkeypatch.setattr(repairs.ir, "async_get", lambda hass: SimpleNamespace(async_get_issue=lambda d, i: issue))
+    monkeypatch.setattr(
+        repairs.ir,
+        "async_ignore_issue",
+        lambda hass, domain, issue_id, ignore: ignored.append((domain, issue_id, ignore)),
+    )
+    return ignored
+
+
+def test_fix_flow_offers_delete_and_ignore(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The first step is a menu with the placeholders of the issue and changes nothing."""
+    flow, removed = _fix_flow(monkeypatch, _device())
+    ignored = _set_issue(monkeypatch, SimpleNamespace(translation_placeholders={"name": "S-MB 1"}))
     result = asyncio.run(flow.async_step_init())
+    assert result["type"] == "menu"
+    assert result["menu_options"] == ["confirm", "ignore"]
+    assert result["description_placeholders"] == {"name": "S-MB 1"}
+    assert removed == []
+    assert ignored == []
+
+
+def test_fix_flow_asks_before_deleting(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Choosing to delete shows a confirmation first."""
+    flow, removed = _fix_flow(monkeypatch, _device())
+    _set_issue(monkeypatch, SimpleNamespace(translation_placeholders={"name": "S-MB 1"}))
+    result = asyncio.run(flow.async_step_confirm())
     assert result["type"] == "form"
     assert result["step_id"] == "confirm"
     assert result["description_placeholders"] == {"name": "S-MB 1"}
     assert removed == []
 
 
+def test_fix_flow_ignores_the_issue(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ignoring keeps the device and aborts, so the issue is not deleted."""
+    flow, removed = _fix_flow(monkeypatch, _device())
+    ignored = _set_issue(monkeypatch, SimpleNamespace(translation_placeholders={"name": "S-MB 1"}))
+    result = asyncio.run(flow.async_step_ignore())
+    assert result["type"] == "abort"
+    assert result["reason"] == "issue_ignored"
+    assert ignored == [(repairs.DOMAIN, repairs.vehicle_unassigned_issue_id("entry1", SYNTH_VIN), True)]
+    assert removed == []
+
+
+def test_fix_flow_ignore_without_issue_just_ends(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An issue cleared meanwhile ends the flow without an error."""
+    flow, _ = _fix_flow(monkeypatch, _device())
+    ignored = _set_issue(monkeypatch, None)
+    result = asyncio.run(flow.async_step_ignore())
+    assert result["type"] == "abort"
+    assert ignored == []
+
+
 def test_fix_flow_removes_the_device(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Confirming removes the device from the config entry and ends the flow."""
-    flow, removed = _fix_flow(monkeypatch, SimpleNamespace(id="device1"))
+    """Confirming removes the device, which belongs to this config entry only."""
+    flow, removed = _fix_flow(monkeypatch, _device(config_entry_id="entry1"))
+    result = asyncio.run(flow.async_step_confirm({}))
+    assert result["type"] == "create_entry"
+    assert removed == ["device1"]
+
+
+def test_fix_flow_keeps_a_shared_device(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Before HA 2026.8 two accounts can share the device, so only this config entry is removed from it."""
+    flow, removed = _fix_flow(monkeypatch, _device())
     result = asyncio.run(flow.async_step_confirm({}))
     assert result["type"] == "create_entry"
     assert removed == [("device1", "entry1")]
