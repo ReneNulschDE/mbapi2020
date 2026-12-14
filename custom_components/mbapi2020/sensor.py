@@ -333,17 +333,47 @@ class MercedesMEChargingSensor(MercedesMeEntity, RestoreSensor):
         await super().async_will_remove_from_hass()
 
 
+def _session_attributes(session: ChargingSession) -> dict[str, Any]:
+    """Return a session the way the sensor shows it."""
+    state: dict[str, Any] = {
+        "start": session.start,
+        "end": session.stop,
+        "energy": session.energy_kwh,
+        "energy_unit": UnitOfEnergy.KILO_WATT_HOUR,
+    }
+    optional = {
+        "cost": session.cost,
+        "currency": session.currency,
+        "type": session.session_type,
+        "location": session.location_name,
+        "address": session.location_address,
+        "city": session.location_city,
+    }
+    state.update({key: value for key, value in optional.items() if value is not None})
+    return state
+
+
 class MercedesMEChargingLastSessionSensor(MercedesMEChargingSensor):
-    """The most recent charging session: its end as state, the rest as attributes."""
+    """The most recent charging session: its end as state, the rest as attributes.
+
+    The listed sessions are an attribute as well. The backend may list a
+    session late, behind a newer one; it never becomes the last one, so the
+    list is the only place where it shows up.
+    """
+
+    # The list can outgrow what the recorder stores for a state, and its history has no use
+    _unrecorded_attributes = frozenset({"sessions"})
 
     _session: ChargingSession | None = None
+    _listed: tuple[ChargingSession, ...] = ()
 
     def _refresh(self) -> bool:
-        """Pick the session that ended last."""
-        sessions = self._sessions()
-        session = sessions[-1] if sessions else self._session
-        changed = session != self._session
+        """Pick the session that ended last and take over the list."""
+        listed = tuple(self._sessions())
+        session = listed[-1] if listed else self._session
+        changed = session != self._session or listed != self._listed
         self._session = session
+        self._listed = listed
         return changed
 
     @property
@@ -353,24 +383,11 @@ class MercedesMEChargingLastSessionSensor(MercedesMEChargingSensor):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        """Return the details of the session."""
+        """Return the details of the last session and the listed sessions, oldest first."""
         state: dict[str, Any] = {"car": self._car.licenseplate, "vin": self._vin}
-        if (session := self._session) is None:
-            return state
-
-        state["start"] = session.start
-        state["end"] = session.stop
-        state["energy"] = session.energy_kwh
-        state["energy_unit"] = UnitOfEnergy.KILO_WATT_HOUR
-        optional = {
-            "cost": session.cost,
-            "currency": session.currency,
-            "type": session.session_type,
-            "location": session.location_name,
-            "address": session.location_address,
-            "city": session.location_city,
-        }
-        state.update({key: value for key, value in optional.items() if value is not None})
+        if self._session is not None:
+            state.update(_session_attributes(self._session))
+        state["sessions"] = [_session_attributes(session) for session in self._listed]
         return state
 
 

@@ -408,8 +408,74 @@ def test_the_last_session_stays_when_its_month_is_no_longer_read() -> None:
     sensor._refresh()
 
     sessions.sessions = []
-    assert sensor._refresh() is False
+    sensor._refresh()
     assert sensor.native_value == DAY_1
+
+
+def test_the_listed_sessions_are_an_attribute_with_the_fields_of_the_last_one() -> None:
+    """Each entry carries the same names as the last session."""
+    sessions = FakeSessions()
+    sessions.sessions = [_session(DAY_1, kwh=20.0, cost=2.0), _session(DAY_2, kwh=47.3, cost=3.31)]
+    sensor = _sensor(MercedesMEChargingLastSessionSensor, CHARGING_LAST_SESSION, sessions)
+    sensor._refresh()
+
+    listed = sensor.extra_state_attributes["sessions"]
+
+    assert [entry["end"] for entry in listed] == [DAY_1, DAY_2]
+    assert listed[1] == {
+        "start": DAY_2 - timedelta(hours=8),
+        "end": DAY_2,
+        "energy": 47.3,
+        "energy_unit": "kWh",
+        "cost": 3.31,
+        "currency": "GBP",
+        "type": "PRIVATE_HOME",
+        "location": "home",
+    }
+
+
+def test_a_session_listed_late_behind_the_last_one_changes_the_sensor() -> None:
+    """The end of the last session stays the same; the list is what has to be written."""
+    sessions = FakeSessions()
+    sessions.sessions = [_session(DAY_2)]
+    sensor = _sensor(MercedesMEChargingLastSessionSensor, CHARGING_LAST_SESSION, sessions)
+    assert sensor._refresh() is True
+    assert sensor._refresh() is False
+
+    sessions.sessions = [_session(DAY_1, cost=5.0), _session(DAY_2)]
+
+    assert sensor._refresh() is True
+    assert sensor.native_value == DAY_2
+    assert [entry["end"] for entry in sensor.extra_state_attributes["sessions"]] == [DAY_1, DAY_2]
+
+
+def test_a_price_filled_in_on_an_older_session_changes_the_sensor() -> None:
+    """A change anywhere in the list has to reach whoever reads it."""
+    sessions = FakeSessions()
+    sessions.sessions = [_session(DAY_1, cost=None), _session(DAY_2)]
+    sensor = _sensor(MercedesMEChargingLastSessionSensor, CHARGING_LAST_SESSION, sessions)
+    sensor._refresh()
+    assert "cost" not in sensor.extra_state_attributes["sessions"][0]
+
+    sessions.sessions = [_session(DAY_1, cost=4.2), _session(DAY_2)]
+
+    assert sensor._refresh() is True
+    assert sensor.extra_state_attributes["sessions"][0]["cost"] == 4.2
+
+
+def test_the_list_is_empty_when_nothing_is_listed_and_kept_out_of_the_recorder() -> None:
+    """The last session stays, the list shows what is listed now."""
+    sessions = FakeSessions()
+    sessions.sessions = [_session(DAY_1)]
+    sensor = _sensor(MercedesMEChargingLastSessionSensor, CHARGING_LAST_SESSION, sessions)
+    sensor._refresh()
+
+    sessions.sessions = []
+    sensor._refresh()
+
+    assert sensor.extra_state_attributes["sessions"] == []
+    assert sensor.extra_state_attributes["end"] == DAY_1
+    assert "sessions" in MercedesMEChargingLastSessionSensor._unrecorded_attributes
 
 
 def test_a_counter_starts_at_zero_behind_the_sessions_that_already_exist() -> None:
