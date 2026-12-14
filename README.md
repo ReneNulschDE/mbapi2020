@@ -311,7 +311,10 @@ positionHeading
 
   - Last charging session - the end of the most recent session. Start, end, energy, cost,
     currency, type (`PRIVATE_HOME`, `PUBLIC`) and location are attributes. The address is
-    only given for public chargers.
+    only given for public chargers. The attribute `sessions` lists every session that is
+    currently read (this month and the one before), oldest first, with the same fields.
+    Mercedes may list a session late, behind a newer one; such a session never becomes the
+    last one and only shows up in this list. The list is not written to the recorder.
   - Charging energy total - counter in kWh over all sessions since the sensor was created
   - Charging cost total - the same for the price, in the currency Mercedes reports
 
