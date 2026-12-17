@@ -516,3 +516,8 @@ Enhance your experience with this integration by using [VEHICLE INFO CARD](https
 - **Multilingual Support**: The card includes various translations, making it accessible in multiple languages.
 
 [Check out the Custom Lovelace Card](https://github.com/ngocjohn/vehicle-info-card) for more details and installation instructions.
+
+## EV Logbook
+[EV Logbook](https://github.com/david40i9/ha-mercedes-ev-logbook) is a separate integration that turns this integration's sensors into a driving and charging logbook kept in Home Assistant: every trip with its route, distance and energy, what the car lost while parked, and every charge with its cost. Trips can be labelled Business, Commute or Personal and exported for mileage claims.
+
+It finds the car's sensors from this integration by itself (odometer, battery, position, charging, plug status), and with 0.46.1 or newer it uses the Last charging session sensor to put Mercedes' real price and the station's name on public charges. Install it from HACS or the Marketplace.
