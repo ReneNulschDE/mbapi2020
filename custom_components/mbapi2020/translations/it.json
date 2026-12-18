@@ -2,14 +2,18 @@
   "config": {
     "abort": {
       "already_configured": "Componente già configurato.",
-      "reauth_successful": "Riautenticazione riuscita! Ricaricamento del componente in corso."
+      "reauth_successful": "Riautenticazione riuscita! Ricaricamento del componente in corso.",
+      "captcha_url_unavailable": "Impossibile generare l'URL della pagina del captcha perché Home Assistant non ha fornito un URL per questa sessione. Apri la finestra di dialogo dall'interfaccia di Home Assistant e riprova."
     },
     "error": {
       "cannot_connect": "cannot_connect",
       "invalid_auth": "invalid_auth",
       "unknown": "Errore sconosciuto. Controlla il registro di Home Assistant per ulteriori informazioni.",
       "2fa_required": "Gli account con autenticazione a due fattori (2FA) non sono supportati.",
-      "legal_terms": "Devi prima accettare i termini legali sul sito web Mercedes"
+      "legal_terms": "Devi prima accettare i termini legali sul sito web Mercedes",
+      "token_with_pin_request_failed": "Il codice di verifica è errato o scaduto.",
+      "invalid_username": "Mercedes-Benz non ha accettato questo nome account. Inserisci l'indirizzo e-mail o il numero di cellulare del tuo account Mercedes me.",
+      "rate_limited": "Il server Mercedes-Benz sta limitando gli accessi (HTTP 429). La quota di accesso si azzera alle 00:00 UTC (08:00 ora di Pechino). Riprovare prima non serve e prolunga soltanto il blocco."
     },
     "step": {
       "user": {
@@ -21,7 +25,7 @@
       },
       "credentials": {
         "data": {
-          "username": "Nome utente MB (indirizzo email)",
+          "username": "Nome utente MB (indirizzo email o numero di telefono)",
           "password": "Password"
         },
         "description": "Inserisci i dati del tuo account.",
@@ -33,6 +37,10 @@
         },
         "description": "Inserisci il TAN ricevuto via email o SMS per completare l'autenticazione. Se non hai ricevuto un TAN, controlla la tua casella email (e la cartella spam) o i tuoi messaggi SMS.",
         "title": "Mercedes ME 2020 - TAN"
+      },
+      "china_captcha": {
+        "title": "Mercedes ME 2020 - Captcha a scorrimento",
+        "description": "Gli accessi in Cina sono protetti da un captcha a scorrimento. Una nuova scheda apre la pagina del captcha: completa lì lo scorrimento. Il risultato viene restituito automaticamente e questa finestra di dialogo prosegue.\n\nSe la scheda non si è aperta, [apri qui la pagina del captcha]({url})."
       }
     }
   },
@@ -47,6 +55,28 @@
         }
       },
       "title": "Riavvio necessario"
+    },
+    "vehicle_unassigned": {
+      "title": "Il veicolo {name} non è più associato all'account",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Il veicolo {name} non è più associato all'account",
+            "description": "L'account Mercedes-Benz {account} non può più accedere al veicolo {name} ({vin}). Questo accade quando l'accesso è stato rimosso nell'app Mercedes, ad esempio se l'utente principale ha revocato un accesso condiviso, oppure quando il veicolo è stato rimosso dall'account.\n\nHome Assistant non riceve più aggiornamenti per questo veicolo. Le sue entità mantengono gli ultimi valori fino al prossimo riavvio, dopodiché non sono più disponibili.\n\n- **Il veicolo deve funzionare di nuovo:** concedi l'accesso all'account nell'app Mercedes e chiudi questa finestra di dialogo. Il problema scompare al prossimo controllo o al prossimo riavvio di Home Assistant.\n- **Il veicolo non ti serve più:** elimina il dispositivo.\n- **Vuoi mantenere il dispositivo e le sue entità:** ignora questo problema.",
+            "menu_options": {
+              "confirm": "Elimina il dispositivo e le sue entità",
+              "ignore": "Ignora e mantieni il dispositivo"
+            }
+          },
+          "confirm": {
+            "title": "Elimina il veicolo {name}",
+            "description": "Il dispositivo {name} e le sue entità verranno eliminati da Home Assistant. L'operazione non può essere annullata.\n\nSe l'account non ha più veicoli, elimina anche la voce Mercedes-Benz {account} in **Impostazioni** > **Dispositivi e servizi**."
+          }
+        },
+        "abort": {
+          "issue_ignored": "Il problema viene ignorato. Il dispositivo rimane in Home Assistant."
+        }
+      }
     }
   },
   "options": {
@@ -265,7 +295,7 @@
     },
     "preconditioning_configure_seats": {
       "name": "Configura precondizionamento sedili",
-      "description": "Invia un comando di configurazione precondizionamento sedili a un'auto definita da un VIN.",
+      "description": "Invia un comando di configurazione precondizionamento sedili a un'auto definita da un VIN. I sedili lasciati vuoti mantengono l'impostazione attuale.",
       "fields": {
         "vin": {
           "name": "Vin",
@@ -273,19 +303,19 @@
         },
         "front_left": {
           "name": "Anteriore sinistro",
-          "description": "Attiva se il sedile anteriore sinistro deve essere precondizionato."
+          "description": "Attiva se il sedile anteriore sinistro deve essere precondizionato. Lascia vuoto per mantenere l'impostazione attuale."
         },
         "front_right": {
           "name": "Anteriore destro",
-          "description": "Attiva se il sedile anteriore destro deve essere precondizionato."
+          "description": "Attiva se il sedile anteriore destro deve essere precondizionato. Lascia vuoto per mantenere l'impostazione attuale."
         },
         "rear_left": {
           "name": "Posteriore sinistro",
-          "description": "Attiva se il sedile posteriore sinistro deve essere precondizionato."
+          "description": "Attiva se il sedile posteriore sinistro deve essere precondizionato. Lascia vuoto per mantenere l'impostazione attuale."
         },
         "rear_right": {
           "name": "Posteriore destro",
-          "description": "Attiva se il sedile posteriore destro deve essere precondizionato."
+          "description": "Attiva se il sedile posteriore destro deve essere precondizionato. Lascia vuoto per mantenere l'impostazione attuale."
         }
       }
     },
@@ -357,11 +387,23 @@
     },
     "sigpos_start": {
       "name": "Avvia segnalazione posizione",
-      "description": "Avvia la segnalazione luminosa di un'auto definita da un VIN.",
+      "description": "Avvia la segnalazione luminosa e/o acustica di un'auto definita da un VIN. Le modalità di segnalazione accettate da un'auto sono indicate dalla capacità del comando SIGPOS_TYPE.",
       "fields": {
         "vin": {
           "name": "Vin",
           "description": "Vin/Fin dell'auto"
+        },
+        "sigpos_type": {
+          "name": "Modalità di segnalazione",
+          "description": "Modalità di segnalazione: 0=LIGHT_ONLY, 1=HORN_ONLY, 2=LIGHT_AND_HORN, 3=PANIC_ALARM. Le modalità con clacson non sono disponibili su tutti i modelli."
+        },
+        "sigpos_duration": {
+          "name": "Durata",
+          "description": "Durata della segnalazione in secondi. L'app Mercedes me usa 8. Alcune auto limitano questo valore, verifica la capacità del comando SIGPOS_DURATION."
+        },
+        "horn_repeat": {
+          "name": "Ripetizioni del clacson",
+          "description": "(Opzionale) Numero di ripetizioni del clacson (0-30). Se omesso, viene ricavato dalla modalità di segnalazione."
         }
       }
     },
@@ -415,6 +457,10 @@
           "name": "Anteriore sinistro",
           "description": "Temperatura target per la zona anteriore sinistra in CELSIUS."
         },
+        "front_center": {
+          "name": "Anteriore centrale",
+          "description": "Temperatura target per la zona anteriore centrale in CELSIUS. (auto con una sola zona anteriore)"
+        },
         "front_right": {
           "name": "Anteriore destro",
           "description": "Temperatura target per la zona anteriore destra in CELSIUS."
@@ -450,6 +496,20 @@
         "vin": {
           "name": "Vin",
           "description": "Vin/Fin dell'auto"
+        }
+      }
+    },
+    "windows_ventilate": {
+      "name": "Ventila finestrini",
+      "description": "Ventila i finestrini di un'auto definita da un VIN. Configurazione PIN necessaria. Vedi la finestra opzioni dell'integrazione.",
+      "fields": {
+        "vin": {
+          "name": "Vin",
+          "description": "Vin/Fin dell'auto"
+        },
+        "pin": {
+          "name": "Pin",
+          "description": "PIN di sicurezza, necessario se non memorizzato nelle impostazioni."
         }
       }
     },
@@ -574,6 +634,52 @@
           "description": "Orario di fine della finestra di pausa di ricarica (Timer 4)"
         }
       }
+    },
+    "week_profile_configure": {
+      "name": "Configura profilo settimanale",
+      "description": "Aggiunge, modifica o elimina una voce del profilo di partenza settimanale. L'auto sostituisce l'intero profilo a ogni chiamata, quindi le voci non indicate vengono reinviate invariate. Le opzioni accettate variano in base al modello; una chiamata non supportata dall'auto viene rifiutata con una spiegazione.",
+      "fields": {
+        "vin": {
+          "name": "Vin",
+          "description": "Vin/Fin dell'auto"
+        },
+        "operation": {
+          "name": "Operazione",
+          "description": "Operazione da eseguire sulla voce. L'aggiunta non richiede un identificatore, che viene assegnato dall'auto; modifica ed eliminazione ne richiedono uno."
+        },
+        "identifier": {
+          "name": "Voce",
+          "description": "Identificatore della voce, come riportato dal sensore del profilo settimanale attivo. Necessario per modificare o eliminare una voce, rifiutato quando se ne aggiunge una."
+        },
+        "time": {
+          "name": "Ora",
+          "description": "Ora di partenza della voce. Obbligatoria quando si aggiunge una voce, facoltativa quando se ne modifica una."
+        },
+        "days": {
+          "name": "Giorni della settimana",
+          "description": "Giorni della settimana a cui si applica la voce. Una voce senza giorni viene eseguita una sola volta."
+        },
+        "active": {
+          "name": "Attiva",
+          "description": "Indica se l'auto segue questa voce"
+        },
+        "charging": {
+          "name": "Ricarica",
+          "description": "Ricarica l'auto per questa voce. Non supportato da tutte le auto."
+        },
+        "precond": {
+          "name": "Precondizionamento",
+          "description": "Precondiziona l'auto per questa voce. Non supportato da tutte le auto."
+        },
+        "battery_precond": {
+          "name": "Precondizionamento della batteria",
+          "description": "Precondiziona la batteria ad alta tensione per questa voce. Non supportato da tutte le auto."
+        },
+        "schedule_type": {
+          "name": "Ripetizione",
+          "description": "Indica se la voce si ripete. Se lasciato vuoto, viene ricavato dai giorni della settimana. La maggior parte delle auto accetta solo «Nessuna selezione»."
+        }
+      }
     }
   },
   "entity": {
@@ -601,6 +707,38 @@
           "4": "Post riscaldamento",
           "5": "Post ventilazione",
           "6": "Riscaldamento automatico"
+        }
+      },
+      "chargecoupleracstatus": {
+        "state": {
+          "0": "Collegato su entrambi i lati",
+          "1": "Collegato solo lato auto",
+          "2": "Non collegato",
+          "3": "Sconosciuto",
+          "4": "Sconosciuto a causa di un guasto"
+        }
+      },
+      "chargecouplerdcstatus": {
+        "state": {
+          "0": "Collegato su entrambi i lati",
+          "1": "Collegato solo lato auto",
+          "2": "Non collegato",
+          "3": "Sconosciuto",
+          "4": "Sconosciuto a causa di un guasto"
+        }
+      },
+      "chargecoupleraclockstatus": {
+        "state": {
+          "0": "Bloccato",
+          "1": "Sbloccato",
+          "2": "Sconosciuto"
+        }
+      },
+      "chargecouplerdclockstatus": {
+        "state": {
+          "0": "Bloccato",
+          "1": "Sbloccato",
+          "2": "Sconosciuto"
         }
       },
       "chargeflapacstatus": {
@@ -869,6 +1007,15 @@
           "4": "Posizione di ventilazione intermedia",
           "5": "In movimento"
         }
+      },
+      "charging_last_session": {
+        "name": "Ultima sessione di ricarica"
+      },
+      "charging_energy_total": {
+        "name": "Energia di ricarica totale"
+      },
+      "charging_cost_total": {
+        "name": "Costo di ricarica totale"
       }
     },
     "switch": {
@@ -879,6 +1026,28 @@
         "name": "Climatizzazione pre-ingresso"
       }
     },
+    "number": {
+      "max_soc": {
+        "name": "Livello di carica target"
+      }
+    },
+    "cover": {
+      "windows": {
+        "name": "Finestrini"
+      },
+      "window_front_left": {
+        "name": "Finestrino anteriore sinistro"
+      },
+      "window_front_right": {
+        "name": "Finestrino anteriore destro"
+      },
+      "window_rear_left": {
+        "name": "Finestrino posteriore sinistro"
+      },
+      "window_rear_right": {
+        "name": "Finestrino posteriore destro"
+      }
+    },
     "button": {
       "btn_preheat_start_now": {
         "name": "Avvia preclimatizzazione"
@@ -886,8 +1055,14 @@
       "btn_preheat_stop_now": {
         "name": "Arresta preclimatizzazione"
       },
+      "btn_sigpos_horn_start_now": {
+        "name": "Suona il clacson"
+      },
       "btn_sigpos_start_now": {
         "name": "Lampeggia luci"
+      },
+      "btn_windows_ventilate": {
+        "name": "Ventila finestrini"
       }
     }
   },
@@ -910,6 +1085,32 @@
       "options": {
         "0": "Bassa",
         "30": "Alta"
+      }
+    },
+    "week_profile_configure_days": {
+      "options": {
+        "monday": "Lunedì",
+        "tuesday": "Martedì",
+        "wednesday": "Mercoledì",
+        "thursday": "Giovedì",
+        "friday": "Venerdì",
+        "saturday": "Sabato",
+        "sunday": "Domenica"
+      }
+    },
+    "week_profile_configure_schedule_type": {
+      "options": {
+        "no_selection": "Nessuna selezione",
+        "recurring": "Settimanale",
+        "non_recurring": "Una volta",
+        "non_recurring_auto_delete": "Una volta, poi elimina"
+      }
+    },
+    "week_profile_configure_operation": {
+      "options": {
+        "add": "Aggiungi una voce",
+        "update": "Modifica la voce",
+        "delete": "Elimina la voce"
       }
     }
   }
