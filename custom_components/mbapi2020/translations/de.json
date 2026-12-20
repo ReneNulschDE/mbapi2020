@@ -926,6 +926,15 @@
           "4": "Grün/Gelb"
         }
       },
+      "tcuconnectionstatelowchannel": {
+        "state": {
+          "0": "Unbekannt",
+          "1": "Verbunden",
+          "2": "Wieder verbunden",
+          "3": "Getrennt",
+          "4": "Ungeplant getrennt"
+        }
+      },
       "tirewarningsrdk": {
         "state": {
           "0": "Keine Warnung",

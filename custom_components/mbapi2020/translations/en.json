@@ -953,6 +953,15 @@
           "4": "Green/Yellow"
         }
       },
+      "tcuconnectionstatelowchannel": {
+        "state": {
+          "0": "Unknown",
+          "1": "Connected",
+          "2": "Reconnected",
+          "3": "Disconnected",
+          "4": "Unplanned disconnect"
+        }
+      },
       "tirewarningsrdk": {
         "state": {
           "0": "No warning",

@@ -1465,6 +1465,22 @@ SENSORS = {
         None,
         None,
     ],
+    "tcuConnectionStateLowChannel": [
+        "Vehicle Connection",
+        None,  # Deprecated: DO NOT USE
+        "odometer",
+        "tcuConnectionStateLowChannel",
+        "value",
+        None,
+        {"vehicleDataConnectionState"},
+        "mdi:car-connected",
+        None,
+        False,
+        EntityCategory.DIAGNOSTIC,
+        None,
+        None,
+        None,
+    ],
     "oilLevel": [
         "Oil Level",
         None,  # Deprecated: DO NOT USE

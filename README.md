@@ -391,6 +391,15 @@ positionHeading
   rcp_supported_settings (List of all remote configuration options, I'll implement them step by step as services or buttons)
   ```
 
+- Vehicle Connection
+
+  State of the data connection between the car and the Mercedes backend (Connected, Reconnected, Disconnected, Unplanned disconnect). The car disconnects in a planned way when it is parked. "Unplanned disconnect" means the car lost the connection unexpectedly: until it connects again, values such as state of charge, range or odometer can be outdated, also in the REST data.
+
+  ```
+  attributes:
+  vehicleDataConnectionState
+  ```
+
 ### Services
 
 Some services require that the security PIN is created in your mobile Android/IOS app. Please store the pin to the options-dialog of the integration
