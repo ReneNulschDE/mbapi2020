@@ -105,6 +105,8 @@ _VSU_DEFAULT_OMITTED_VALUES: dict[str, bool | int] = {
     "hvBatteryPrecondAvailability": 0,
     "hvBatteryPrecondDuration": 0,
     "hybridWarnings": 0,
+    "tcuConnectionStateLowChannel": 0,
+    "vehicleDataConnectionState": 0,
 }
 
 # Attributes whose ``value`` is a google.protobuf.Timestamp. MessageToJson

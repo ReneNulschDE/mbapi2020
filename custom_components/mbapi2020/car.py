@@ -39,6 +39,7 @@ ODOMETER_OPTIONS = [
     "batteryState",
     "tankLevelAdBlue",
     "vehicleDataConnectionState",
+    "tcuConnectionStateLowChannel",
     "ignitionstate",
     "oilLevel",
     "departuretime",
