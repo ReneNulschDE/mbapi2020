@@ -167,7 +167,7 @@
         },
         "max_soc": {
           "name": "Max Soc",
-          "description": "Maximaler Ladezustand (muss zwischen 50 (einige neue Fahrzeuge wie der 2025 CLA unterstützen 30) und 100 liegen und durch 10 teilbar sein)"
+          "description": "Maximaler Ladezustand der HV-Batterie in Prozent. Ältere Fahrzeuge akzeptieren 50 bis 100 in Zehnerschritten, neuere Fahrzeuge (z. B. 2025 CLA) jeden ganzzahligen Wert innerhalb ihrer eigenen Grenzen. Ein Wert, den das Fahrzeug nicht akzeptiert, wird mit einer Meldung abgelehnt."
         },
         "charge_program": {
           "name": "Ladeprogramm",

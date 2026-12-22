@@ -18,7 +18,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import MercedesMeEntity, MercedesMeEntityDescription, async_setup_described_platform
-from .car import Car
+from .car import Car, max_soc_limits, read_valid_float
 from .const import LOGGER
 
 
@@ -31,21 +31,6 @@ class MercedesMeNumberEntityDescription(MercedesMeEntityDescription, NumberEntit
     limits_fn: Callable[[Car], tuple[float, float, float]]
 
 
-def _read_valid_float(car: Car, feature: str, attr_name: str) -> float | None:
-    """Return a parsed float when the given car attribute is valid."""
-    feature_obj = getattr(car, feature, None)
-    attr = getattr(feature_obj, attr_name, None) if feature_obj else None
-    if attr is None or getattr(attr, "retrievalstatus", None) != "VALID":
-        return None
-    raw = getattr(attr, "value", None)
-    if raw is None or isinstance(raw, bool):
-        return None
-    try:
-        return float(raw)
-    except (TypeError, ValueError):
-        return None
-
-
 def _read_max_soc(entity: MercedesMeNumber) -> float | None:
     """Read target max SoC across MB.OS (maxSoc) and MBUX (max_soc) attributes."""
     car = entity._car
@@ -56,48 +41,10 @@ def _read_max_soc(entity: MercedesMeNumber) -> float | None:
     )
     order = ("max_soc", "maxSoc") if use_program_soc else ("maxSoc", "max_soc")
     for attr_name in order:
-        value = _read_valid_float(car, "electric", attr_name)
+        value = read_valid_float(car, "electric", attr_name)
         if value is not None:
             return value
     return None
-
-
-def _max_soc_limits(car: Car) -> tuple[float, float, float]:
-    """Compute (min_value, max_value, step) matching client.battery_max_soc_configure."""
-    features = car.features or {}
-    if features.get("CHARGING_CONFIGURE") is True:
-        params = car.get_command_parameters("CHARGING_CONFIGURE")
-        param = params.get("MAX_SOC") or params.get("CHARGING_MAX_SOC") or {}
-        default_min, default_max, default_step = 0.0, 100.0, 1.0
-        command_floor = 0.0
-    elif features.get("BATTERY_MAX_SOC_CONFIGURE") is True and features.get("CHARGE_PROGRAM_CONFIGURE") is not True:
-        params = car.get_command_parameters("BATTERY_MAX_SOC_CONFIGURE")
-        param = params.get("MAX_SOC") or {}
-        default_min, default_max, default_step = 50.0, 100.0, 10.0
-        command_floor = 50.0
-    else:
-        params = car.get_command_parameters("CHARGE_PROGRAM_CONFIGURE")
-        param = params.get("MAX_SOC") or {}
-        default_min, default_max, default_step = 50.0, 100.0, 10.0
-        command_floor = 50.0
-
-    min_raw = param.get("minValue")
-    max_raw = param.get("maxValue")
-    step_raw = param.get("steps")
-    min_val = float(min_raw) if min_raw is not None else default_min
-    max_val = float(max_raw) if max_raw is not None else default_max
-    step_val = float(step_raw) if step_raw not in (None, 0) else default_step
-    if step_val <= 0:
-        step_val = default_step
-    min_val = max(min_val, command_floor)
-
-    lower_limit = _read_valid_float(car, "electric", "maxSocLowerLimit")
-    upper_limit = _read_valid_float(car, "electric", "maxSocUpperLimit")
-    effective_min = max(min_val, lower_limit) if lower_limit is not None else min_val
-    effective_max = min(max_val, upper_limit) if upper_limit is not None else max_val
-    if effective_min <= effective_max:
-        return effective_min, effective_max, step_val
-    return min_val, max_val, step_val
 
 
 NUMBER_DESCRIPTIONS: list[MercedesMeNumberEntityDescription] = [
@@ -109,7 +56,7 @@ NUMBER_DESCRIPTIONS: list[MercedesMeNumberEntityDescription] = [
         native_unit_of_measurement=PERCENTAGE,
         entity_category=EntityCategory.CONFIG,
         value_fn=_read_max_soc,
-        limits_fn=_max_soc_limits,
+        limits_fn=max_soc_limits,
         set_value_fn=lambda self, value: self._coordinator.client.battery_max_soc_configure(
             self._vin, int(round(value))
         ),
@@ -203,7 +150,7 @@ class MercedesMeNumber(NumberEntity, MercedesMeEntity):
             ("maxSocLowerLimit", "max_soc_lower_limit"),
             ("maxSocUpperLimit", "max_soc_upper_limit"),
         ):
-            val = _read_valid_float(self._car, "electric", src_attr)
+            val = read_valid_float(self._car, "electric", src_attr)
             if val is not None:
                 attrs[out_key] = int(val) if val.is_integer() else val
         return attrs

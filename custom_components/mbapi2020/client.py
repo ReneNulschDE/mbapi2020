@@ -54,6 +54,7 @@ from .car import (
     Tires,
     Windows,
     Wipers,
+    max_soc_limits,
 )
 from .charging_transactions import ChargingTransactions
 from .const import (
@@ -2715,22 +2716,6 @@ class Client:
 
     async def battery_max_soc_configure(self, vin: str, max_soc: int, charge_program: int | None = None):
         """Send the maxsoc configure command to the car."""
-        if charge_program is None:
-            # No program given: configure the program the car is currently running,
-            # so that setting the target does not switch the car to another program.
-            current_car = self.cars.get(vin)
-            selected_program = (
-                self._get_car_value(current_car.electric, "selectedChargeProgram", "value", 0) if current_car else 0
-            )
-            charge_program = int(selected_program) if selected_program is not None else 0
-
-        LOGGER.info(
-            "Start battery_max_soc_configure to %s for vin %s and program %s",
-            max_soc,
-            loghelper.Mask_VIN(vin),
-            charge_program,
-        )
-
         if (
             not self._is_car_feature_available(vin, "BATTERY_MAX_SOC_CONFIGURE")
             and not self._is_car_feature_available(vin, "CHARGING_CONFIGURE")
@@ -2742,14 +2727,17 @@ class Client:
             )
             return
 
+        self._check_max_soc(vin, max_soc)
+
         message = client_pb2.ClientMessage()
 
         message.commandRequest.vin = vin
         message.commandRequest.request_id = str(uuid.uuid4())
 
         if self._is_car_feature_available(vin, "CHARGING_CONFIGURE"):
-            LOGGER.debug(
-                "CHARGING_CONFIGURE=true for car %s. Will use ChargingConfigure.",
+            LOGGER.info(
+                "Start battery_max_soc_configure to %s for vin %s with ChargingConfigure",
+                max_soc,
                 loghelper.Mask_VIN(vin),
             )
             charging_config = pb2_commands.ChargingConfigure()
@@ -2759,7 +2747,20 @@ class Client:
             # charging_config.charging_program.value = charge_program
             message.commandRequest.charging_configure.CopyFrom(charging_config)
         else:
-            max_soc = max(max_soc, 50)
+            if charge_program is None:
+                # No program given: configure the program the car is currently running,
+                # so that setting the target does not switch the car to another program.
+                current_car = self.cars.get(vin)
+                selected_program = (
+                    self._get_car_value(current_car.electric, "selectedChargeProgram", "value", 0) if current_car else 0
+                )
+                charge_program = int(selected_program) if selected_program is not None else 0
+            LOGGER.info(
+                "Start battery_max_soc_configure to %s for vin %s and program %s",
+                max_soc,
+                loghelper.Mask_VIN(vin),
+                charge_program,
+            )
             charge_program_config = pb2_commands.ChargeProgramConfigure()
             charge_program_config.max_soc.value = max_soc
             charge_program_config.charge_program = charge_program
@@ -2767,6 +2768,31 @@ class Client:
 
         await self.execute_car_command(message)
         LOGGER.info("End battery_max_soc_configure for vin %s", loghelper.Mask_VIN(vin))
+
+    def _check_max_soc(self, vin: str, max_soc: int) -> None:
+        """Raise ServiceValidationError when the car does not accept this target state of charge.
+
+        Uses the same limits as the Target state of charge slider (max_soc_limits).
+        With the capability check switched off the capabilities are unknown, so
+        the value goes to the car unchecked, as before.
+        """
+        if self.config_entry.options.get(CONF_FT_DISABLE_CAPABILITY_CHECK, False):
+            return
+        car = self.cars.get(vin)
+        if car is None:
+            return
+        min_value, max_value, step = max_soc_limits(car)
+        steps_from_min = (max_soc - min_value) / step
+        if min_value <= max_soc <= max_value and abs(steps_from_min - round(steps_from_min)) < 1e-6:
+            return
+
+        def _fmt(value: float) -> str:
+            return f"{value:g}"
+
+        raise ServiceValidationError(
+            f"This car accepts a maximum state of charge from {_fmt(min_value)}% to {_fmt(max_value)}% "
+            f"in steps of {_fmt(step)}%, so {max_soc}% can't be set."
+        )
 
     async def engine_start(self, vin: str, pin: str = ""):
         """Send the engine start command to the car."""
