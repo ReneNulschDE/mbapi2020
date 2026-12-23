@@ -79,28 +79,16 @@ battery_max_soc_configure:
       selector:
         text:
     max_soc:
-      description: "The maximum value for the state of charge of the HV battery (Value needs to be between 50 and 100 and divisible by ten)"
-      example: "100"
+      description: "The maximum state of charge of the HV battery in percent. Older cars accept 50 to 100 in steps of 10, newer cars (e.g. 2025 CLA) any whole value within their own limits. A value the car does not accept is refused with a message."
+      example: "80"
       default: 100
       selector:
-        select:
-          options:
-            - label: "30% (CLA >= 2025)"
-              value: "30"
-            - label: "40% (CLA >= 2025)"
-              value: "40"
-            - label: "50%"
-              value: "50"
-            - label: "60%"
-              value: "60"
-            - label: "70%"
-              value: "70"
-            - label: "80%"
-              value: "80"
-            - label: "90%"
-              value: "90"
-            - label: "100%"
-              value: "100"
+        number:
+          min: 0
+          max: 100
+          step: 1
+          unit_of_measurement: "%"
+          mode: slider
     charge_program:
       description: "(optional) Charge program to configure (0=Default, 2=Home, 3=Work). If omitted, the program the car is currently running is used."
       example: "0"

@@ -176,7 +176,7 @@
         },
         "max_soc": {
           "name": "Max Soc",
-          "description": "The maximum value for the state of charge of the HV battery (Value needs to be between 50 (some new cars like 2025 CLA supporting 30) and 100 and divisible by ten)"
+          "description": "The maximum state of charge of the HV battery in percent. Older cars accept 50 to 100 in steps of 10, newer cars (e.g. 2025 CLA) any whole value within their own limits. A value the car does not accept is refused with a message."
         },
         "charge_program": {
           "name": "Charge program",

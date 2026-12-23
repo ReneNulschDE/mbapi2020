@@ -423,6 +423,64 @@ class Car:
         return {}
 
 
+def read_valid_float(car: Car, feature: str, attr_name: str) -> float | None:
+    """Return a parsed float when the given car attribute is valid."""
+    feature_obj = getattr(car, feature, None)
+    attr = getattr(feature_obj, attr_name, None) if feature_obj else None
+    if attr is None or getattr(attr, "retrievalstatus", None) != "VALID":
+        return None
+    raw = getattr(attr, "value", None)
+    if raw is None or isinstance(raw, bool):
+        return None
+    try:
+        return float(raw)
+    except (TypeError, ValueError):
+        return None
+
+
+def max_soc_limits(car: Car) -> tuple[float, float, float]:
+    """Return (min_value, max_value, step) for the target state of charge of a car.
+
+    One rule for the Target state of charge slider and the battery_max_soc_configure
+    action: the MAX_SOC parameter of the command the client will send, narrowed by
+    the car's own maxSocLowerLimit / maxSocUpperLimit.
+    """
+    features = car.features or {}
+    if features.get("CHARGING_CONFIGURE") is True:
+        params = car.get_command_parameters("CHARGING_CONFIGURE")
+        param = params.get("MAX_SOC") or params.get("CHARGING_MAX_SOC") or {}
+        default_min, default_max, default_step = 0.0, 100.0, 1.0
+        command_floor = 0.0
+    elif features.get("BATTERY_MAX_SOC_CONFIGURE") is True and features.get("CHARGE_PROGRAM_CONFIGURE") is not True:
+        params = car.get_command_parameters("BATTERY_MAX_SOC_CONFIGURE")
+        param = params.get("MAX_SOC") or {}
+        default_min, default_max, default_step = 50.0, 100.0, 10.0
+        command_floor = 50.0
+    else:
+        params = car.get_command_parameters("CHARGE_PROGRAM_CONFIGURE")
+        param = params.get("MAX_SOC") or {}
+        default_min, default_max, default_step = 50.0, 100.0, 10.0
+        command_floor = 50.0
+
+    min_raw = param.get("minValue")
+    max_raw = param.get("maxValue")
+    step_raw = param.get("steps")
+    min_val = float(min_raw) if min_raw is not None else default_min
+    max_val = float(max_raw) if max_raw is not None else default_max
+    step_val = float(step_raw) if step_raw not in (None, 0) else default_step
+    if step_val <= 0:
+        step_val = default_step
+    min_val = max(min_val, command_floor)
+
+    lower_limit = read_valid_float(car, "electric", "maxSocLowerLimit")
+    upper_limit = read_valid_float(car, "electric", "maxSocUpperLimit")
+    effective_min = max(min_val, lower_limit) if lower_limit is not None else min_val
+    effective_max = min(max_val, upper_limit) if upper_limit is not None else max_val
+    if effective_min <= effective_max:
+        return effective_min, effective_max, step_val
+    return min_val, max_val, step_val
+
+
 @dataclass(init=False)
 class Tires:
     """Stores the Tires values at runtime."""
