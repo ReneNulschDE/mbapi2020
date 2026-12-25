@@ -13,6 +13,7 @@ from typing import Any
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
@@ -89,18 +90,16 @@ class MercedesMeSwitch(MercedesMeEntity, SwitchEntity, RestoreEntity):
             # Reset the optimistic state unless the car confirms it in time
             self._schedule_confirmation(self._reset_expected_state)
 
-        except Exception as e:  # noqa: BLE001 - also performs the optimistic-state cleanup below; a
-            # narrower catch would let an unexpected error leave the switch stuck
-            # Log the error and reset state if needed
-            LOGGER.error(
-                "Error changing state to %s for entity '%s': %s",
-                "on" if state else "off",
-                self.entity_description.translation_key,
-                str(e),
-            )
+        except Exception as err:
+            # Catches everything, so that no error leaves the switch in the expected state
             self._expected_state = None
             self._cancel_confirmation()
             self.async_write_ha_state()
+            if isinstance(err, HomeAssistantError):
+                raise
+            raise HomeAssistantError(
+                f"Error turning {'on' if state else 'off'} '{self.entity_description.translation_key}': {err}"
+            ) from err
 
     async def _reset_expected_state(self, _):
         """Reset the expected state after confirmation duration and update the state."""
