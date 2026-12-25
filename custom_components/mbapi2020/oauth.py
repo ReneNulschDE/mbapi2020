@@ -26,8 +26,9 @@ from custom_components.mbapi2020.errors import (
     MBLegalTermsError,
     MBRateLimitedError,
 )
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntry
+from homeassistant.core import DOMAIN as HOMEASSISTANT_DOMAIN, HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
 from .const import (
@@ -594,6 +595,14 @@ class Oauth:
             # reauth reloads the entry, which replaces this instance.
             self._config_entry.async_start_reauth(self._hass)
 
+    def _withdraw_reauth(self) -> None:
+        """Close the login request of this entry, the token works again without it."""
+        entry = self._config_entry
+        for flow in list(entry.async_get_active_flows(self._hass, {SOURCE_REAUTH})):
+            self._hass.config_entries.flow.async_abort(flow["flow_id"])
+        # Older Home Assistant versions keep the repair issue of an aborted flow
+        ir.async_delete_issue(self._hass, HOMEASSISTANT_DOMAIN, f"config_entry_reauth_{entry.domain}_{entry.entry_id}")
+
     async def async_get_cached_token(self):
         """Get a cached auth token."""
         # _LOGGER.debug("Start async_get_cached_token()")
@@ -636,6 +645,10 @@ class Oauth:
 
     def _save_token_info(self, token_info):
         """Save token info."""
+        if self._refresh_blocked_until is not None and self._config_entry:
+            # Only a login request this instance started: the login itself saves its token here too
+            _LOGGER.info("The token is valid again - reauth no longer required")
+            self._withdraw_reauth()
         self._refresh_rejected_count = 0
         self._refresh_blocked_until = None
 

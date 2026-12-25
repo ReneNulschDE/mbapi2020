@@ -17,6 +17,7 @@ from custom_components.mbapi2020.app_version import AppVersionManager
 from custom_components.mbapi2020.const import REGION_EUROPE
 from custom_components.mbapi2020.errors import MBAuthError, MBAuthTemporaryError
 from custom_components.mbapi2020.oauth import Oauth
+from homeassistant.config_entries import SOURCE_REAUTH
 
 EXPIRED_TOKEN = {"access_token": "expired", "refresh_token": "refresh", "expires_at": 0}
 NEW_TOKEN = {"access_token": "new", "refresh_token": "refresh", "expires_in": 3600}
@@ -93,11 +94,23 @@ def test_lasting_rejection_starts_reauth_and_stops_requests(backend: Backend) ->
     assert backend.token_requests == 4
 
 
-def test_recovers_without_login(backend: Backend) -> None:
-    """If the endpoint was wrong, the hourly attempt brings the token back and resets the count."""
+def test_recovers_without_login(backend: Backend, monkeypatch: pytest.MonkeyPatch) -> None:
+    """If the endpoint was wrong, the hourly attempt withdraws the login request and resets the count."""
+    delete_issue = MagicMock()
+    monkeypatch.setattr(oauth_module.ir, "async_delete_issue", delete_issue)
+    hass = backend.oauth._hass  # noqa: SLF001
+    backend.entry.domain = "mbapi2020"
+    backend.entry.entry_id = "test-entry"
+    backend.entry.async_get_active_flows.return_value = iter([{"flow_id": "reauth-flow"}])
+
     backend.reject_for_good()
+    hass.config_entries.flow.async_abort.assert_not_called()
+
     backend.token_error = None
     assert backend.get_token(3600)["access_token"] == "new"
+    backend.entry.async_get_active_flows.assert_called_once_with(hass, {SOURCE_REAUTH})
+    hass.config_entries.flow.async_abort.assert_called_once_with("reauth-flow")
+    delete_issue.assert_called_once_with(hass, "homeassistant", "config_entry_reauth_mbapi2020_test-entry")
 
     backend.token_error = MBAuthError("invalid_grant")
     assert backend.get_token(4000) is None
@@ -114,6 +127,15 @@ def test_valid_token_between_rejections_resets_the_count(backend: Backend) -> No
     backend.get_token(4000)
 
     backend.entry.async_start_reauth.assert_not_called()
+
+
+def test_ordinary_refresh_leaves_login_requests_alone(backend: Backend) -> None:
+    """A flow this instance did not start, such as the login saving its own token, stays open."""
+    backend.get_token()
+    backend.token_error = None
+    assert backend.get_token(10)["access_token"] == "new"
+
+    backend.oauth._hass.config_entries.flow.async_abort.assert_not_called()  # noqa: SLF001
 
 
 @pytest.mark.parametrize(
