@@ -6,13 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from homeassistant.components.cover import (
-    ATTR_POSITION,
-    CoverDeviceClass,
-    CoverEntity,
-    CoverEntityDescription,
-    CoverEntityFeature,
-)
+from homeassistant.components.cover import CoverDeviceClass, CoverEntity, CoverEntityDescription, CoverEntityFeature
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
@@ -21,6 +15,10 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from . import MercedesMeEntity, MercedesMeEntityDescription, async_setup_described_platform
 from .const import CONF_FT_DISABLE_CAPABILITY_CHECK, LOGGER
 from .helper import LogHelper as loghelper
+
+# Key of the position in the set_cover_position service call. Home Assistant drops its
+# ATTR_POSITION in 2028.2, and its successor CoverServiceArgument only exists since 2026.11
+ATTR_POSITION = "position"
 
 # Positions for the individual windows, based on the proto enum Windowstatus:
 # 0 INTERMEDIATE, 1 COMPLETELY_OPENED, 2 COMPLETELY_CLOSED, 3 AIRING_POSITION,
