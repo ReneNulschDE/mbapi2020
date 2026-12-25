@@ -2532,11 +2532,9 @@ class Client:
     async def doors_unlock(self, vin: str, pin: str = ""):
         """Send the doors unlock command to the car."""
         if not self._is_car_feature_available(vin, "DOORS_UNLOCK"):
-            LOGGER.warning(
-                "Can't unlock car %s. Feature not availabe for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't unlock car {loghelper.Mask_VIN(vin)}. Feature not available for this car"
             )
-            return
 
         if pin and pin.strip():
             LOGGER.debug("Start unlock with user provided pin")
@@ -2544,11 +2542,9 @@ class Client:
             return
 
         if not self.pin:
-            LOGGER.warning(
-                "Can't unlock car %s. PIN not set. Please set the PIN -> Integration, Options ",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't unlock car {loghelper.Mask_VIN(vin)}. Security PIN is required: set it in the integration options or pass it to the action"
             )
-            return
 
         await self.doors_unlock_with_pin(vin, self.pin)
 
@@ -2557,17 +2553,14 @@ class Client:
         LOGGER.info("Start Doors_unlock_with_pin for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "DOORS_UNLOCK"):
-            LOGGER.warning(
-                "Can't unlock car %s. Feature not availabe for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't unlock car {loghelper.Mask_VIN(vin)}. Feature not available for this car"
             )
-            return
 
         message = client_pb2.ClientMessage()
 
         if not pin:
-            LOGGER.warning("Can't unlock car %s. Pin is required.", loghelper.Mask_VIN(vin))
-            return
+            raise ServiceValidationError(f"Can't unlock car {loghelper.Mask_VIN(vin)}. Security PIN is required")
 
         message.commandRequest.vin = vin
         message.commandRequest.request_id = str(uuid.uuid4())
@@ -2581,21 +2574,16 @@ class Client:
         LOGGER.info("Start charge_coupler_stop for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "CHARGE_COUPLER_STOP"):
-            LOGGER.warning(
-                "Can't stop the charge coupler for car %s. Feature not availabe for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't stop the charge coupler for car {loghelper.Mask_VIN(vin)}. Feature not available for this car"
             )
-            return
 
         _pin = pin.strip() if pin else self.pin
 
         if not _pin:
-            LOGGER.warning(
-                "Can't stop the charge coupler for car %s. PIN not set. Please set the PIN -> Integration, Options "
-                "or use the optional parameter of the service",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't stop the charge coupler for car {loghelper.Mask_VIN(vin)}. Security PIN is required: set it in the integration options or pass it to the action"
             )
-            return
 
         message = client_pb2.ClientMessage()
 
@@ -2611,11 +2599,9 @@ class Client:
         LOGGER.info("Start Doors_lock for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "DOORS_LOCK"):
-            LOGGER.warning(
-                "Can't lock car %s. Feature not availabe for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't lock car {loghelper.Mask_VIN(vin)}. Feature not available for this car"
             )
-            return
 
         message = client_pb2.ClientMessage()
 
@@ -2804,18 +2790,14 @@ class Client:
             _pin = self.pin
 
         if not _pin:
-            LOGGER.warning(
-                "Can't start the car %s. PIN not given. Please set the PIN -> Integration, Options or use the optional parameter of the service.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't start the car {loghelper.Mask_VIN(vin)}. Security PIN is required: set it in the integration options or pass it to the action"
             )
-            return
 
         if not self._is_car_feature_available(vin, "ENGINE_START"):
-            LOGGER.warning(
-                "Can't start engine for car %s. Feature not availabe for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't start engine for car {loghelper.Mask_VIN(vin)}. Feature not available for this car"
             )
-            return
 
         message = client_pb2.ClientMessage()
 
@@ -2831,11 +2813,9 @@ class Client:
         LOGGER.info("Start engine_stop for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "ENGINE_STOP"):
-            LOGGER.warning(
-                "Can't stop engine for car %s. Feature not availabe for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't stop engine for car {loghelper.Mask_VIN(vin)}. Feature not available for this car"
             )
-            return
 
         message = client_pb2.ClientMessage()
 
@@ -3017,18 +2997,14 @@ class Client:
             _pin = self.pin
 
         if not _pin:
-            LOGGER.warning(
-                "Can't open the sunroof - car %s. PIN not given. Please set the PIN -> Integration, Options or use the optional parameter of the service.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't open the sunroof - car {loghelper.Mask_VIN(vin)}. Security PIN is required: set it in the integration options or pass it to the action"
             )
-            return
 
         if not self._is_car_feature_available(vin, "SUNROOF_OPEN"):
-            LOGGER.warning(
-                "Can't open the sunroof for car %s. Feature not availabe for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't open the sunroof for car {loghelper.Mask_VIN(vin)}. Feature not available for this car"
             )
-            return
 
         message = client_pb2.ClientMessage()
 
@@ -3049,18 +3025,14 @@ class Client:
             _pin = self.pin
 
         if not _pin:
-            LOGGER.warning(
-                "Can't tilt the sunroof - car %s. PIN not given. Please set the PIN -> Integration, Options or use the optional parameter of the service.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't tilt the sunroof - car {loghelper.Mask_VIN(vin)}. Security PIN is required: set it in the integration options or pass it to the action"
             )
-            return
 
         if not self._is_car_feature_available(vin, "SUNROOF_LIFT"):
-            LOGGER.warning(
-                "Can't tilt the sunroof for car %s. Feature not availabe for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't tilt the sunroof for car {loghelper.Mask_VIN(vin)}. Feature not available for this car"
             )
-            return
 
         message = client_pb2.ClientMessage()
 
@@ -3076,11 +3048,9 @@ class Client:
         LOGGER.info("Start sunroof_close for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "SUNROOF_CLOSE"):
-            LOGGER.warning(
-                "Can't close the sunroof for car %s. Feature not availabe for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't close the sunroof for car {loghelper.Mask_VIN(vin)}. Feature not available for this car"
             )
-            return
 
         message = client_pb2.ClientMessage()
 
@@ -3407,16 +3377,13 @@ class Client:
                 loghelper.Mask_VIN(vin),
             )
 
-    def _resolve_window_pin(self, vin: str, pin: str, action: str) -> str | None:
+    def _resolve_window_pin(self, vin: str, pin: str, action: str) -> str:
         """Return the PIN given to the service, else the one stored in the options."""
         resolved = pin if (pin and pin.strip()) else self.pin
         if not resolved:
-            LOGGER.warning(
-                "Can't %s the windows - car %s. PIN not given. Please set the PIN -> Integration, Options or use the optional parameter of the service.",
-                action,
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't {action} the windows of car {loghelper.Mask_VIN(vin)}. Security PIN is required: set it in the integration options or pass it to the action"
             )
-            return None
         return resolved
 
     async def windows_open(self, vin: str, pin: str = ""):
@@ -3424,15 +3391,11 @@ class Client:
         LOGGER.info("Start windows_open for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "WINDOWS_OPEN"):
-            LOGGER.warning(
-                "Can't open the windows for car %s. Feature not marked as available for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't open the windows for car {loghelper.Mask_VIN(vin)}. Feature not marked as available for this car"
             )
-            return
 
         _pin = self._resolve_window_pin(vin, pin, "open")
-        if not _pin:
-            return
 
         message = client_pb2.ClientMessage()
 
@@ -3448,11 +3411,9 @@ class Client:
         LOGGER.info("Start windows_close for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "WINDOWS_CLOSE"):
-            LOGGER.warning(
-                "Can't close the windows for car %s. Feature not availabe for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't close the windows for car {loghelper.Mask_VIN(vin)}. Feature not available for this car"
             )
-            return
 
         message = client_pb2.ClientMessage()
 
@@ -3469,15 +3430,11 @@ class Client:
         LOGGER.info("Start windows_ventilate for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "WINDOWS_VENTILATE"):
-            LOGGER.warning(
-                "Can't ventilate the windows for car %s. Feature not marked as available for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't ventilate the windows for car {loghelper.Mask_VIN(vin)}. Feature not marked as available for this car"
             )
-            return
 
         _pin = self._resolve_window_pin(vin, pin, "ventilate")
-        if not _pin:
-            return
 
         message = client_pb2.ClientMessage()
         message.commandRequest.vin = vin
@@ -3501,15 +3458,11 @@ class Client:
         )
 
         _pin = self._resolve_window_pin(vin, pin, "move")
-        if not _pin:
-            return
 
         if not self._is_car_feature_available(vin, "variableOpenableWindow"):
-            LOGGER.warning(
-                "Can't move windows for car %s. Feature not availabe for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't move windows for car {loghelper.Mask_VIN(vin)}. Feature not available for this car"
             )
-            return
 
         message = client_pb2.ClientMessage()
 
