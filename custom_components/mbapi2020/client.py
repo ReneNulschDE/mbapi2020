@@ -23,7 +23,7 @@ import custom_components.mbapi2020.proto.vehicle_commands_pb2 as pb2_commands
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import system_info
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
@@ -2445,11 +2445,9 @@ class Client:
     ) -> None:
         """Send the charging_break_clocktimer_configure command to the car."""
         if not self._is_car_feature_available(vin, "chargingClockTimer"):
-            LOGGER.warning(
-                "Can't send charging_break_clocktimer_configure for car %s. Feature not availabe for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't send charging_break_clocktimer_configure for car {loghelper.Mask_VIN(vin)}. Feature not available for this car"
             )
-            return
 
         message = client_pb2.ClientMessage()
 
@@ -2526,8 +2524,6 @@ class Client:
                 "End charging_break_clocktimer_configure for vin %s - No actions",
                 loghelper.Mask_VIN(vin),
             )
-
-        return
 
     async def doors_unlock(self, vin: str, pin: str = ""):
         """Send the doors unlock command to the car."""
@@ -2643,7 +2639,7 @@ class Client:
             try:
                 await self._hass.async_add_executor_job(save_images)
             except OSError as err:
-                LOGGER.error("Can't write %s: %s", target_file_name, err)
+                raise HomeAssistantError(f"Can't write the images to {download_path}: {err}") from err
 
         LOGGER.info("End download_images for vin %s", loghelper.Mask_VIN(vin))
 
@@ -2652,11 +2648,9 @@ class Client:
         LOGGER.info("Start auxheat_configure for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, feature_list=["AUXHEAT_CONFIGURE", "auxHeat"]):
-            LOGGER.warning(
-                "Can't start auxheat_configure for car %s. Feature not availabe for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't start auxheat_configure for car {loghelper.Mask_VIN(vin)}. Feature not available for this car"
             )
-            return
 
         message = client_pb2.ClientMessage()
 
@@ -2677,11 +2671,9 @@ class Client:
         LOGGER.info("Start auxheat start for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, feature_list=["AUXHEAT_START", "auxHeat"]):
-            LOGGER.warning(
-                "Can't start auxheat for car %s. Feature not availabe for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't start auxheat for car {loghelper.Mask_VIN(vin)}. Feature not available for this car"
             )
-            return
 
         message = client_pb2.ClientMessage()
 
@@ -2698,11 +2690,9 @@ class Client:
         LOGGER.info("Start auxheat_stop for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, feature_list=["AUXHEAT_STOP", "auxHeat"]):
-            LOGGER.warning(
-                "Can't stop auxheat for car %s. Feature not availabe for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't stop auxheat for car {loghelper.Mask_VIN(vin)}. Feature not available for this car"
             )
-            return
 
         message = client_pb2.ClientMessage()
 
@@ -2721,11 +2711,9 @@ class Client:
             and not self._is_car_feature_available(vin, "CHARGING_CONFIGURE")
             and not self._is_car_feature_available(vin, "CHARGE_PROGRAM_CONFIGURE")
         ):
-            LOGGER.warning(
-                "Can't configure battery_max_soc for car %s. Features BATTERY_MAX_SOC_CONFIGURE, CHARGING_CONFIGURE or CHARGE_PROGRAM_CONFIGURE not availabe for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't configure battery_max_soc for car {loghelper.Mask_VIN(vin)}. Features BATTERY_MAX_SOC_CONFIGURE, CHARGING_CONFIGURE or CHARGE_PROGRAM_CONFIGURE not available for this car"
             )
-            return
 
         self._check_max_soc(vin, max_soc)
 
@@ -2852,11 +2840,9 @@ class Client:
         LOGGER.info("Start hv_battery_start_conditioning for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "HVBATTERY_START_CONDITIONING"):
-            LOGGER.warning(
-                "Can't start hv battery conditioning for car %s. Feature not available for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't start hv battery conditioning for car {loghelper.Mask_VIN(vin)}. Feature not available for this car"
             )
-            return
 
         message = client_pb2.ClientMessage()
 
@@ -2873,11 +2859,9 @@ class Client:
         LOGGER.info("Start hv_battery_stop_conditioning for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "HVBATTERY_STOP_CONDITIONING"):
-            LOGGER.warning(
-                "Can't stop hv battery conditioning for car %s. Feature not available for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't stop hv battery conditioning for car {loghelper.Mask_VIN(vin)}. Feature not available for this car"
             )
-            return
 
         message = client_pb2.ClientMessage()
 
@@ -2926,20 +2910,15 @@ class Client:
         LOGGER.info("Start sigpos_start for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "SIGPOS_START"):
-            LOGGER.warning(
-                "Can't start signaling for car %s. Feature not availabe for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't start signaling for car {loghelper.Mask_VIN(vin)}. Feature not available for this car"
             )
-            return
 
         sigpos = pb2_commands.SigPosStart
         if sigpos_type not in SIGPOS_TYPE_DEFAULTS:
-            LOGGER.warning(
-                "Can't start signaling for car %s. Unknown sigpos_type %s",
-                loghelper.Mask_VIN(vin),
-                sigpos_type,
+            raise ServiceValidationError(
+                f"Can't start signaling for car {loghelper.Mask_VIN(vin)}. Unknown sigpos_type {sigpos_type}"
             )
-            return
 
         default_repeat, default_horn_type, default_light_type = SIGPOS_TYPE_DEFAULTS[sigpos_type]
 
@@ -2968,11 +2947,9 @@ class Client:
         sigpos_type = self._preferred_horn_sigpos_type(vin)
 
         if sigpos_type is None:
-            LOGGER.warning(
-                "Can't start horn signaling for car %s. No acoustic signaling mode available for this car",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't start horn signaling for car {loghelper.Mask_VIN(vin)}. No acoustic signaling mode available for this car"
             )
-            return
 
         await self.sigpos_start(vin, sigpos_type=sigpos_type)
 
@@ -3117,12 +3094,9 @@ class Client:
             raise ServiceValidationError("Can't configure the seats for PreCond: no seat given.")
 
         if not self._is_car_feature_available(vin, "ZEV_PRECONDITION_CONFIGURE_SEATS"):
-            LOGGER.warning(
-                "Can't configure seats for PreCond for car %s. Feature %s not availabe for this car.",
-                loghelper.Mask_VIN(vin),
-                "ZEV_PRECONDITION_CONFIGURE_SEATS",
+            raise ServiceValidationError(
+                f"Can't configure seats for PreCond for car {loghelper.Mask_VIN(vin)}. Feature ZEV_PRECONDITION_CONFIGURE_SEATS not available for this car"
             )
-            return
         message = client_pb2.ClientMessage()
 
         message.commandRequest.vin = vin
@@ -3140,11 +3114,9 @@ class Client:
         LOGGER.info("Start preheat_start for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "ZEV_PRECONDITIONING_START"):
-            LOGGER.warning(
-                "Can't start PreCond for car %s. Feature not availabe for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't start PreCond for car {loghelper.Mask_VIN(vin)}. Feature not available for this car"
             )
-            return
 
         message = client_pb2.ClientMessage()
 
@@ -3161,11 +3133,9 @@ class Client:
         LOGGER.info("Start preheat_start_immediate for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "ZEV_PRECONDITIONING_START"):
-            LOGGER.warning(
-                "Can't start PreCond for car %s. Feature not availabe for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't start PreCond for car {loghelper.Mask_VIN(vin)}. Feature not available for this car"
             )
-            return
 
         message = client_pb2.ClientMessage()
 
@@ -3237,11 +3207,9 @@ class Client:
         LOGGER.info("Start preheat_start_departure_time for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "ZEV_PRECONDITIONING_START"):
-            LOGGER.warning(
-                "Can't start PreCond for car %s. Feature not availabe for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't start PreCond for car {loghelper.Mask_VIN(vin)}. Feature not available for this car"
             )
-            return
 
         message = client_pb2.ClientMessage()
 
@@ -3258,11 +3226,9 @@ class Client:
         LOGGER.info("Start preheat_stop for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "ZEV_PRECONDITIONING_STOP"):
-            LOGGER.warning(
-                "Can't stop PreCond for car %s. Feature not availabe for this car.",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't stop PreCond for car {loghelper.Mask_VIN(vin)}. Feature not available for this car"
             )
-            return
         message = client_pb2.ClientMessage()
 
         message.commandRequest.vin = vin
@@ -3291,11 +3257,9 @@ class Client:
         )
 
         if not self._is_car_feature_available(vin, "ZEV_PRECONDITION_CONFIGURE"):
-            LOGGER.warning(
-                "Can't configure PreCond for car %s. Feature not available for this car",
-                loghelper.Mask_VIN(vin),
+            raise ServiceValidationError(
+                f"Can't configure PreCond for car {loghelper.Mask_VIN(vin)}. Feature not available for this car"
             )
-            return
 
         message = client_pb2.ClientMessage()
 
@@ -3343,12 +3307,9 @@ class Client:
         LOGGER.info("Start temperature_configure for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "TEMPERATURE_CONFIGURE"):
-            LOGGER.warning(
-                "Can't configure the temperature zones for car %s. Feature %s not availabe for this car.",
-                loghelper.Mask_VIN(vin),
-                "TEMPERATURE_CONFIGURE",
+            raise ServiceValidationError(
+                f"Can't configure the temperature zones for car {loghelper.Mask_VIN(vin)}. Feature TEMPERATURE_CONFIGURE not available for this car"
             )
-            return
 
         requested = {
             "FRONT_LEFT": front_left,
