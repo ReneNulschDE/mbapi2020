@@ -54,6 +54,12 @@ AUTH_REJECTED_CODES = (400, 401, 403)
 GATEWAY_ERROR_CODES = (502, 503, 504)
 LOGIN_MAX_ATTEMPTS = 3
 LOGIN_RETRY_BACKOFF_SECONDS = 5
+# The refresh token counts as rejected for good after this many rejections in a row, spread over
+# at least this many seconds, so a short glitch of the token endpoint does not ask for a login.
+REFRESH_REJECTED_MIN_COUNT = 3
+REFRESH_REJECTED_MIN_SECONDS = 300
+# From then on it is only sent once per this many seconds, in case the endpoint was wrong.
+REFRESH_REJECTED_RETRY_SECONDS = 3600
 CONFIG_PREFLIGHT_TIMEOUT = 20
 
 
@@ -82,6 +88,10 @@ class Oauth:
         self.token = None
         self._sessionid = ""
         self._get_token_lock = asyncio.Lock()
+        # Rejections of the refresh token since the last valid token (time.monotonic values)
+        self._refresh_rejected_count: int = 0
+        self._refresh_rejected_since: float = 0
+        self._refresh_blocked_until: float | None = None
         self._device_guid: str = (config_entry.data.get("device_guid") if config_entry else None) or str(uuid.uuid4())
 
         if region == REGION_CHINA:
@@ -543,6 +553,7 @@ class Oauth:
             token_info = await self._async_request(method="post", url=url, data=data, headers=headers)
 
         except MBAuthError:
+            self._refresh_token_rejected()
             if is_retry:
                 if self._config_entry and self._config_entry.data:
                     new_config_entry_data = deepcopy(dict(self._config_entry.data))
@@ -558,6 +569,30 @@ class Oauth:
             self.token = token_info
 
         return token_info
+
+    def _refresh_token_rejected(self) -> None:
+        """Count a rejected refresh token, start the reauth flow once it is no glitch anymore."""
+        now = time.monotonic()
+        if self._refresh_rejected_count == 0:
+            self._refresh_rejected_since = now
+        self._refresh_rejected_count += 1
+
+        if (
+            self._refresh_rejected_count < REFRESH_REJECTED_MIN_COUNT
+            or now - self._refresh_rejected_since < REFRESH_REJECTED_MIN_SECONDS
+        ):
+            return
+
+        self._refresh_blocked_until = now + REFRESH_REJECTED_RETRY_SECONDS
+        _LOGGER.error(
+            "The refresh token was rejected %s times - reauth required. Next attempt in %s minutes",
+            self._refresh_rejected_count,
+            REFRESH_REJECTED_RETRY_SECONDS // 60,
+        )
+        if self._config_entry:
+            # Does nothing while a reauth flow of this entry is already open. A finished
+            # reauth reloads the entry, which replaces this instance.
+            self._config_entry.async_start_reauth(self._hass)
 
     async def async_get_cached_token(self):
         """Get a cached auth token."""
@@ -582,6 +617,10 @@ class Oauth:
                         _LOGGER.warning("Refresh token is missing - reauth required")
                         return None
 
+                    if self._refresh_blocked_until is not None and time.monotonic() < self._refresh_blocked_until:
+                        _LOGGER.debug("Refresh token was rejected - no refresh before the next attempt is due")
+                        return None
+
                     token_info = await self.async_refresh_access_token(token_info["refresh_token"], is_retry=False)
 
         self.token = token_info
@@ -597,6 +636,9 @@ class Oauth:
 
     def _save_token_info(self, token_info):
         """Save token info."""
+        self._refresh_rejected_count = 0
+        self._refresh_blocked_until = None
+
         if self._config_entry:
             _LOGGER.debug(
                 "Start _save_token_info() to config_entry %s",
