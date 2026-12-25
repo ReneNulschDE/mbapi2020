@@ -78,9 +78,9 @@ def test_no_seat_is_rejected() -> None:
 
 
 def test_unavailable_feature_sends_nothing() -> None:
-    """Cars without the command get no message."""
+    """Cars without the command get no message and a ServiceValidationError."""
     client, sent = _prepared_client(available=False)
-    with pytest.raises(ServiceValidationError, match="not available for this car"):
+    with pytest.raises(ServiceValidationError, match="configure the seats for PreCond"):
         asyncio.run(client.preconditioning_configure_seats(SYNTH_VIN, front_left=True))
     assert sent == []
 

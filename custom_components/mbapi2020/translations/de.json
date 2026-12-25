@@ -1071,5 +1071,10 @@
         "delete": "Eintrag löschen"
       }
     }
+  },
+  "exceptions": {
+    "command_not_available": {
+      "message": "Kann {command} nicht. Das Fahrzeug akzeptiert diesen Befehl nicht{reasons}{details}."
+    }
   }
 }

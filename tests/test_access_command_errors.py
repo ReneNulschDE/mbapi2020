@@ -56,7 +56,7 @@ def test_missing_capability_raises(command: str, capability: str, kwargs: dict) 
     if (command, capability, kwargs) in PIN_COMMANDS:
         kwargs = {**kwargs, "pin": "1234"}
 
-    with pytest.raises(ServiceValidationError, match="available for this car") as raised:
+    with pytest.raises(ServiceValidationError, match="does not accept this command") as raised:
         asyncio.run(getattr(client, command)(SYNTH_VIN, **kwargs))
 
     assert SYNTH_VIN not in str(raised.value)

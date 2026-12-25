@@ -1123,5 +1123,10 @@
         "delete": "Delete the entry"
       }
     }
+  },
+  "exceptions": {
+    "command_not_available": {
+      "message": "Can't {command}. The car does not accept this command{reasons}{details}."
+    }
   }
 }
