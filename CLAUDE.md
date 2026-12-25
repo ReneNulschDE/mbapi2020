@@ -11,7 +11,7 @@ Home Assistant custom component integration for Mercedes-Benz vehicles. Connects
 ## Development Commands
 
 ```bash
-# Setup development environment (installs dependencies + pre-commit hooks)
+# Setup development environment (Debian/Ubuntu: installs requirements.txt + pre-commit hooks; install ruff and pylint separately)
 scripts/setup
 
 # Run ruff formatter
@@ -53,7 +53,7 @@ pylint custom_components/mbapi2020
 
 ### Entity Types
 
-Each entity type has its own file: `sensor.py`, `binary_sensor.py`, `lock.py`, `switch.py`, `button.py`, `device_tracker.py`
+Each entity type has its own file: `sensor.py`, `binary_sensor.py`, `lock.py`, `switch.py`, `button.py`, `cover.py`, `number.py`, `device_tracker.py`
 
 All entities extend `MercedesMeEntity` base class and use the coordinator pattern.
 
@@ -89,11 +89,11 @@ The `proto/` directory contains auto-generated Python files from `.proto` defini
 - No periods at end of messages
 - No integration names/domains (added automatically)
 - No sensitive data (keys, tokens, passwords)
-- Use lazy logging: `_LOGGER.debug("Message with %s", variable)`
+- Use lazy logging: `LOGGER.debug("Message with %s", variable)`
 - Use debug level for non-user-facing messages
 
 ### Documentation
-- File headers: `"""Integration for Mercedes-Benz vehicles."""`
+- File headers: a module docstring that says what the file does
 - All functions/methods require docstrings
 - American English, sentence case
 
@@ -109,5 +109,5 @@ The `proto/` directory contains auto-generated Python files from `.proto` defini
 
 - Tested regions: EU, NA, AU, and others (see README)
 - Thailand/India: Use "Europe" region
-- China: Currently not working
+- China: Separate login flow with captcha and SMS code; the websocket is paused once a day by default (see README)
 - North America: Cars 2019 or newer only; may need capability check disabled
