@@ -137,10 +137,13 @@ class MBAPI2020DataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if not car:
             return
 
-        platforms = async_get_platforms(self.hass, "mbapi2020")
+        platforms = async_get_platforms(self.hass, DOMAIN)
         sensor_platform = None
         binary_sensor_platform = None
         for platform in platforms:
+            # The list holds the platforms of every config entry of this integration
+            if platform.config_entry is not self.config_entry:
+                continue
             if platform.domain == "sensor":
                 sensor_platform = platform
             elif platform.domain == "binary_sensor":
