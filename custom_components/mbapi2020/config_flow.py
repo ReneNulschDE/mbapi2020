@@ -6,12 +6,11 @@ from copy import deepcopy
 from urllib.parse import urlencode
 import uuid
 
-from awesomeversion import AwesomeVersion
 import voluptuous as vol
 
 from homeassistant import config_entries
 from homeassistant.components.http import current_request
-from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, __version__ as HAVERSION
+from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.issue_registry import IssueSeverity, async_create_issue
@@ -73,11 +72,6 @@ USER_SCHEMA_CHINA = vol.Schema(
 )
 
 USER_STEP_PIN = vol.Schema({vol.Required(CONF_PASSWORD): str})
-
-
-# Version threshold for config_entry setting in options flow
-# See: https://github.com/home-assistant/core/pull/129562
-HA_OPTIONS_FLOW_VERSION_THRESHOLD = "2024.11.99"
 
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -365,9 +359,6 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
     def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
         """Initialize MBAI2020 options flow."""
         self.options = dict(config_entry.options)
-        # See: https://github.com/home-assistant/core/pull/129562
-        if AwesomeVersion(HAVERSION) < HA_OPTIONS_FLOW_VERSION_THRESHOLD:
-            self.config_entry = config_entry
 
     async def async_step_init(self, user_input=None):
         """Manage the options."""
