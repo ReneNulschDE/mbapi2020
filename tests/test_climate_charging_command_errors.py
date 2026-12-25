@@ -6,6 +6,7 @@ A log line alone looks like a success in the UI and lets an automation go on.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -80,16 +81,42 @@ def test_car_without_acoustic_signaling_raises() -> None:
         asyncio.run(client.sigpos_start_horn(SYNTH_VIN))
 
 
-def test_failed_image_download_raises(tmp_path: Path) -> None:
-    """Images that can't be written are an error of the action, without the VIN in the message."""
-    client = make_car_client({})
-    client.webapi = SimpleNamespace(download_images=AsyncMock(return_value=b"zip"))
-    client._hass = SimpleNamespace(  # noqa: SLF001
-        config=SimpleNamespace(path=lambda *_: str(tmp_path)),
-        async_add_executor_job=AsyncMock(side_effect=OSError("disk full")),
-    )
+def make_image_client(tmp_path: Path, answer: bytes | None) -> Client:
+    """Return a client that gets the given answer to the image request."""
 
-    with pytest.raises(HomeAssistantError, match="disk full") as raised:
-        asyncio.run(client.download_images(SYNTH_VIN))
+    async def run_job(job: Callable[[], None]) -> None:
+        job()
+
+    client = make_car_client({})
+    client.webapi = SimpleNamespace(download_images=AsyncMock(return_value=answer))
+    client._hass = SimpleNamespace(  # noqa: SLF001
+        config=SimpleNamespace(path=lambda *_: str(tmp_path / "images")), async_add_executor_job=run_job
+    )
+    return client
+
+
+def test_images_are_saved(tmp_path: Path) -> None:
+    """A zip file is written, the folder is created when needed."""
+    asyncio.run(make_image_client(tmp_path, b"PK zip").download_images(SYNTH_VIN))
+
+    assert (tmp_path / "images" / f"{SYNTH_VIN}.zip").read_bytes() == b"PK zip"
+
+
+@pytest.mark.parametrize("answer", [None, b"", b'{"code": 404}', b"\n<html>error</html>"])
+def test_missing_images_raise(tmp_path: Path, answer: bytes | None) -> None:
+    """Without images nothing is saved and the action fails."""
+    with pytest.raises(HomeAssistantError, match="No images received") as raised:
+        asyncio.run(make_image_client(tmp_path, answer).download_images(SYNTH_VIN))
+
+    assert SYNTH_VIN not in str(raised.value)
+    assert not (tmp_path / "images").exists()
+
+
+def test_unwritable_images_raise_without_the_vin(tmp_path: Path) -> None:
+    """The file name contains the VIN, so it must not end up in the message."""
+    (tmp_path / "images" / f"{SYNTH_VIN}.zip").mkdir(parents=True)
+
+    with pytest.raises(HomeAssistantError, match="Can't write the images") as raised:
+        asyncio.run(make_image_client(tmp_path, b"PK zip").download_images(SYNTH_VIN))
 
     assert SYNTH_VIN not in str(raised.value)

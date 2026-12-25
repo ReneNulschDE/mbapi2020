@@ -2629,17 +2629,20 @@ class Client:
         download_path = self._hass.config.path(DEFAULT_DOWNLOAD_PATH)
         target_file_name = Path(download_path, f"{vin}.zip")
         zip_file = await self.webapi.download_images(vin)
-        if zip_file:
+        # An error response arrives here as its JSON or HTML body, which a zip file never starts like
+        if not zip_file or zip_file.lstrip()[:1] in (b"{", b"<"):
+            raise HomeAssistantError(f"No images received for car {loghelper.Mask_VIN(vin)}")
+
+        def save_images() -> None:
             Path(download_path).mkdir(parents=True, exist_ok=True)
+            with Path(target_file_name).open(mode="wb") as zf:
+                zf.write(zip_file)
 
-            def save_images() -> None:
-                with Path(target_file_name).open(mode="wb") as zf:
-                    zf.write(zip_file)
-
-            try:
-                await self._hass.async_add_executor_job(save_images)
-            except OSError as err:
-                raise HomeAssistantError(f"Can't write the images to {download_path}: {err}") from err
+        try:
+            await self._hass.async_add_executor_job(save_images)
+        except OSError as err:
+            # Only strerror: the file name in the full text is the VIN
+            raise HomeAssistantError(f"Can't write the images to {download_path}: {err.strerror}") from err
 
         LOGGER.info("End download_images for vin %s", loghelper.Mask_VIN(vin))
 
