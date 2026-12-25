@@ -2615,8 +2615,8 @@ class Client:
         download_path = self._hass.config.path(DEFAULT_DOWNLOAD_PATH)
         target_file_name = Path(download_path, f"{vin}.zip")
         zip_file = await self.webapi.download_images(vin)
-        # An error response arrives here as its JSON or HTML body, which a zip file never starts like
-        if not zip_file or zip_file.lstrip()[:1] in (b"{", b"<"):
+        # An error response arrives here as its body, so only accept what starts like a zip file
+        if not zip_file or not zip_file.startswith(b"PK"):
             raise HomeAssistantError(f"No images received for car {loghelper.Mask_VIN(vin)}")
 
         def save_images() -> None:

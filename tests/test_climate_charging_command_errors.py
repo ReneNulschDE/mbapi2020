@@ -102,7 +102,7 @@ def test_images_are_saved(tmp_path: Path) -> None:
     assert (tmp_path / "images" / f"{SYNTH_VIN}.zip").read_bytes() == b"PK zip"
 
 
-@pytest.mark.parametrize("answer", [None, b"", b'{"code": 404}', b"\n<html>error</html>"])
+@pytest.mark.parametrize("answer", [None, b"", b'{"code": 404}', b"\n<html>error</html>", b"Not Found"])
 def test_missing_images_raise(tmp_path: Path, answer: bytes | None) -> None:
     """Without images nothing is saved and the action fails."""
     with pytest.raises(HomeAssistantError, match="No images received") as raised:

@@ -10,6 +10,7 @@ import pytest
 
 from custom_components.mbapi2020 import websocket as websocket_module
 from custom_components.mbapi2020.websocket import Websocket
+from homeassistant.exceptions import HomeAssistantError
 
 
 def make_socket(monkeypatch: pytest.MonkeyPatch, handler) -> Websocket:
@@ -80,3 +81,17 @@ def test_concurrent_connect_is_still_refused(monkeypatch: pytest.MonkeyPatch) ->
 
     assert calls == 1
     assert socket.is_connecting is False
+
+
+def test_command_without_any_connection_names_the_reason(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Before the first connect there is no connection object, which must not surface as an AttributeError."""
+    socket = make_socket(monkeypatch, AsyncMock())
+    socket._unloaded = False  # noqa: SLF001
+    socket._connection = None  # noqa: SLF001
+    socket._watchdog = MagicMock(trigger=AsyncMock())  # noqa: SLF001
+    socket._set_watchdog_timeout = MagicMock()  # noqa: SLF001
+    socket.async_connect = AsyncMock()
+    monkeypatch.setattr(websocket_module.asyncio, "sleep", AsyncMock())
+
+    with pytest.raises(HomeAssistantError, match="connection is not active"):
+        asyncio.run(socket.call(b"command", car_command=True))
