@@ -12,6 +12,7 @@ from homeassistant.components.lock import LockEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_CODE
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
@@ -61,50 +62,41 @@ class MercedesMELock(MercedesMeEntity, LockEntity, RestoreEntity):
         old_state = self.is_locked
         LOGGER.debug("starting lock")
         self._attr_is_locking = True
-        await self._coordinator.client.doors_lock(self._vin)
-        LOGGER.debug("lock initiated")
-
-        count = 0
-        while count < 30:
-            if old_state == self.is_locked:
-                count += 1
-                LOGGER.debug("lock running %s", count)
-                await asyncio.sleep(1)
-            else:
-                break
-
-        self._attr_is_locking = False
-        LOGGER.debug("unlock finalized %s", count)
+        try:
+            await self._coordinator.client.doors_lock(self._vin)
+            LOGGER.debug("lock initiated")
+            await self._wait_for_state_change(old_state)
+        finally:
+            self._attr_is_locking = False
+        LOGGER.debug("lock finalized")
 
     async def async_unlock(self, **kwargs):
         """Unlock the device."""
         self._assert_push_mode()
         old_state = self.is_locked
-        LOGGER.debug("starting unlock")
         code = kwargs.get(ATTR_CODE, "")
         pin = self._coordinator.client.config_entry.options.get(CONF_PIN, "")
+        if not pin or not pin.strip():
+            pin = code
+        if not pin or not pin.strip():
+            raise ServiceValidationError("Security PIN is required to unlock the car")
+
+        LOGGER.debug("starting unlock")
         self._attr_is_unlocking = True
-
-        if pin and pin.strip():
+        try:
             await self._coordinator.client.doors_unlock_with_pin(self._vin, pin)
-        elif code is None or not code.strip():
-            LOGGER.error("Code required but none provided")
+            LOGGER.debug("unlock initiated")
+            await self._wait_for_state_change(old_state)
+        finally:
             self._attr_is_unlocking = False
-            return
-        else:
-            await self._coordinator.client.doors_unlock_with_pin(self._vin, code)
+        LOGGER.debug("unlock finalized")
 
-        LOGGER.debug("unlock initiated")
-        count = 0
-        while count < 30:
-            if old_state == self.is_locked:
-                count += 1
-                LOGGER.debug("unlock running %s", count)
-                await asyncio.sleep(1)
-            else:
-                break
-        self._attr_is_unlocking = False
-        LOGGER.debug("unlock finalized %s", count)
+    async def _wait_for_state_change(self, old_state: bool | None) -> None:
+        """Wait up to 30 seconds until the car reports another lock state."""
+        for _ in range(30):
+            if old_state != self.is_locked:
+                return
+            await asyncio.sleep(1)
 
     @property
     def is_locked(self):

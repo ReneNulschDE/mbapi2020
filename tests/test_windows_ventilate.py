@@ -1,7 +1,7 @@
 """Ventilating the windows sends WindowsVentilate with the security PIN.
 
 The PIN given to the service wins over the stored one. Without either, or
-without the WINDOWS_VENTILATE capability, nothing is sent. The button cannot
+without the WINDOWS_VENTILATE capability, the call is refused. The button cannot
 ask for a PIN, so it refuses with a clear message when none is stored.
 """
 
@@ -61,14 +61,16 @@ def test_ventilate_prefers_the_pin_of_the_call() -> None:
 def test_ventilate_without_any_pin_sends_nothing() -> None:
     """No PIN given and none stored: the command is not sent."""
     client, sent = _client(stored_pin=None)
-    asyncio.run(client.windows_ventilate(SYNTH_VIN, "  "))
+    with pytest.raises(ServiceValidationError, match="PIN"):
+        asyncio.run(client.windows_ventilate(SYNTH_VIN, "  "))
     assert sent == []
 
 
 def test_ventilate_without_the_capability_sends_nothing() -> None:
     """A car that does not offer WINDOWS_VENTILATE gets no command."""
     client, sent = _client(available=False)
-    asyncio.run(client.windows_ventilate(SYNTH_VIN))
+    with pytest.raises(ServiceValidationError, match="available for this car"):
+        asyncio.run(client.windows_ventilate(SYNTH_VIN))
     assert sent == []
 
 
