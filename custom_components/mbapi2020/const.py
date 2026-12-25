@@ -1394,7 +1394,7 @@ SENSORS = {
         None,
         {},
         "mdi:fuel",
-        None,  # No device class present in HA 2024.2
+        None,
         False,
         None,
         SensorStateClass.MEASUREMENT,
@@ -1410,7 +1410,7 @@ SENSORS = {
         None,
         {},
         "mdi:fuel",
-        None,  # No device class present in HA 2024.2
+        None,
         False,
         None,
         SensorStateClass.MEASUREMENT,
