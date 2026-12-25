@@ -13,7 +13,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import MercedesMeEntity, MercedesMeEntityDescription, async_setup_described_platform
-from .const import CONF_FT_DISABLE_CAPABILITY_CHECK, LOGGER
+from .const import CONF_FT_DISABLE_CAPABILITY_CHECK
 from .helper import LogHelper as loghelper
 
 # Key of the position in the set_cover_position service call. Home Assistant drops its
@@ -276,11 +276,9 @@ class MercedesMeCover(MercedesMeEntity, CoverEntity):
         self._raise_if_pin_required()
 
         if not self._skip_capability_check and self._car.features.get("variableOpenableWindow") is not True:
-            LOGGER.warning(
-                "Can't move windows for car %s. Feature not available for this car.",
-                loghelper.Mask_VIN(self._vin),
+            raise ServiceValidationError(
+                f"Can't move windows for car {loghelper.Mask_VIN(self._vin)}. Feature not available for this car"
             )
-            return
 
         position_args = self.entity_description.position_args_fn(position)
         await self._coordinator.client.windows_move(

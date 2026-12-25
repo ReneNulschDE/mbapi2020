@@ -14,7 +14,7 @@ from custom_components.mbapi2020.const import DOMAIN, MERCEDESME_COMPONENTS
 from custom_components.mbapi2020.number import NUMBER_DESCRIPTIONS, MercedesMeNumber, async_setup_entry
 from custom_components.mbapi2020.proto import client_pb2
 from homeassistant.const import PERCENTAGE, Platform
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from .conftest import REPO_ROOT, make_client
 from .fixtures.build import SYNTH_VIN, build_vep_updates, roundtrip
@@ -247,9 +247,10 @@ def test_number_max_soc_edge_cases_and_error_recovery() -> None:
     assert num.native_value == 80.0
     assert num.assumed_state is False
 
-    # Unexpected exception logs and reverts without leaving assumed_state stuck
+    # An unexpected exception reaches the caller and reverts without leaving assumed_state stuck
     client.battery_max_soc_configure = AsyncMock(side_effect=RuntimeError("boom"))
-    asyncio.run(num.async_set_native_value(90.0))
+    with pytest.raises(HomeAssistantError, match="boom"):
+        asyncio.run(num.async_set_native_value(90.0))
     assert num.native_value == 80.0
     assert num.assumed_state is False
 

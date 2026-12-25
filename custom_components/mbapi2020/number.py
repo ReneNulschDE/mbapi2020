@@ -14,12 +14,11 @@ from homeassistant.components.number import NumberDeviceClass, NumberEntity, Num
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import PERCENTAGE, EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import MercedesMeEntity, MercedesMeEntityDescription, async_setup_described_platform
 from .car import Car, max_soc_limits, read_valid_float
-from .const import LOGGER
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -100,21 +99,16 @@ class MercedesMeNumber(NumberEntity, MercedesMeEntity):
         try:
             await self.entity_description.set_value_fn(self, target)
             self._schedule_confirmation(self._reset_expected_value)
-        except ServiceValidationError:
+        except Exception as err:
+            # Catches everything, so that no error leaves the number at the expected value
             self._expected_value = None
             self._cancel_confirmation()
             self._mercedes_me_update()
-            raise
-        except Exception as err:  # noqa: BLE001 - reverts optimistic state on failure
-            LOGGER.error(
-                "Error setting value %s for entity '%s': %s",
-                target,
-                self.entity_description.translation_key,
-                str(err),
-            )
-            self._expected_value = None
-            self._cancel_confirmation()
-            self._mercedes_me_update()
+            if isinstance(err, HomeAssistantError):
+                raise
+            raise HomeAssistantError(
+                f"Error setting '{self.entity_description.translation_key}' to {target:g}: {err}"
+            ) from err
 
     async def _reset_expected_value(self, _) -> None:
         """Clear pending optimistic expectation once the confirmation timeout expires."""
