@@ -10,6 +10,8 @@ from __future__ import annotations
 import asyncio
 from types import SimpleNamespace
 
+import pytest
+
 from custom_components.mbapi2020.car import Car, CarAttribute, Location
 from custom_components.mbapi2020.const import DOMAIN
 from custom_components.mbapi2020.diagnostics import _mask_vin_serial, async_get_config_entry_diagnostics
@@ -18,8 +20,9 @@ from custom_components.mbapi2020.helper import LogHelper as loghelper
 from .conftest import SYNTH_FIN, SYNTH_VIN
 
 
-def _diagnostics_for(car: Car) -> dict:
-    entry = SimpleNamespace(entry_id="entry", as_dict=dict, options={}, data={})
+def _diagnostics_for(car: Car, options: dict | None = None) -> dict:
+    options = options or {}
+    entry = SimpleNamespace(entry_id="entry", as_dict=lambda: {"options": options}, options=options, data={})
     client = SimpleNamespace(cars={car.finorvin: car})
     hass = SimpleNamespace(data={DOMAIN: {"entry": SimpleNamespace(client=client)}})
     return asyncio.run(async_get_config_entry_diagnostics(hass, entry))
@@ -49,6 +52,25 @@ def test_fin_from_masterdata_is_masked_in_values() -> None:
     report = _diagnostics_for(car)
 
     assert SYNTH_FIN.lower() not in str(report).lower()
+
+
+@pytest.mark.parametrize(
+    ("excluded", "expected"),
+    [
+        (SYNTH_VIN, "W1NKM5BB6VUXXXXXX"),
+        (f"{SYNTH_VIN}, {SYNTH_FIN.lower()}", f"W1NKM5BB6VUXXXXXX, {SYNTH_FIN.lower()[:11]}XXXXXX"),
+        (f"{SYNTH_VIN};ABC123", "W1NKM5BB6VUXXXXXX;XXXXXX"),
+        ("", ""),
+    ],
+)
+def test_excluded_cars_are_masked(excluded: str, expected: str) -> None:
+    """The VINs of the option are masked in the report only, the separators stay."""
+    options = {"excluded_cars": excluded, "disable_capability_check": True}
+
+    report = _diagnostics_for(Car(SYNTH_VIN), options)
+
+    assert report["entry"]["options"] == {"excluded_cars": expected, "disable_capability_check": True}
+    assert options["excluded_cars"] == excluded
 
 
 def test_serializing_does_not_write_properties_into_the_car() -> None:

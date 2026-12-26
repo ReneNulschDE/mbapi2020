@@ -23,6 +23,13 @@ from .const import (
 )
 from .coordinator import MBAPI2020DataUpdateCoordinator
 
+# States of the sensors that MercedesMEMappedBinarySensor reads. The generic is_on takes a 2 for "off",
+# but that is the highest warning level of the battery.
+MAPPED_STATES: dict[str, dict[str, bool]] = {
+    "hvbatterythermalwarning": {"0": False, "1": True, "2": True},
+    "vehicleonline": {"0": False, "1": True},
+}
+
 
 def _create_binary_sensor_if_eligible(key, config, car, coordinator):
     """Check if binary sensor should be created and return device if eligible."""
@@ -35,7 +42,8 @@ def _create_binary_sensor_if_eligible(key, config, car, coordinator):
         or coordinator.config_entry.options.get(CONF_FT_DISABLE_CAPABILITY_CHECK, False)
         or car.features.get(config[scf.CAPABILITIES_LIST.value], False)
     ):
-        device = MercedesMEBinarySensor(
+        device_class = MercedesMEMappedBinarySensor if key in MAPPED_STATES else MercedesMEBinarySensor
+        device = device_class(
             internal_name=key,
             config=config,
             vin=car.finorvin,
@@ -154,3 +162,15 @@ class MercedesMEBinarySensor(MercedesMeEntity, BinarySensorEntity, RestoreEntity
 
         self._car.remove_sensor(f"binary_sensor.{self._attr_unique_id}")
         await super().async_will_remove_from_hass()
+
+
+class MercedesMEMappedBinarySensor(MercedesMEBinarySensor):
+    """Binary sensor with its own states, unknown whenever the car delivers no valid value."""
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return the state of the binary sensor."""
+        if self.device_retrieval_status() != "VALID":
+            return None
+        value = self._get_car_value(self._feature_name, self._object_name, self._attrib_name, None)
+        return MAPPED_STATES[self._internal_name].get(str(value))

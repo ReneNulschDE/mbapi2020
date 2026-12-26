@@ -666,6 +666,12 @@
       },
       "doorlockstatusdecklid": {
         "name": "Kofferraumklappenschloss"
+      },
+      "vehicleonline": {
+        "name": "Fahrzeug online"
+      },
+      "hvbatterythermalwarning": {
+        "name": "Warnung Überhitzung Hochvoltbatterie"
       }
     },
     "sensor": {
@@ -999,6 +1005,46 @@
       },
       "charging_cost_total": {
         "name": "Ladekosten gesamt"
+      },
+      "chargingerrordetails": {
+        "name": "Ladefehler",
+        "state": {
+          "0": "Kein Fehler",
+          "1": "Ladedose lässt sich nicht entriegeln",
+          "2": "Ladestation defekt, andere verwenden",
+          "3": "Störung der Ladestation",
+          "4": "Ladeart nicht verfügbar",
+          "5": "CHAdeMO-Ladedose lässt sich nicht entriegeln",
+          "6": "DC-Ladekomponente im Fahrzeug defekt",
+          "7": "AC-Ladekomponente im Fahrzeug defekt",
+          "8": "Autorisierung fehlgeschlagen",
+          "14": "Keine Information",
+          "15": "Ladesystem defekt",
+          "16": "DC-Laden gestört",
+          "17": "AC-Laden gestört",
+          "18": "Ladekabel abziehen und neu einstecken",
+          "19": "Ladestation antwortet nicht, neu verbinden",
+          "20": "Ladestation antwortet nicht, andere Authentifizierung verwenden",
+          "21": "Ladestation antwortet nicht, sie ist defekt",
+          "22": "Ladestation antwortet nicht, andere verwenden",
+          "23": "Vom Fahrzeug beendet, Nutzungsgrenze erreicht",
+          "24": "Kein gültiges Plug-&-Charge-Zertifikat",
+          "25": "Unbekannter Ladefehler",
+          "26": "NACS-Ladestation nicht kompatibel",
+          "27": "Spielschutz aktiv"
+        }
+      },
+      "gainedrange": {
+        "name": "Gewonnene Reichweite seit Ladebeginn"
+      },
+      "hvbatterystateofhealth": {
+        "name": "Batteriegesundheit"
+      },
+      "serviceintervaldays": {
+        "name": "Tage bis zum Service"
+      },
+      "serviceintervaldistance": {
+        "name": "Strecke bis zum Service"
       }
     },
     "switch": {
