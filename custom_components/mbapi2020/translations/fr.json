@@ -964,8 +964,7 @@
         "state": {
           "0": "Standard",
           "2": "Domicile",
-          "3": "Travail",
-          "4": "Non pris en charge"
+          "3": "Travail"
         }
       },
       "windowstatusrearleft": {

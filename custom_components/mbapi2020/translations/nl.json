@@ -826,8 +826,7 @@
         "state": {
           "0": "Standaard",
           "2": "Thuis",
-          "3": "Werk",
-          "4": "Niet ondersteund"
+          "3": "Werk"
         }
       },
       "windowstatusrearleft": {

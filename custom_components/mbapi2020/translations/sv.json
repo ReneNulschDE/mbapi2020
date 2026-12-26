@@ -928,10 +928,9 @@
             },
             "selectedchargeprogram": {
                 "state": {
-                    "0": "Standard",
-                    "2": "Hem",
-                    "3": "Arbete",
-                    "4": "Stöds inte"
+                  "0": "Standard",
+                  "2": "Hem",
+                  "3": "Arbete"
                 }
             },
             "windowstatusrearleft": {

@@ -824,8 +824,7 @@
         "state": {
           "0": "Standardowy",
           "2": "Dom",
-          "3": "Praca",
-          "4": "Nieobsługiwany"
+          "3": "Praca"
         }
       },
       "windowstatusrearleft": {

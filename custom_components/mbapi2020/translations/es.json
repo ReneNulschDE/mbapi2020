@@ -934,8 +934,7 @@
         "state": {
           "0": "Estándar",
           "2": "Casa",
-          "3": "Trabajo",
-          "4": "No compatible"
+          "3": "Trabajo"
         }
       },
       "windowstatusrearleft": {

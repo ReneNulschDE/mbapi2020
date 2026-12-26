@@ -826,8 +826,7 @@
         "state": {
           "0": "Standardní",
           "2": "Domov",
-          "3": "Práce",
-          "4": "Nepodporováno"
+          "3": "Práce"
         }
       },
       "windowstatusrearleft": {

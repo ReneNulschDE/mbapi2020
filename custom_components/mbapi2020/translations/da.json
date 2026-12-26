@@ -826,8 +826,7 @@
         "state": {
           "0": "Standard",
           "2": "Hjem",
-          "3": "Arbejde",
-          "4": "Ikke understøttet"
+          "3": "Arbejde"
         }
       },
       "windowstatusrearleft": {
