@@ -963,8 +963,19 @@
       "selectedchargeprogram": {
         "state": {
           "0": "Standard",
+          "1": "Immédiat",
           "2": "Domicile",
-          "3": "Travail"
+          "3": "Travail",
+          "4": "CA/CC standard",
+          "5": "CA/CC standard avec assistant d'autonomie",
+          "6": "V2X CHAdeMO",
+          "7": "V2X ISO 15118-20 dynamique",
+          "8": "V2X ISO 15118-20 programmé",
+          "9": "CA/CC charge d'opportunité",
+          "10": "Minuterie CA",
+          "11": "CA/CC ISO 15118-2 programmé",
+          "12": "Programmation à distance CA",
+          "13": "Calibrage de la batterie"
         }
       },
       "windowstatusrearleft": {

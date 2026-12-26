@@ -825,8 +825,19 @@
       "selectedchargeprogram": {
         "state": {
           "0": "Standardní",
+          "1": "Okamžitě",
           "2": "Domov",
-          "3": "Práce"
+          "3": "Práce",
+          "4": "AC/DC standardní",
+          "5": "AC/DC standardní s asistentem dojezdu",
+          "6": "V2X CHAdeMO",
+          "7": "V2X ISO 15118-20 dynamicky",
+          "8": "V2X ISO 15118-20 plánovaně",
+          "9": "AC/DC příležitostné nabíjení",
+          "10": "AC časovač",
+          "11": "AC/DC ISO 15118-2 plánovaně",
+          "12": "AC vzdálené plánování",
+          "13": "Kalibrace baterie"
         }
       },
       "windowstatusrearleft": {

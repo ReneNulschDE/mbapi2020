@@ -933,8 +933,19 @@
       "selectedchargeprogram": {
         "state": {
           "0": "Estándar",
+          "1": "Inmediata",
           "2": "Casa",
-          "3": "Trabajo"
+          "3": "Trabajo",
+          "4": "AC/DC estándar",
+          "5": "AC/DC estándar con asistente de autonomía",
+          "6": "V2X CHAdeMO",
+          "7": "V2X ISO 15118-20 dinámica",
+          "8": "V2X ISO 15118-20 programada",
+          "9": "AC/DC carga de oportunidad",
+          "10": "Temporizador AC",
+          "11": "AC/DC ISO 15118-2 programada",
+          "12": "Programación remota AC",
+          "13": "Calibración de la batería"
         }
       },
       "windowstatusrearleft": {

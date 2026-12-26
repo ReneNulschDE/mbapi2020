@@ -825,8 +825,19 @@
       "selectedchargeprogram": {
         "state": {
           "0": "Vakio",
+          "1": "Heti",
           "2": "Koti",
-          "3": "Työ"
+          "3": "Työ",
+          "4": "AC/DC vakio",
+          "5": "AC/DC vakio ja toimintamatka-avustin",
+          "6": "V2X CHAdeMO",
+          "7": "V2X ISO 15118-20 dynaaminen",
+          "8": "V2X ISO 15118-20 ajastettu",
+          "9": "AC/DC satunnaislataus",
+          "10": "AC-ajastin",
+          "11": "AC/DC ISO 15118-2 ajastettu",
+          "12": "AC-etäajastus",
+          "13": "Akun kalibrointi"
         }
       },
       "windowstatusrearleft": {

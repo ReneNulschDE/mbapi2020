@@ -825,8 +825,19 @@
       "selectedchargeprogram": {
         "state": {
           "0": "Standard",
+          "1": "Umiddelbart",
           "2": "Hjem",
-          "3": "Jobb"
+          "3": "Jobb",
+          "4": "AC/DC standard",
+          "5": "AC/DC standard med rekkeviddeassistent",
+          "6": "V2X CHAdeMO",
+          "7": "V2X ISO 15118-20 dynamisk",
+          "8": "V2X ISO 15118-20 planlagt",
+          "9": "AC/DC mulighetslading",
+          "10": "AC-tidsur",
+          "11": "AC/DC ISO 15118-2 planlagt",
+          "12": "AC-fjernplanlegging",
+          "13": "Batterikalibrering"
         }
       },
       "windowstatusrearleft": {

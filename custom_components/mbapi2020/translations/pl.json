@@ -823,8 +823,19 @@
       "selectedchargeprogram": {
         "state": {
           "0": "Standardowy",
+          "1": "Natychmiast",
           "2": "Dom",
-          "3": "Praca"
+          "3": "Praca",
+          "4": "AC/DC standardowy",
+          "5": "AC/DC standardowy z asystentem zasięgu",
+          "6": "V2X CHAdeMO",
+          "7": "V2X ISO 15118-20 dynamiczny",
+          "8": "V2X ISO 15118-20 zaplanowany",
+          "9": "AC/DC ładowanie okazjonalne",
+          "10": "Timer AC",
+          "11": "AC/DC ISO 15118-2 zaplanowany",
+          "12": "Zdalne planowanie AC",
+          "13": "Kalibracja baterii"
         }
       },
       "windowstatusrearleft": {

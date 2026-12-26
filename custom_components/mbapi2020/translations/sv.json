@@ -928,9 +928,20 @@
             },
             "selectedchargeprogram": {
                 "state": {
-                  "0": "Standard",
-                  "2": "Hem",
-                  "3": "Arbete"
+                    "0": "Standard",
+                    "1": "Omedelbart",
+                    "2": "Hem",
+                    "3": "Arbete",
+                    "4": "AC/DC standard",
+                    "5": "AC/DC standard med räckviddsassistent",
+                    "6": "V2X CHAdeMO",
+                    "7": "V2X ISO 15118-20 dynamisk",
+                    "8": "V2X ISO 15118-20 schemalagd",
+                    "9": "AC/DC tillfällesladdning",
+                    "10": "AC-timer",
+                    "11": "AC/DC ISO 15118-2 schemalagd",
+                    "12": "AC-fjärrschemaläggning",
+                    "13": "Batterikalibrering"
                 }
             },
             "windowstatusrearleft": {

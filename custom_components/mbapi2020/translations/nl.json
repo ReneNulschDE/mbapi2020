@@ -825,8 +825,19 @@
       "selectedchargeprogram": {
         "state": {
           "0": "Standaard",
+          "1": "Direct",
           "2": "Thuis",
-          "3": "Werk"
+          "3": "Werk",
+          "4": "AC/DC standaard",
+          "5": "AC/DC standaard met actieradiusassistent",
+          "6": "V2X CHAdeMO",
+          "7": "V2X ISO 15118-20 dynamisch",
+          "8": "V2X ISO 15118-20 gepland",
+          "9": "AC/DC gelegenheidsladen",
+          "10": "AC-timer",
+          "11": "AC/DC ISO 15118-2 gepland",
+          "12": "AC-planning op afstand",
+          "13": "Batterijkalibratie"
         }
       },
       "windowstatusrearleft": {
