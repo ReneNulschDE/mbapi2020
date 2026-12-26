@@ -395,6 +395,10 @@ class Websocket:
                         break
                     await asyncio.sleep(0.1)
 
+            if self._connection is None:
+                # No connection since the start, so there is no closed one that would raise below
+                raise HomeAssistantError("MB-Websocket connection is not active. Can't execute the call")
+
             await self._connection.send_bytes(message)
 
         except client_exceptions.ClientError as err:
