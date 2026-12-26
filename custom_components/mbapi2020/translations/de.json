@@ -690,6 +690,27 @@
       },
       "tirewarninglamp": {
         "name": "Reifenwarnung"
+      },
+      "liquidrangecritical": {
+        "name": "Kraftstoffreichweite kritisch"
+      },
+      "warningcoolantlevellow": {
+        "name": "Warnung Kühlmittelstand"
+      },
+      "warningenginelight": {
+        "name": "Warnung Motorkontrollleuchte"
+      },
+      "remotestartactive": {
+        "name": "Fernstart aktiv"
+      },
+      "enginestate": {
+        "name": "Motorstatus"
+      },
+      "chargeflapacstatus": {
+        "name": "AC-Ladeklappe"
+      },
+      "theftsystemarmed": {
+        "name": "Diebstahlwarnanlage scharf"
       }
     },
     "sensor": {
@@ -697,6 +718,7 @@
         "name": "Maximale Ladeleistung"
       },
       "auxheatstatus": {
+        "name": "Status Standheizung",
         "state": {
           "0": "Inaktiv",
           "1": "Normal heizen",
@@ -708,6 +730,7 @@
         }
       },
       "chargecoupleracstatus": {
+        "name": "AC-Ladestecker",
         "state": {
           "0": "Beidseitig eingesteckt",
           "1": "Nur fahrzeugseitig eingesteckt",
@@ -717,6 +740,7 @@
         }
       },
       "chargecouplerdcstatus": {
+        "name": "DC-Ladestecker",
         "state": {
           "0": "Beidseitig eingesteckt",
           "1": "Nur fahrzeugseitig eingesteckt",
@@ -726,6 +750,7 @@
         }
       },
       "chargecoupleraclockstatus": {
+        "name": "AC-Ladesteckerverriegelung",
         "state": {
           "0": "Verriegelt",
           "1": "Entriegelt",
@@ -733,6 +758,7 @@
         }
       },
       "chargecouplerdclockstatus": {
+        "name": "DC-Ladesteckerverriegelung",
         "state": {
           "0": "Verriegelt",
           "1": "Entriegelt",
@@ -748,6 +774,7 @@
         }
       },
       "chargeflapdcstatus": {
+        "name": "DC-Ladeklappe",
         "state": {
           "0": "Offen",
           "1": "Geschlossen",
@@ -787,6 +814,7 @@
         }
       },
       "departuretimemode": {
+        "name": "Abfahrtszeitmodus",
         "state": {
           "0": "Deaktiviert",
           "1": "Täglich",
@@ -804,6 +832,7 @@
         }
       },
       "interiorprotectionsensorstatus": {
+        "name": "Innenraumschutz",
         "state": {
           "0": "Nicht aktiv",
           "1": "Nicht aktiv",
@@ -928,6 +957,7 @@
         }
       },
       "sunroofstatus": {
+        "name": "Schiebedach",
         "state": {
           "0": "Geschlossen",
           "1": "Offen",
@@ -1177,6 +1207,60 @@
       },
       "rcp_features": {
         "name": "RCP-Funktionen"
+      },
+      "departuretime": {
+        "name": "Abfahrtszeit"
+      },
+      "max_soc": {
+        "name": "Maximaler Ladezustand"
+      },
+      "tanklevelpercent": {
+        "name": "Kraftstofffüllstand"
+      },
+      "gastanklevelpercent": {
+        "name": "Gasfüllstand"
+      },
+      "tankleveladblue": {
+        "name": "AdBlue-Füllstand"
+      },
+      "distancezereset": {
+        "name": "Emissionsfreie Strecke ab Reset"
+      },
+      "distancezestart": {
+        "name": "Emissionsfreie Strecke ab Start"
+      },
+      "ecoscoretotal": {
+        "name": "ECO-Bewertung gesamt"
+      },
+      "liquidconsumptionstart": {
+        "name": "Durchschnittsverbrauch Kraftstoff ab Start"
+      },
+      "liquidconsumptionreset": {
+        "name": "Durchschnittsverbrauch Kraftstoff ab Reset"
+      },
+      "rangeliquid": {
+        "name": "Kraftstoffreichweite"
+      },
+      "oillevel": {
+        "name": "Ölstand"
+      },
+      "lastparkevent": {
+        "name": "Letztes Parkereignis"
+      },
+      "nextdeparturetime": {
+        "name": "Nächste Abfahrtszeit"
+      },
+      "wiperhealthpercent": {
+        "name": "Zustand Scheibenwischer"
+      },
+      "smartchargingerror": {
+        "name": "Fehler intelligentes Laden"
+      },
+      "activeweeklyprofile": {
+        "name": "Aktives Wochenprofil"
+      },
+      "geofencing_violation": {
+        "name": "Geofencing-Verletzung"
       }
     },
     "switch": {
