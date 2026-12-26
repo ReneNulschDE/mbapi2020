@@ -251,6 +251,16 @@
         }
       }
     },
+    "refresh_vehicle_status": {
+      "name": "Refresh vehicle status (debug)",
+      "description": "Requests an on-demand vehicle status refresh over the websocket and logs the returned state and response latency.",
+      "fields": {
+        "vin": {
+          "name": "Vin",
+          "description": "Vin/Fin of the car"
+        }
+      }
+    },
     "engine_start": {
       "name": "Engine start",
       "description": "Start the engine of a car defined by a vin. PIN setup required. See options dialog of the integration.",

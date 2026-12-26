@@ -36,6 +36,7 @@ from .const import (
     SERVICE_PREHEAT_START_SCHEMA,
     SERVICE_PREHEAT_STOP,
     SERVICE_PREHEAT_STOP_DEPARTURE_TIME,
+    SERVICE_REFRESH_VEHICLE_STATUS,
     SERVICE_SEND_ROUTE,
     SERVICE_SEND_ROUTE_SCHEMA,
     SERVICE_SIGPOS_START,
@@ -297,6 +298,11 @@ def setup_services(hass: HomeAssistant) -> None:  # noqa: C901
     async def download_images(call) -> None:
         await domain[_get_config_entryid(call.data.get(CONF_VIN))].client.download_images(call.data.get(CONF_VIN))
 
+    async def refresh_vehicle_status(call) -> None:
+        await domain[_get_config_entryid(call.data.get(CONF_VIN))].client.refresh_vehicle_status(
+            call.data.get(CONF_VIN)
+        )
+
     # Register all the above services
     service_mapping = [
         (
@@ -326,6 +332,7 @@ def setup_services(hass: HomeAssistant) -> None:  # noqa: C901
         (SERVICE_DOORS_LOCK_URL, doors_lock, SERVICE_VIN_SCHEMA),
         (SERVICE_DOORS_UNLOCK_URL, doors_unlock, SERVICE_VIN_PIN_SCHEMA),
         (SERVICE_DOWNLOAD_IMAGES, download_images, SERVICE_VIN_SCHEMA),
+        (SERVICE_REFRESH_VEHICLE_STATUS, refresh_vehicle_status, SERVICE_VIN_SCHEMA),
         (SERVICE_ENGINE_START, engine_start, SERVICE_VIN_PIN_SCHEMA),
         (SERVICE_ENGINE_STOP, engine_stop, SERVICE_VIN_SCHEMA),
         #        (SERVICE_HV_BATTERY_START_CONDITIONING, hv_battery_start_conditioning, SERVICE_VIN_SCHEMA),
@@ -383,6 +390,7 @@ def remove_services(hass: HomeAssistant) -> None:
     hass.services.async_remove(DOMAIN, SERVICE_DOORS_LOCK_URL)
     hass.services.async_remove(DOMAIN, SERVICE_DOORS_UNLOCK_URL)
     hass.services.async_remove(DOMAIN, SERVICE_DOWNLOAD_IMAGES)
+    hass.services.async_remove(DOMAIN, SERVICE_REFRESH_VEHICLE_STATUS)
     hass.services.async_remove(DOMAIN, SERVICE_ENGINE_START)
     hass.services.async_remove(DOMAIN, SERVICE_ENGINE_STOP)
     #    hass.services.async_remove(DOMAIN, SERVICE_HV_BATTERY_START_CONDITIONING)
