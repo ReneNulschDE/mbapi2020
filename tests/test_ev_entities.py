@@ -21,6 +21,11 @@ TIMESTAMP = 1780591500
 STATUS = vehicle_events_pb2.AttributeStatus
 
 
+def distance_unit(attribute, name: str) -> int:
+    """Return the number of a distance unit."""
+    return attribute.DESCRIPTOR.fields_by_name["unit"].enum_type.values_by_name[name].number
+
+
 def make_coordinator(full_update: bool = True, **attributes: tuple[int | None, str | None]) -> SimpleNamespace:
     """Return a coordinator whose car received these attributes, each as (value, status)."""
     message = build_vehicle_status_updates()
@@ -34,6 +39,7 @@ def make_coordinator(full_update: bool = True, **attributes: tuple[int | None, s
         if hasattr(attribute, "display_value"):
             # Unlike the value, the car always sends it, also for a 0
             attribute.display_value = str(value or 0)
+            attribute.unit = distance_unit(attribute, "KILOMETERS")
         if status is not None:
             attribute.metadata.status = STATUS.Value(status)
     client = make_client()
@@ -69,6 +75,7 @@ def test_sensor_reads_the_value(key: str, attribute: str, unit: str | None) -> N
     assert sensor.unit_of_measurement == unit
 
 
+@pytest.mark.parametrize(("unit", "expected"), [("MILES", UnitOfLength.MILES), (None, None)])
 @pytest.mark.parametrize(
     ("key", "attribute"),
     [
@@ -76,15 +83,19 @@ def test_sensor_reads_the_value(key: str, attribute: str, unit: str | None) -> N
         ("serviceintervaldistance", "serviceintervaldistance"),
     ],
 )
-def test_distance_of_a_car_in_miles(key: str, attribute: str) -> None:
-    """The value is always in km, only the display value matches the unit the car reports."""
+def test_distance_of_a_car_in_miles(key: str, attribute: str, unit: str | None, expected: str | None) -> None:
+    """The value is always in km, only the display value matches the unit the car reports.
+
+    Without a reported unit there is none, rather than miles shown as km.
+    """
     message = build_vehicle_status_updates()
     update = message.vehicle_status_updates.vehicle_status_updates[SYNTH_VIN]
     update.full_update = True
     distance = getattr(update, attribute)
     distance.value = 100
     distance.display_value = "62"
-    distance.unit = distance.DESCRIPTOR.fields_by_name["unit"].enum_type.values_by_name["MILES"].number
+    if unit:
+        distance.unit = distance_unit(distance, unit)
     distance.metadata.timestamp.seconds = TIMESTAMP
     coordinator = make_coordinator()
     coordinator.client._process_vehicle_status_updates(message)
@@ -92,7 +103,7 @@ def test_distance_of_a_car_in_miles(key: str, attribute: str) -> None:
     sensor = make_sensor(key, coordinator)
 
     assert sensor.state == "62"
-    assert sensor.unit_of_measurement == UnitOfLength.MILES
+    assert sensor.unit_of_measurement == expected
 
 
 def test_only_one_service_interval_has_a_value() -> None:

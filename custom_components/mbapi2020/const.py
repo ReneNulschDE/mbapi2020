@@ -1077,7 +1077,7 @@ SENSORS = {
     ],
     "gainedrange": [
         "Range gained since start of charging",
-        UnitOfLength.KILOMETERS,
+        None,
         "electric",
         "gainedRangeSinceStartOfCharging",
         "display_value",
@@ -1125,7 +1125,7 @@ SENSORS = {
     ],
     "serviceintervaldistance": [
         "Distance until service",
-        UnitOfLength.KILOMETERS,
+        None,
         "odometer",
         "serviceintervaldistance",
         "display_value",
