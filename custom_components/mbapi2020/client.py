@@ -581,6 +581,7 @@ class Client:
             ODOMETER_OPTIONS,
             update_mode,
         )
+        self.ignition_states[car.finorvin] = self._is_ignition_on(car)
 
         car.tires = self._get_car_values(
             received_car_data,
@@ -679,7 +680,6 @@ class Client:
             "chargingPowerRestriction": self._get_car_values_handle_charging_power_restriction,
             "chargingPredictionMaxSocRange": self._get_car_values_handle_charging_prediction_range,
             "endofchargetime": self._get_car_values_handle_endofchargetime,
-            "ignitionstate": self._get_car_values_handle_ignitionstate,
             "nextDepartureTime": self._get_car_values_handle_next_departure_time,
             "precondStatus": self._get_car_values_handle_precond_status,
             "smartChargingError": self._get_car_values_handle_smart_charging,
@@ -1590,15 +1590,21 @@ class Client:
             unit=None,
         )
 
-    def _get_car_values_handle_ignitionstate(self, car_detail, class_instance, option, update, vin: str):
-        value = self._get_car_values_handle_generic(car_detail, class_instance, option, update, vin)
-        if value:
-            vin = car_detail.get("vin")
-            self.ignition_states[vin] = value.value == "4"
-            if vin in self.excluded_cars:
-                self.ignition_states[vin] = False
+    @staticmethod
+    def _is_ignition_on(car: Car) -> bool:
+        """Return True while the ignition is on and the car is connected.
 
-        return value
+        The websocket stays open as long as this is True. A car that loses its
+        connection with the ignition on, e.g. in an underground garage, never
+        reports that it was switched off, so a disconnected car counts as off.
+        """
+        connection = getattr(car.odometer, "vehicleDataConnectionState", None)
+        if connection and connection.retrievalstatus == "VALID" and str(connection.value) == "0":
+            return False
+
+        # vehicle_status_updates deliver the number, the older VEP updates a string
+        ignition = getattr(car.odometer, "ignitionstate", None)
+        return ignition is not None and str(ignition.value) == "4"
 
     def _get_car_values_handle_precond_status(self, car_detail, class_instance, option, update, vin: str):
         attributes = car_detail.get("attributes", {})
