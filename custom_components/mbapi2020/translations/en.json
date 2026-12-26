@@ -694,6 +694,12 @@
       },
       "doorlockstatusdecklid": {
         "name": "Deck lid lock"
+      },
+      "vehicleconnected": {
+        "name": "Vehicle connected"
+      },
+      "hvbatterythermalwarning": {
+        "name": "HV battery overheating warning"
       }
     },
     "sensor": {

@@ -445,6 +445,38 @@ BinarySensors = {
         None,
         None,
     ],
+    "vehicleconnected": [
+        "Vehicle connected",
+        None,  # Deprecated: DO NOT USE
+        "odometer",
+        "vehicleDataConnectionState",
+        "value",
+        None,
+        None,
+        "mdi:car-connected",
+        BinarySensorDeviceClass.CONNECTIVITY,
+        False,
+        EntityCategory.DIAGNOSTIC,
+        None,
+        None,
+        None,
+    ],
+    "hvbatterythermalwarning": [
+        "HV battery overheating warning",
+        None,  # Deprecated: DO NOT USE
+        "binarysensors",
+        "hvBatteryThermalPropagationEvent",
+        "value",
+        None,
+        {"hvBatteryThermalPropagationEvent"},
+        "mdi:battery-alert",
+        BinarySensorDeviceClass.PROBLEM,
+        False,
+        None,
+        None,
+        None,
+        None,
+    ],
     "warningbrakefluid": [
         "Low Brake Fluid Warning",
         None,  # Deprecated: DO NOT USE

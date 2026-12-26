@@ -666,6 +666,12 @@
       },
       "doorlockstatusdecklid": {
         "name": "Kofferraumklappenschloss"
+      },
+      "vehicleconnected": {
+        "name": "Fahrzeug verbunden"
+      },
+      "hvbatterythermalwarning": {
+        "name": "Warnung Überhitzung Hochvoltbatterie"
       }
     },
     "sensor": {

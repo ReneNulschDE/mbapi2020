@@ -8,7 +8,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from custom_components.mbapi2020.const import SENSORS
+from custom_components.mbapi2020.binary_sensor import _create_binary_sensor_if_eligible
+from custom_components.mbapi2020.const import SENSORS, BinarySensors
 from custom_components.mbapi2020.proto import vehicle_events_pb2
 from custom_components.mbapi2020.sensor import _create_sensor_if_eligible
 from homeassistant.const import STATE_UNKNOWN
@@ -89,3 +90,49 @@ def test_every_charging_error_has_a_text(language: str) -> None:
     values = field.message_type.fields_by_name["value"].enum_type.values
 
     assert set(states) == {str(value.number) for value in values if "RESERVED" not in value.name}
+
+
+def make_binary_sensor(key: str, coordinator: SimpleNamespace):
+    """Return the binary sensor, None when the car does not get it."""
+    car = coordinator.client.cars[SYNTH_VIN]
+    return _create_binary_sensor_if_eligible(key, BinarySensors[key], car, coordinator)
+
+
+@pytest.mark.parametrize(
+    ("key", "attribute", "value", "expected"),
+    [
+        ("vehicleconnected", "vehicle_data_connection_state", None, False),
+        ("vehicleconnected", "vehicle_data_connection_state", 1, True),
+        ("hvbatterythermalwarning", "hv_battery_thermal_propagation_event", None, False),
+        ("hvbatterythermalwarning", "hv_battery_thermal_propagation_event", 1, True),
+        ("hvbatterythermalwarning", "hv_battery_thermal_propagation_event", 2, True),
+    ],
+)
+def test_binary_sensor_state(key: str, attribute: str, value: int | None, expected: bool) -> None:
+    """The highest warning level is on, the generic mapping would read the 2 as off."""
+    sensor = make_binary_sensor(key, make_coordinator(**{attribute: (value, None)}))
+
+    assert sensor.is_on is expected
+
+
+@pytest.mark.parametrize(
+    ("key", "attribute"),
+    [
+        ("vehicleconnected", "vehicle_data_connection_state"),
+        ("hvbatterythermalwarning", "hv_battery_thermal_propagation_event"),
+    ],
+)
+def test_binary_sensor_without_a_value(key: str, attribute: str) -> None:
+    """No value must not look like "no warning"; a car without the attribute gets no sensor."""
+    for status in ("VALUE_INVALID", "VALUE_NOT_RECEIVED"):
+        assert make_binary_sensor(key, make_coordinator(**{attribute: (None, status)})).is_on is None
+    assert make_binary_sensor(key, make_coordinator(**{attribute: (None, "VALUE_NOT_AVAILABLE")})) is None
+    assert make_binary_sensor(key, make_coordinator()) is None
+
+
+def test_warning_level_is_an_attribute() -> None:
+    """The attribute tells the two warning levels apart."""
+    coordinator = make_coordinator(hv_battery_thermal_propagation_event=(2, None))
+    sensor = make_binary_sensor("hvbatterythermalwarning", coordinator)
+
+    assert sensor.extra_state_attributes["hvBatteryThermalPropagationEvent"] == 2

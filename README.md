@@ -137,6 +137,17 @@ Depends on your own car or purchased Mercedes-Benz licenses.
   wiperLifetimeExceeded
   ```
 
+- Vehicle connected
+
+  Off while the car has no connection to the MB-server (an underground garage, for example). The other entities then keep the last values the car sent.
+
+- HV battery overheating warning
+
+  ```
+  attributes:
+  hvBatteryThermalPropagationEvent (0 = no warning, 1 = warning level 1, 2 = warning level 2)
+  ```
+
 ### Buttons
 
 - Flash light

@@ -183,6 +183,7 @@ BINARY_SENSOR_OPTIONS = [
     "tankCapOpenLamp",
     "remoteStartActive",
     "engineState",
+    "hvBatteryThermalPropagationEvent",
 ]
 
 AUX_HEAT_OPTIONS = [
