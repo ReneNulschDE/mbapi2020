@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -90,36 +91,40 @@ def test_timeout_clears_pending_vin_and_abort_clears_cooldown() -> None:
     tracker.check()
 
 
-@pytest.mark.asyncio
-async def test_client_refresh_vehicle_status_validates_and_sends() -> None:
+def test_client_refresh_vehicle_status_validates_and_sends() -> None:
     """Client validates VIN and eligibility before sending."""
-    client = Client.__new__(Client)
-    client._vehicle_refresh = VehicleStatusRefresh(clock=_Clock())
-    client.cars = {"VIN-OK": SimpleNamespace(masterdata={"vehicleConnectivity": "BUILTIN"})}
-    client.websocket = SimpleNamespace(call=AsyncMock())
+    async def run() -> None:
+        client = Client.__new__(Client)
+        client._vehicle_refresh = VehicleStatusRefresh(clock=_Clock())
+        client.cars = {"VIN-OK": SimpleNamespace(masterdata={"vehicleConnectivity": "BUILTIN"})}
+        client.websocket = SimpleNamespace(call=AsyncMock())
 
-    with pytest.raises(ServiceValidationError, match="Unknown vehicle"):
-        await client.refresh_vehicle_status("VIN-MISSING")
+        with pytest.raises(ServiceValidationError, match="Unknown vehicle"):
+            await client.refresh_vehicle_status("VIN-MISSING")
 
-    client.cars["VIN-NO"] = SimpleNamespace(masterdata={"vehicleConnectivity": "NONE"})
-    with pytest.raises(ServiceValidationError, match="BUILTIN"):
-        await client.refresh_vehicle_status("VIN-NO")
+        client.cars["VIN-NO"] = SimpleNamespace(masterdata={"vehicleConnectivity": "NONE"})
+        with pytest.raises(ServiceValidationError, match="BUILTIN"):
+            await client.refresh_vehicle_status("VIN-NO")
 
-    await client.refresh_vehicle_status("VIN-OK")
-    client.websocket.call.assert_awaited_once()
-    assert client._vehicle_refresh.pending_vin() == "VIN-OK"
-
-
-@pytest.mark.asyncio
-async def test_client_refresh_vehicle_status_aborts_on_send_failure() -> None:
-    """Client clears pending state and cooldown if websocket send fails."""
-    client = Client.__new__(Client)
-    client._vehicle_refresh = VehicleStatusRefresh(clock=_Clock())
-    client.cars = {"VIN-OK": SimpleNamespace(masterdata={"vehicleConnectivity": "BUILTIN"})}
-    client.websocket = SimpleNamespace(call=AsyncMock(side_effect=RuntimeError("boom")))
-
-    with pytest.raises(RuntimeError, match="boom"):
         await client.refresh_vehicle_status("VIN-OK")
+        client.websocket.call.assert_awaited_once()
+        assert client._vehicle_refresh.pending_vin() == "VIN-OK"
 
-    assert client._vehicle_refresh.pending_vin() is None
-    client._vehicle_refresh.check()
+    asyncio.run(run())
+
+
+def test_client_refresh_vehicle_status_aborts_on_send_failure() -> None:
+    """Client clears pending state and cooldown if websocket send fails."""
+    async def run() -> None:
+        client = Client.__new__(Client)
+        client._vehicle_refresh = VehicleStatusRefresh(clock=_Clock())
+        client.cars = {"VIN-OK": SimpleNamespace(masterdata={"vehicleConnectivity": "BUILTIN"})}
+        client.websocket = SimpleNamespace(call=AsyncMock(side_effect=RuntimeError("boom")))
+
+        with pytest.raises(RuntimeError, match="boom"):
+            await client.refresh_vehicle_status("VIN-OK")
+
+        assert client._vehicle_refresh.pending_vin() is None
+        client._vehicle_refresh.check()
+
+    asyncio.run(run())
