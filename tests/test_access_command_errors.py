@@ -12,6 +12,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from custom_components.mbapi2020.car import Car
+from custom_components.mbapi2020.helper import LogHelper as loghelper
 from custom_components.mbapi2020.lock import MercedesMELock
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
@@ -51,15 +52,16 @@ def make_car_client(features: dict[str, bool]):
 
 @pytest.mark.parametrize(("command", "capability", "kwargs"), PIN_COMMANDS + PLAIN_COMMANDS)
 def test_missing_capability_raises(command: str, capability: str, kwargs: dict) -> None:
-    """A command the car does not support is refused with a message."""
+    """A command the car does not support is refused with a message naming the car."""
     client = make_car_client({capability: False})
     if (command, capability, kwargs) in PIN_COMMANDS:
         kwargs = {**kwargs, "pin": "1234"}
 
-    with pytest.raises(ServiceValidationError, match="available for this car") as raised:
+    with pytest.raises(ServiceValidationError, match=f"does not accept the command {capability}") as raised:
         asyncio.run(getattr(client, command)(SYNTH_VIN, **kwargs))
 
     assert SYNTH_VIN not in str(raised.value)
+    assert loghelper.Mask_VIN(SYNTH_VIN) in str(raised.value)
     client.execute_car_command.assert_not_awaited()
 
 

@@ -1071,5 +1071,13 @@
         "delete": "Eintrag löschen"
       }
     }
+  },
+  "exceptions": {
+    "command_not_available": {
+      "message": "Das Fahrzeug {vin} akzeptiert den Befehl {command} derzeit nicht. Gründe: {reasons}"
+    },
+    "command_not_available_no_reasons": {
+      "message": "Das Fahrzeug {vin} akzeptiert den Befehl {command} derzeit nicht."
+    }
   }
 }
