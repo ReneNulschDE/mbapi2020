@@ -38,7 +38,11 @@ class PreconditionedCar:
         self.full_update = True
 
     def receive(
-        self, side: str = "charging", state: str | None = None, minutes: int | None = None, status: str | None = None
+        self,
+        side: str = "charging",
+        state: str | int | None = None,
+        minutes: int | None = None,
+        status: str | None = None,
     ) -> None:
         """Receive a message; as in the real ones, an inactive state and 0 minutes are left out."""
         message = build_vehicle_status_updates()
@@ -52,7 +56,9 @@ class PreconditionedCar:
         if not status:
             update.hv_battery_precond_state.value.SetInParent()
         if state:
-            setattr(update.hv_battery_precond_state.value, side, number(side, state))
+            setattr(
+                update.hv_battery_precond_state.value, side, number(side, state) if isinstance(state, str) else state
+            )
         if minutes:
             update.hv_battery_precond_duration.value = minutes
         self.client._process_vehicle_status_updates(message)
@@ -93,6 +99,15 @@ def test_discharging_side() -> None:
     car.receive(side="discharging", state="DISCHARGING_COOLING_ACTIVE")
 
     assert car.sensor(STATE).state == "cooling_active"
+
+
+def test_state_the_integration_does_not_know() -> None:
+    """A state Mercedes adds arrives as a number and does not stop the rest of the message."""
+    car = PreconditionedCar()
+    car.receive(state=9, minutes=12)
+
+    assert car.sensor(STATE).state == "9"
+    assert int(car.sensor(DURATION).state) == 12
 
 
 @pytest.mark.parametrize("key", [STATE, DURATION])

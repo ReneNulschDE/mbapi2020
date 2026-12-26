@@ -1022,7 +1022,8 @@ class Client:
 
         value = curr.get("value")
         if isinstance(value, dict):
-            state = value.get("charging") or value.get("discharging") or "INACTIVE"
+            # A state that is not in the message definition arrives as a number
+            state = str(value.get("charging") or value.get("discharging") or "INACTIVE")
             value = state.removeprefix("DISCHARGING_").removeprefix("CHARGING_").lower()
 
         return CarAttribute(
