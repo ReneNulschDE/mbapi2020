@@ -69,7 +69,7 @@ def test_ventilate_without_any_pin_sends_nothing() -> None:
 def test_ventilate_without_the_capability_sends_nothing() -> None:
     """A car that does not offer WINDOWS_VENTILATE gets no command and a ServiceValidationError."""
     client, sent = _client(available=False)
-    with pytest.raises(ServiceValidationError, match="Can't ventilate the windows"):
+    with pytest.raises(ServiceValidationError, match="WINDOWS_VENTILATE"):
         asyncio.run(client.windows_ventilate(SYNTH_VIN))
     assert sent == []
 

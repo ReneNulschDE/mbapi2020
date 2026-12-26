@@ -215,48 +215,67 @@ def command_capability_features(capabilities: dict[str, Any] | None) -> dict[str
     return features
 
 
-def _get_command_reasons(car, command_name: str) -> tuple[list[str] | None, list[str] | None]:
-    """Return the reasons and reasonDetails of a command from car.capabilities.
+def _get_command_reasons(car, command_name: str) -> list[str] | None:
+    """Return the reasons of a command from car.capabilities.
 
     The car's capabilities are the REST list (/v1/vehicle/{vin}/capabilities/commands)
-    where every command carries isAvailable, reasons, and reasonDetails. Returns
-    (None, None) when the car or its capabilities are missing, the capabilities are
-    not a dict, or the command is not listed.
+    where every command carries isAvailable and reasons. Returns None when the car or
+    its capabilities are missing, the capabilities are not a dict, the command is not
+    listed, or the car reports no reasons for it.
     """
     capabilities = getattr(car, "capabilities", None)
     if not isinstance(capabilities, dict):
-        return None, None
+        return None
     for command in capabilities.get("commands") or []:
         if not isinstance(command, dict) or command.get("commandName") != command_name:
             continue
-        reasons = command.get("reasons") or None
-        reason_details = command.get("reasonDetails") or None
-        return (
-            list(reasons) if isinstance(reasons, list) else None,
-            list(reason_details) if isinstance(reason_details, list) else None,
-        )
-    return None, None
+        reasons = command.get("reasons")
+        if isinstance(reasons, list) and reasons:
+            return [str(reason) for reason in reasons]
+        return None
+    return None
 
 
-def _raise_command_not_available(car, command_name: str, action: str) -> None:
-    """Raise ServiceValidationError for a command the car does not accept.
+def _raise_command_not_available(car, vin: str, *command_names: str) -> None:
+    """Raise ServiceValidationError for the commands the car does not accept.
 
-    The message carries the reasons and reasonDetails the car reported for the
-    command, translated through the "command_not_available" exception key. The
-    plain message is the fallback shown when translations are unavailable.
+    command_names holds the command that was checked plus any other command that
+    would have done the same job. The reasons of every one of them the car reports
+    are collected, since the caller only gets here when none of them is available.
+
+    The message contains the masked VIN and the command name, so the user can tell
+    which car is meant. It is translated through the "command_not_available"
+    exception key, and through "command_not_available_no_reasons" when the car
+    reports no reasons. The raised message itself is the fallback shown when
+    translations are unavailable.
     """
-    reasons, reason_details = _get_command_reasons(car, command_name)
-    reason_text = f" (reasons: {', '.join(str(reason) for reason in reasons)})" if reasons else ""
-    detail_text = f" (details: {', '.join(str(detail) for detail in reason_details)})" if reason_details else ""
+    reasons: list[str] = []
+    for command_name in command_names:
+        for reason in _get_command_reasons(car, command_name) or []:
+            if reason not in reasons:
+                reasons.append(reason)
+
+    masked_vin = loghelper.Mask_VIN(vin)
+    command_text = ", ".join(command_names)
+
+    if reasons:
+        reason_text = ", ".join(reasons)
+        raise ServiceValidationError(
+            f"The car {masked_vin} does not accept the command {command_text} at the moment. Reasons: {reason_text}",
+            translation_domain=DOMAIN,
+            translation_key="command_not_available",
+            translation_placeholders={
+                "vin": masked_vin,
+                "command": command_text,
+                "reasons": reason_text,
+            },
+        )
+
     raise ServiceValidationError(
-        f"Can't {action}. The car does not accept this command{reason_text}{detail_text}.",
+        f"The car {masked_vin} does not accept the command {command_text} at the moment.",
         translation_domain=DOMAIN,
-        translation_key="command_not_available",
-        translation_placeholders={
-            "command": action,
-            "reasons": reason_text,
-            "details": detail_text,
-        },
+        translation_key="command_not_available_no_reasons",
+        translation_placeholders={"vin": masked_vin, "command": command_text},
     )
 
 
@@ -2491,9 +2510,7 @@ class Client:
     ) -> None:
         """Send the charging_break_clocktimer_configure command to the car."""
         if not self._is_car_feature_available(vin, "chargingClockTimer"):
-            _raise_command_not_available(
-                self.cars.get(vin), "chargingClockTimer", "send charging_break_clocktimer_configure"
-            )
+            _raise_command_not_available(self.cars.get(vin), vin, "chargingClockTimer")
 
         message = client_pb2.ClientMessage()
 
@@ -2574,7 +2591,7 @@ class Client:
     async def doors_unlock(self, vin: str, pin: str = ""):
         """Send the doors unlock command to the car."""
         if not self._is_car_feature_available(vin, "DOORS_UNLOCK"):
-            _raise_command_not_available(self.cars.get(vin), "DOORS_UNLOCK", "unlock the car")
+            _raise_command_not_available(self.cars.get(vin), vin, "DOORS_UNLOCK")
 
         if pin and pin.strip():
             LOGGER.debug("Start unlock with user provided pin")
@@ -2593,7 +2610,7 @@ class Client:
         LOGGER.info("Start Doors_unlock_with_pin for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "DOORS_UNLOCK"):
-            _raise_command_not_available(self.cars.get(vin), "DOORS_UNLOCK", "unlock the car")
+            _raise_command_not_available(self.cars.get(vin), vin, "DOORS_UNLOCK")
 
         message = client_pb2.ClientMessage()
 
@@ -2612,7 +2629,7 @@ class Client:
         LOGGER.info("Start charge_coupler_stop for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "CHARGE_COUPLER_STOP"):
-            _raise_command_not_available(self.cars.get(vin), "CHARGE_COUPLER_STOP", "stop the charge coupler")
+            _raise_command_not_available(self.cars.get(vin), vin, "CHARGE_COUPLER_STOP")
 
         _pin = pin.strip() if pin else self.pin
 
@@ -2635,7 +2652,7 @@ class Client:
         LOGGER.info("Start Doors_lock for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "DOORS_LOCK"):
-            _raise_command_not_available(self.cars.get(vin), "DOORS_LOCK", "lock the car")
+            _raise_command_not_available(self.cars.get(vin), vin, "DOORS_LOCK")
 
         message = client_pb2.ClientMessage()
 
@@ -2675,7 +2692,7 @@ class Client:
         LOGGER.info("Start auxheat_configure for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, feature_list=["AUXHEAT_CONFIGURE", "auxHeat"]):
-            _raise_command_not_available(self.cars.get(vin), "AUXHEAT_CONFIGURE", "start auxheat_configure")
+            _raise_command_not_available(self.cars.get(vin), vin, "AUXHEAT_CONFIGURE")
 
         message = client_pb2.ClientMessage()
 
@@ -2696,7 +2713,7 @@ class Client:
         LOGGER.info("Start auxheat start for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, feature_list=["AUXHEAT_START", "auxHeat"]):
-            _raise_command_not_available(self.cars.get(vin), "AUXHEAT_START", "start auxheat")
+            _raise_command_not_available(self.cars.get(vin), vin, "AUXHEAT_START")
 
         message = client_pb2.ClientMessage()
 
@@ -2713,7 +2730,7 @@ class Client:
         LOGGER.info("Start auxheat_stop for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, feature_list=["AUXHEAT_STOP", "auxHeat"]):
-            _raise_command_not_available(self.cars.get(vin), "AUXHEAT_STOP", "stop auxheat")
+            _raise_command_not_available(self.cars.get(vin), vin, "AUXHEAT_STOP")
 
         message = client_pb2.ClientMessage()
 
@@ -2732,7 +2749,13 @@ class Client:
             and not self._is_car_feature_available(vin, "CHARGING_CONFIGURE")
             and not self._is_car_feature_available(vin, "CHARGE_PROGRAM_CONFIGURE")
         ):
-            _raise_command_not_available(self.cars.get(vin), "BATTERY_MAX_SOC_CONFIGURE", "configure battery_max_soc")
+            _raise_command_not_available(
+                self.cars.get(vin),
+                vin,
+                "BATTERY_MAX_SOC_CONFIGURE",
+                "CHARGING_CONFIGURE",
+                "CHARGE_PROGRAM_CONFIGURE",
+            )
 
         self._check_max_soc(vin, max_soc)
 
@@ -2816,7 +2839,7 @@ class Client:
             )
 
         if not self._is_car_feature_available(vin, "ENGINE_START"):
-            _raise_command_not_available(self.cars.get(vin), "ENGINE_START", "start the engine")
+            _raise_command_not_available(self.cars.get(vin), vin, "ENGINE_START")
 
         message = client_pb2.ClientMessage()
 
@@ -2832,7 +2855,7 @@ class Client:
         LOGGER.info("Start engine_stop for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "ENGINE_STOP"):
-            _raise_command_not_available(self.cars.get(vin), "ENGINE_STOP", "stop the engine")
+            _raise_command_not_available(self.cars.get(vin), vin, "ENGINE_STOP")
 
         message = client_pb2.ClientMessage()
 
@@ -2849,9 +2872,7 @@ class Client:
         LOGGER.info("Start hv_battery_start_conditioning for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "HVBATTERY_START_CONDITIONING"):
-            _raise_command_not_available(
-                self.cars.get(vin), "HVBATTERY_START_CONDITIONING", "start hv battery conditioning"
-            )
+            _raise_command_not_available(self.cars.get(vin), vin, "HVBATTERY_START_CONDITIONING")
 
         message = client_pb2.ClientMessage()
 
@@ -2868,9 +2889,7 @@ class Client:
         LOGGER.info("Start hv_battery_stop_conditioning for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "HVBATTERY_STOP_CONDITIONING"):
-            _raise_command_not_available(
-                self.cars.get(vin), "HVBATTERY_STOP_CONDITIONING", "stop hv battery conditioning"
-            )
+            _raise_command_not_available(self.cars.get(vin), vin, "HVBATTERY_STOP_CONDITIONING")
 
         message = client_pb2.ClientMessage()
 
@@ -2919,7 +2938,7 @@ class Client:
         LOGGER.info("Start sigpos_start for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "SIGPOS_START"):
-            _raise_command_not_available(self.cars.get(vin), "SIGPOS_START", "start signaling")
+            _raise_command_not_available(self.cars.get(vin), vin, "SIGPOS_START")
 
         sigpos = pb2_commands.SigPosStart
         if sigpos_type not in SIGPOS_TYPE_DEFAULTS:
@@ -3006,7 +3025,7 @@ class Client:
             )
 
         if not self._is_car_feature_available(vin, "SUNROOF_OPEN"):
-            _raise_command_not_available(self.cars.get(vin), "SUNROOF_OPEN", "open the sunroof")
+            _raise_command_not_available(self.cars.get(vin), vin, "SUNROOF_OPEN")
 
         message = client_pb2.ClientMessage()
 
@@ -3032,7 +3051,7 @@ class Client:
             )
 
         if not self._is_car_feature_available(vin, "SUNROOF_LIFT"):
-            _raise_command_not_available(self.cars.get(vin), "SUNROOF_LIFT", "tilt the sunroof")
+            _raise_command_not_available(self.cars.get(vin), vin, "SUNROOF_LIFT")
 
         message = client_pb2.ClientMessage()
 
@@ -3048,7 +3067,7 @@ class Client:
         LOGGER.info("Start sunroof_close for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "SUNROOF_CLOSE"):
-            _raise_command_not_available(self.cars.get(vin), "SUNROOF_CLOSE", "close the sunroof")
+            _raise_command_not_available(self.cars.get(vin), vin, "SUNROOF_CLOSE")
 
         message = client_pb2.ClientMessage()
 
@@ -3085,9 +3104,7 @@ class Client:
             raise ServiceValidationError("Can't configure the seats for PreCond: no seat given.")
 
         if not self._is_car_feature_available(vin, "ZEV_PRECONDITION_CONFIGURE_SEATS"):
-            _raise_command_not_available(
-                self.cars.get(vin), "ZEV_PRECONDITION_CONFIGURE_SEATS", "configure the seats for PreCond"
-            )
+            _raise_command_not_available(self.cars.get(vin), vin, "ZEV_PRECONDITION_CONFIGURE_SEATS")
         message = client_pb2.ClientMessage()
 
         message.commandRequest.vin = vin
@@ -3105,7 +3122,7 @@ class Client:
         LOGGER.info("Start preheat_start for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "ZEV_PRECONDITIONING_START"):
-            _raise_command_not_available(self.cars.get(vin), "ZEV_PRECONDITIONING_START", "start PreCond")
+            _raise_command_not_available(self.cars.get(vin), vin, "ZEV_PRECONDITIONING_START")
 
         message = client_pb2.ClientMessage()
 
@@ -3122,7 +3139,7 @@ class Client:
         LOGGER.info("Start preheat_start_immediate for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "ZEV_PRECONDITIONING_START"):
-            _raise_command_not_available(self.cars.get(vin), "ZEV_PRECONDITIONING_START", "start PreCond")
+            _raise_command_not_available(self.cars.get(vin), vin, "ZEV_PRECONDITIONING_START")
 
         message = client_pb2.ClientMessage()
 
@@ -3194,7 +3211,7 @@ class Client:
         LOGGER.info("Start preheat_start_departure_time for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "ZEV_PRECONDITIONING_START"):
-            _raise_command_not_available(self.cars.get(vin), "ZEV_PRECONDITIONING_START", "start PreCond")
+            _raise_command_not_available(self.cars.get(vin), vin, "ZEV_PRECONDITIONING_START")
 
         message = client_pb2.ClientMessage()
 
@@ -3211,7 +3228,7 @@ class Client:
         LOGGER.info("Start preheat_stop for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "ZEV_PRECONDITIONING_STOP"):
-            _raise_command_not_available(self.cars.get(vin), "ZEV_PRECONDITIONING_STOP", "stop PreCond")
+            _raise_command_not_available(self.cars.get(vin), vin, "ZEV_PRECONDITIONING_STOP")
         message = client_pb2.ClientMessage()
 
         message.commandRequest.vin = vin
@@ -3240,7 +3257,7 @@ class Client:
         )
 
         if not self._is_car_feature_available(vin, "ZEV_PRECONDITION_CONFIGURE"):
-            _raise_command_not_available(self.cars.get(vin), "ZEV_PRECONDITION_CONFIGURE", "configure PreCond")
+            _raise_command_not_available(self.cars.get(vin), vin, "ZEV_PRECONDITION_CONFIGURE")
 
         message = client_pb2.ClientMessage()
 
@@ -3288,7 +3305,7 @@ class Client:
         LOGGER.info("Start temperature_configure for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "TEMPERATURE_CONFIGURE"):
-            _raise_command_not_available(self.cars.get(vin), "TEMPERATURE_CONFIGURE", "configure the temperature zones")
+            _raise_command_not_available(self.cars.get(vin), vin, "TEMPERATURE_CONFIGURE")
 
         requested = {
             "FRONT_LEFT": front_left,
@@ -3361,7 +3378,7 @@ class Client:
         LOGGER.info("Start windows_open for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "WINDOWS_OPEN"):
-            _raise_command_not_available(self.cars.get(vin), "WINDOWS_OPEN", "open the windows")
+            _raise_command_not_available(self.cars.get(vin), vin, "WINDOWS_OPEN")
 
         _pin = self._resolve_window_pin(vin, pin, "open")
 
@@ -3379,7 +3396,7 @@ class Client:
         LOGGER.info("Start windows_close for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "WINDOWS_CLOSE"):
-            _raise_command_not_available(self.cars.get(vin), "WINDOWS_CLOSE", "close the windows")
+            _raise_command_not_available(self.cars.get(vin), vin, "WINDOWS_CLOSE")
 
         message = client_pb2.ClientMessage()
 
@@ -3396,7 +3413,7 @@ class Client:
         LOGGER.info("Start windows_ventilate for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "WINDOWS_VENTILATE"):
-            _raise_command_not_available(self.cars.get(vin), "WINDOWS_VENTILATE", "ventilate the windows")
+            _raise_command_not_available(self.cars.get(vin), vin, "WINDOWS_VENTILATE")
 
         _pin = self._resolve_window_pin(vin, pin, "ventilate")
 
@@ -3424,7 +3441,7 @@ class Client:
         _pin = self._resolve_window_pin(vin, pin, "move")
 
         if not self._is_car_feature_available(vin, "variableOpenableWindow"):
-            _raise_command_not_available(self.cars.get(vin), "variableOpenableWindow", "move the windows")
+            _raise_command_not_available(self.cars.get(vin), vin, "variableOpenableWindow")
 
         message = client_pb2.ClientMessage()
 

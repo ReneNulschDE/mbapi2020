@@ -57,7 +57,7 @@ def test_missing_capability_raises(command: str, args: tuple) -> None:
     """A command the car does not support is refused with a message that masks the VIN."""
     client = make_car_client({})
 
-    with pytest.raises(ServiceValidationError, match="does not accept this command") as raised:
+    with pytest.raises(ServiceValidationError, match="does not accept the command") as raised:
         asyncio.run(getattr(client, command)(SYNTH_VIN, *args))
 
     assert SYNTH_VIN not in str(raised.value)

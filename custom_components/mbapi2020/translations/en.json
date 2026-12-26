@@ -1126,7 +1126,10 @@
   },
   "exceptions": {
     "command_not_available": {
-      "message": "Can't {command}. The car does not accept this command{reasons}{details}."
+      "message": "The car {vin} does not accept the command {command} at the moment. Reasons: {reasons}"
+    },
+    "command_not_available_no_reasons": {
+      "message": "The car {vin} does not accept the command {command} at the moment."
     }
   }
 }
