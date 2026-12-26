@@ -137,6 +137,17 @@ Depends on your own car or purchased Mercedes-Benz licenses.
   wiperLifetimeExceeded
   ```
 
+- Vehicle online
+
+  Off while the car has no connection to the MB-server (an underground garage, for example). The other entities then keep the last values the car sent.
+
+- HV battery overheating warning
+
+  ```
+  attributes:
+  hvBatteryThermalPropagationEvent (0 = no warning, 1 = warning level 1, 2 = warning level 2)
+  ```
+
 ### Buttons
 
 - Flash light
@@ -332,6 +343,32 @@ positionHeading
   - With more than one car in the account, a session is assigned to a car through a second
     list that only covers home charging of roughly the last 30 days. A session that cannot
     be assigned is not counted. This case is untested, feedback is welcome.
+
+- Battery state of health (%)
+
+  Internal Name: hvbatterystateofhealth
+
+- Days until service, Distance until service
+
+  ```
+  Internal Names: serviceintervaldays, serviceintervaldistance
+  ```
+
+  The car only sends a value for one of the two at a time. The other sensor is `unknown` meanwhile, and a car can switch between them.
+
+- Range gained since start of charging
+
+  Internal Name: gainedrange
+
+- Charging error
+
+  ```
+  Internal Name: chargingerrordetails
+
+  The state is the number the car sends, the frontend shows its text. The most common values:
+  "0"       no error
+  "14"      no information
+  ```
 
 - Smart Charging
 

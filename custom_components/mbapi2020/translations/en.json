@@ -694,6 +694,12 @@
       },
       "doorlockstatusdecklid": {
         "name": "Deck lid lock"
+      },
+      "vehicleonline": {
+        "name": "Vehicle online"
+      },
+      "hvbatterythermalwarning": {
+        "name": "HV battery overheating warning"
       }
     },
     "sensor": {
@@ -1027,6 +1033,46 @@
       },
       "charging_cost_total": {
         "name": "Charging cost total"
+      },
+      "chargingerrordetails": {
+        "name": "Charging error",
+        "state": {
+          "0": "No error",
+          "1": "Charging socket can not be unlocked",
+          "2": "Charging station faulty, use another one",
+          "3": "Malfunction of the charging station",
+          "4": "Charging type not available",
+          "5": "CHAdeMO socket can not be unlocked",
+          "6": "DC charging component in the car faulty",
+          "7": "AC charging component in the car faulty",
+          "8": "Authorization failed",
+          "14": "No information",
+          "15": "Charging system faulty",
+          "16": "DC charging faulty",
+          "17": "AC charging faulty",
+          "18": "Unplug the cable and plug it in again",
+          "19": "Charging station does not respond, reconnect",
+          "20": "Charging station does not respond, use another authentication",
+          "21": "Charging station does not respond, it is faulty",
+          "22": "Charging station does not respond, use another one",
+          "23": "Stopped by the car, usage limit reached",
+          "24": "No valid Plug & Charge certificate",
+          "25": "Unknown charging error",
+          "26": "NACS charging station not compatible",
+          "27": "Play protection active"
+        }
+      },
+      "gainedrange": {
+        "name": "Range gained since start of charging"
+      },
+      "hvbatterystateofhealth": {
+        "name": "Battery state of health"
+      },
+      "serviceintervaldays": {
+        "name": "Days until service"
+      },
+      "serviceintervaldistance": {
+        "name": "Distance until service"
       }
     },
     "switch": {
