@@ -1253,6 +1253,8 @@
         "name": "Charge Inlet Coupler",
         "state": {
           "plugged": "Plugged",
+          "vehicle_plugged": "Vehicle plugged",
+          "vehicle_not_plugged": "Vehicle not plugged",
           "defect": "Defect"
         }
       },
@@ -1260,7 +1262,9 @@
         "name": "Charge Inlet Lock",
         "state": {
           "locked": "Locked",
-          "unlocked": "Unlocked"
+          "unlocked": "Unlocked",
+          "state_not_clear": "State not clear",
+          "state_not_available": "State not available"
         }
       },
       "endofchargetime": {

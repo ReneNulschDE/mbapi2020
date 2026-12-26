@@ -1135,6 +1135,8 @@
         "name": "Ladekabel",
         "state": {
           "plugged": "Eingesteckt",
+          "vehicle_plugged": "Fahrzeug eingesteckt",
+          "vehicle_not_plugged": "Fahrzeug nicht eingesteckt",
           "defect": "Defekt"
         }
       },
@@ -1142,7 +1144,9 @@
         "name": "Ladekabelverriegelung",
         "state": {
           "locked": "Verriegelt",
-          "unlocked": "Entriegelt"
+          "unlocked": "Entriegelt",
+          "state_not_clear": "Zustand unklar",
+          "state_not_available": "Zustand nicht verfügbar"
         }
       },
       "smartcharginglocation": {
