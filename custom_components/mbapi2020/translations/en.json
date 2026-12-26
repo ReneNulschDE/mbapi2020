@@ -980,9 +980,19 @@
       "selectedchargeprogram": {
         "state": {
           "0": "Standard",
+          "1": "Instant",
           "2": "Home",
           "3": "Work",
-          "4": "Not supported"
+          "4": "AC/DC standard",
+          "5": "AC/DC standard with range assist",
+          "6": "V2X CHAdeMO",
+          "7": "V2X ISO 15118-20 dynamic",
+          "8": "V2X ISO 15118-20 scheduled",
+          "9": "AC/DC opportunity charging",
+          "10": "AC timer",
+          "11": "AC/DC ISO 15118-2 scheduled",
+          "12": "AC remote schedule",
+          "13": "Battery calibration"
         }
       },
       "windowstatusrearleft": {
