@@ -1321,7 +1321,7 @@
     },
     "number": {
       "max_soc": {
-        "name": "Maximaler Ladezustand"
+        "name": "Max. Ziel-Ladezustand"
       }
     },
     "cover": {
