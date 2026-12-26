@@ -46,6 +46,7 @@ from .const import (
     VERIFY_SSL,
     WEBSOCKET_USER_AGENT,
 )
+from .event_log import TOKEN, EventLog, error_code, masked_path
 from .helper import LogHelper, UrlHelper as helper
 
 _LOGGER = logging.getLogger(__name__)
@@ -64,6 +65,9 @@ class Oauth:
     CLIENT_ID = LOGIN_APP_ID_EU
     REDIRECT_URI = "rismycar://login-callback"
     SCOPE = "email profile ciam-uid phone openid offline_access"
+
+    # Set by the client, for the diagnostics report
+    event_log: EventLog | None = None
 
     def __init__(
         self,
@@ -572,8 +576,14 @@ class Oauth:
             token_info = self._add_custom_values_to_token_info(token_info)
             self._save_token_info(token_info)
             self.token = token_info
+            self._log_event("refreshed")
 
         return token_info
+
+    def _log_event(self, event: str, **details: Any) -> None:
+        """Add an event for the diagnostics report."""
+        if self.event_log is not None:
+            self.event_log.add(TOKEN, event, **details)
 
     async def async_get_cached_token(self):
         """Get a cached auth token."""
@@ -598,7 +608,11 @@ class Oauth:
                         _LOGGER.warning("Refresh token is missing - reauth required")
                         return None
 
-                    token_info = await self.async_refresh_access_token(token_info["refresh_token"], is_retry=False)
+                    try:
+                        token_info = await self.async_refresh_access_token(token_info["refresh_token"], is_retry=False)
+                    except (aiohttp.ClientError, TimeoutError) as err:
+                        self._log_event("refresh failed", error=type(err).__name__)
+                        raise
 
         self.token = token_info
         return token_info
@@ -671,6 +685,7 @@ class Oauth:
         async with self._session.request(method, url, data=data, **kwargs) as resp:
             if resp.status >= 400:
                 error_codes: tuple[str, ...] = ()
+                error_json = None
                 try:
                     error = await resp.text()
                     error_json = json.loads(error)
@@ -684,6 +699,14 @@ class Oauth:
                         error_message = f"Error requesting: {url} - 0 - {error}"
                 except (json.JSONDecodeError, KeyError):
                     error_message = f"Error requesting: {url} - 0 - {error}"
+
+                self._log_event(
+                    "request failed",
+                    request=masked_path(url),
+                    status=resp.status,
+                    error_code=error_code(error_json),
+                    empty_response=not error.strip(),
+                )
 
                 if resp.status == 429:
                     # Throttled: neither the credentials nor the token are wrong,

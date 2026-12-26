@@ -27,6 +27,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from custom_components.mbapi2020.client import Client  # noqa: E402
+from custom_components.mbapi2020.event_log import EventLog  # noqa: E402
 
 from .fixtures.build import SYNTH_FIN, SYNTH_PLATE, SYNTH_VIN  # noqa: E402
 
@@ -95,6 +96,7 @@ def make_client(
     client._vepupdates_timeout_seconds = 25
     client._vepupdates_time_first_message = None
     client.cars = {}
+    client.event_log = EventLog()
     client._capabilities_refresh_pending = set()
     client._vehicle_assignment_check_pending = False
 

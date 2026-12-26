@@ -11,6 +11,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from .const import CONF_EXCLUDED_CARS, DOMAIN, JSON_EXPORT_IGNORED_KEYS
+from .event_log import async_get_event_log
 from .helper import LogHelper as loghelper, MBJSONEncoder
 from .ws_pause import pause_enabled, pause_start_hour
 
@@ -86,6 +87,13 @@ async def async_get_config_entry_diagnostics(
         "start_hour": pause_start_hour(config_entry),
         "paused_until": paused_until.isoformat() if paused_until else None,
     }
+
+    websocket = getattr(domain.client, "websocket", None)
+    data["connection"] = {
+        "state": getattr(websocket, "connection_state", None),
+        "account_blocked": getattr(websocket, "account_blocked", None),
+    }
+    data["events"] = async_get_event_log(hass, config_entry.entry_id).as_dict()
 
     for car in domain.client.cars.values():
         masked_vin = _mask_vin_serial(car.finorvin)

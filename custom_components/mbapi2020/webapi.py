@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import traceback
+from typing import Any
 import uuid
 
 from aiohttp import ClientSession
@@ -27,6 +28,7 @@ from .const import (
     WIDGET_VEHICLEATTRIBUTES_USECASE,
 )
 from .errors import MBAuthError
+from .event_log import REST, EventLog, error_code, masked_path
 from .helper import LogHelper as loghelper, UrlHelper as helper
 from .oauth import Oauth
 from .proto import vehicle_events_pb2
@@ -36,6 +38,9 @@ LOGGER = logging.getLogger(__name__)
 
 class WebApi:
     """Define the API object."""
+
+    # Set by the client, for the diagnostics report
+    event_log: EventLog | None = None
 
     def __init__(
         self,
@@ -131,21 +136,28 @@ class WebApi:
                     return await resp.read()
 
         except ClientError as err:
+            self._log_failure(kwargs.get("url", url), status=getattr(err, "status", None), error=type(err).__name__)
             LOGGER.debug(traceback.format_exc())
             if not ignore_errors:
                 raise ClientError from err
 
             return []
-        except Exception:  # noqa: BLE001 - deliberate catch-all: this parses arbitrary
+        except Exception as err:  # noqa: BLE001 - deliberate catch-all: this parses arbitrary
             # API responses, so an unexpected TypeError/KeyError from a
             # malformed payload degrades to a None return rather than tearing
             # down setup. Kept broad for that reason.
+            self._log_failure(kwargs.get("url", url), error=type(err).__name__)
             LOGGER.debug(traceback.format_exc())
 
-    @staticmethod
-    async def _log_error_response(url: str, resp, ignore_errors: bool) -> None:
+    def _log_failure(self, url: str, **details: Any) -> None:
+        """Add a failed request for the diagnostics report."""
+        if self.event_log is not None:
+            self.event_log.add(REST, "request failed", request=masked_path(url), **details)
+
+    async def _log_error_response(self, url: str, resp, ignore_errors: bool) -> None:
         """Log an error response with its status and, when the body is JSON, its error code."""
         error = await resp.text()
+        error_json = None
         try:
             error_json = json.loads(error)
             if error_json:
@@ -157,6 +169,7 @@ class WebApi:
         except (json.JSONDecodeError, KeyError, TypeError):
             error_message = f"Error requesting: {url} - {resp.status} - 0 - {error}"
 
+        self._log_failure(url, status=resp.status, error_code=error_code(error_json), empty_response=not error.strip())
         LOGGER.error(error_message) if not ignore_errors else LOGGER.info(error_message)
 
     async def get_config(self):

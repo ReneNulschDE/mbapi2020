@@ -69,6 +69,7 @@ from .const import (
     SIGPOS_HORN_TYPES,
 )
 from .errors import MbapiError, MBAuthError
+from .event_log import COMMANDS, CONNECTION, EventLog, async_get_event_log
 from .helper import LogHelper as loghelper
 from .oauth import Oauth
 from .repairs import assigned_vins, async_manage_vehicle_unassigned_issues
@@ -312,6 +313,8 @@ class Client:
         self._vepupdates_timeout_seconds: int = 25
         self._vepupdates_time_first_message: datetime | None = None
         self.app_version = AppVersionManager(self._region)
+        # The config flow uses a client without an entry
+        self.event_log: EventLog = async_get_event_log(hass, config_entry.entry_id) if config_entry else EventLog()
 
         self.oauth: Oauth = Oauth(
             hass=self._hass,
@@ -321,6 +324,7 @@ class Client:
             app_version=self.app_version,
         )
         self.oauth.session_id = self.session_id
+        self.oauth.event_log = self.event_log
         self.webapi: WebApi = WebApi(
             self._hass,
             session=session,
@@ -329,6 +333,7 @@ class Client:
             app_version=self.app_version,
         )
         self.webapi.session_id = self.session_id
+        self.webapi.event_log = self.event_log
         self.charging_transactions = ChargingTransactions(self)
         self.websocket: Websocket = Websocket(
             hass=self._hass,
@@ -338,6 +343,7 @@ class Client:
             ignition_states=self.ignition_states,
             app_version=self.app_version,
         )
+        self.websocket.event_log = self.event_log
 
         self.cars: dict[str, Car] = {}
         # VINs with a capabilities refresh scheduled but not yet run
@@ -666,7 +672,25 @@ class Client:
         if not update_mode:
             car.entry_setup_complete = True
 
+        ignition = self._valid_value(car.odometer, "ignitionstate")
+        online = self._valid_value(car.odometer, "vehicleDataConnectionState")
+        if ignition is not None or online is not None:
+            self.event_log.add_change(
+                CONNECTION,
+                "vehicle state",
+                car.finorvin,
+                car=loghelper.Mask_VIN(car.finorvin),
+                ignition=ignition,
+                online=online,
+            )
+
         self.cars[car.finorvin] = car
+
+    @staticmethod
+    def _valid_value(group: Any, attribute: str) -> str | None:
+        """Return the value of a car attribute as text, None without a valid one."""
+        value = getattr(group, attribute, None)
+        return str(value.value) if value is not None and value.retrievalstatus == "VALID" else None
 
     def _get_car_values(self, car_detail, vin, class_instance, options, update):
         # Define handlers for specific options and the generic case
@@ -2085,6 +2109,14 @@ class Client:
                                         command_error_message,
                                     )
 
+                            self.event_log.add(
+                                COMMANDS,
+                                "status",
+                                car=loghelper.Mask_VIN(vin),
+                                command=command_type,
+                                state=command_state,
+                                error_code=command_error_code or None,
+                            )
                             current_car = self.cars.get(vin)
 
                             if current_car:
@@ -3481,7 +3513,14 @@ class Client:
     async def execute_car_command(self, message):
         """Execute a car command."""
         LOGGER.debug("execute_car_command - ws-connection: %s", self.websocket.connection_state)
-        await self.websocket.call(message.SerializeToString(), car_command=True)
+        request = message.commandRequest
+        details = {"car": loghelper.Mask_VIN(request.vin), "command": request.WhichOneof("command")}
+        try:
+            await self.websocket.call(message.SerializeToString(), car_command=True)
+        except HomeAssistantError as err:
+            self.event_log.add(COMMANDS, "not sent", **details, error=type(err).__name__)
+            raise
+        self.event_log.add(COMMANDS, "sent", **details)
 
     def _schedule_capabilities_refresh(self, vin: str) -> None:
         """Fetch the command capabilities of a car again, once per burst of pushes."""

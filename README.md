@@ -408,6 +408,17 @@ positionHeading
       severity: WARNING
   ```
 
+### Diagnostics Report
+
+Download it under Settings → Devices & services → MercedesME 2020 → three-dot menu → Download diagnostics. Besides the data of the cars, `events` holds the last 100 events of each kind since the last start of Home Assistant:
+
+- `connection`: websocket connected or closed with the reason, ignition and online state of the car
+- `rest`: failed requests with the status code
+- `token`: token refreshes, failed login requests
+- `commands`: commands sent and the state the car reported
+
+The events contain no positions and no response texts, VINs are masked.
+
 ### Diagnostic Sensors
 
 [Diagnostic sensors](https://www.home-assistant.io/blog/2021/11/03/release-202111/#entity-categorization) are hidden by default, check the devices page to see the current values

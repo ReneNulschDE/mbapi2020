@@ -8,6 +8,7 @@ import contextlib  # NEW
 from datetime import datetime, timezone
 import logging
 import time
+from typing import Any
 import uuid
 
 from aiohttp import ClientSession, WSMsgType, WSServerHandshakeError, client_exceptions
@@ -29,6 +30,7 @@ from .const import (
     WEBSOCKET_USER_AGENT,
 )
 from .errors import MBAuthError
+from .event_log import CONNECTION, EventLog
 from .helper import LogHelper as loghelper, UrlHelper as helper, Watchdog
 from .oauth import Oauth
 from .proto import vehicle_events_pb2
@@ -59,6 +61,8 @@ class Websocket:
     """Define the websocket."""
 
     _instance_counter: int = 0
+    # Set by the client, for the diagnostics report
+    event_log: EventLog | None = None
 
     def __init__(
         self,
@@ -137,6 +141,11 @@ class Websocket:
         self._unloaded: bool = False
         # End of the daily websocket pause (ws_pause.py); no handshake may happen before it.
         self.paused_until: datetime | None = None
+
+    def _log_event(self, event: str, **details: Any) -> None:
+        """Add an event for the diagnostics report."""
+        if self.event_log is not None:
+            self.event_log.add(CONNECTION, event, **details)
 
     @property
     def is_paused(self) -> bool:
@@ -277,6 +286,7 @@ class Websocket:
 
         # Dann WebSocket-Verbindung ordentlich schließen (gegen Cancel geschützt)
         if self._connection is not None and not self._connection.closed:
+            self._log_event("closed by the integration")
             try:
                 self._LOGGER.debug("Closing WebSocket connection...")
                 await asyncio.shield(
@@ -319,6 +329,7 @@ class Websocket:
             return
 
         if any(self._ignition_states.values()):
+            self._log_event("no message received, kept open: ignition is on")
             self._LOGGER.debug(
                 "initiatiate_connection_disconnect_with_reconnect canceled - Reason: ignitions_state: %s",
                 [loghelper.Mask_VIN(key) for key, value in self._ignition_states.items() if value],
@@ -326,6 +337,7 @@ class Websocket:
             await self._watchdog.trigger()
             return
 
+        self._log_event("no message received", seconds=self._watchdog.timeout)
         # Verhindere Reentrancy: weitere Trigger sofort unterbinden, aber laufenden Task nicht killen
         self.is_stopping = True
         loop = asyncio.get_running_loop()
@@ -487,6 +499,7 @@ class Websocket:
                 await self._websocket_handler(session)
             except client_exceptions.ClientConnectionError as cce:  # noqa: PERF203
                 self._LOGGER.error("Could not connect: %s, retry in %s seconds...", cce, retry_in)
+                self._log_event("connect failed", error=type(cce).__name__, retry_in=retry_in)
                 self._LOGGER.debug(cce)
                 self.connection_state = STATE_RECONNECTING
                 await asyncio.sleep(retry_in)
@@ -494,6 +507,7 @@ class Websocket:
                 self.ws_connect_retry_counter += 1
             except ConnectionResetError as cce:
                 self._LOGGER.info("Connection reseted: %s, retry in %s seconds...", cce, retry_in)
+                self._log_event("connect failed", error=type(cce).__name__, retry_in=retry_in)
                 self._LOGGER.debug(cce)
                 self.connection_state = STATE_RECONNECTING
                 await asyncio.sleep(retry_in)
@@ -526,9 +540,11 @@ class Websocket:
                                 try:
                                     await self.oauth.async_login_new(username, password)
                                     self._LOGGER.info("Relogin successful after 429")
+                                    self._log_event("login after 429 successful")
                                     self._relogin_429_attempts = MAX_RELOGIN_ATTEMPTS
                                 except Exception as relogin_err:  # noqa: BLE001 - relogin failure is counted and retried, never fatal
                                     self._relogin_429_attempts += 1
+                                    self._log_event("login after 429 failed", error=type(relogin_err).__name__)
                                     self._LOGGER.error(
                                         "Relogin after 429 failed (attempt %d/%d): %s",
                                         self._relogin_429_attempts,
@@ -538,11 +554,13 @@ class Websocket:
 
                 self.ws_connect_retry_counter += 1
                 self.connection_state = STATE_RECONNECTING
+                self._log_event("connect refused", status=error.status, retry_in=retry_in)
                 await asyncio.sleep(retry_in)
                 retry_in = 10 * self.ws_connect_retry_counter * self.ws_connect_retry_counter
             except Exception as error:  # noqa: BLE001 - the reconnect backoff catch-all; every error type
                 # must reach the sleep and retry, not escape the loop
                 self._LOGGER.error("Other error: %s (%s)", error, type(error).__name__)
+                self._log_event("connect failed", error=type(error).__name__, retry_in=retry_in)
                 self.connection_state = STATE_RECONNECTING
                 await asyncio.sleep(retry_in)
                 retry_in = retry_in * 2 if retry_in < 120 else 120
@@ -558,6 +576,7 @@ class Websocket:
         self._LOGGER.debug("Connecting to %s", websocket_url)
         self._connection = await session.ws_connect(websocket_url, **kwargs)
         self._LOGGER.debug("Connected to mercedes websocket at %s", websocket_url)
+        self._log_event("connected")
 
         # Always reset to initial timeout for each new connection (including reconnects)
         self._connection_start_time = asyncio.get_running_loop().time()
@@ -582,9 +601,12 @@ class Websocket:
             # Wichtig: alle Close-Varianten sauber behandeln
             if msg.type in (WSMsgType.CLOSE, WSMsgType.CLOSING, WSMsgType.CLOSED):
                 self._LOGGER.debug("websocket connection is closing (%s)", msg.type)
+                if not self.is_stopping:
+                    self._log_event("closed by the server", code=self._connection.close_code)
                 break
             if msg.type == WSMsgType.ERROR:
                 self._LOGGER.debug("websocket connection is closing - message type error.")
+                self._log_event("connection lost", error=type(msg.data).__name__)
                 break
             if msg.type == WSMsgType.BINARY:
                 self._queue.put_nowait(msg.data)
