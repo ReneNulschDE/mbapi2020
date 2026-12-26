@@ -1135,6 +1135,23 @@
       "gainedrange": {
         "name": "Range gained since start of charging"
       },
+      "hvbatteryprecondstate": {
+        "name": "Battery preconditioning",
+        "state": {
+          "inactive": "Inactive",
+          "heating_active": "Heating",
+          "heating_successful": "Heating completed",
+          "heating_not_sufficient": "Heating not sufficient",
+          "heating_recommendation": "Heating recommended",
+          "cooling_active": "Cooling",
+          "cooling_successful": "Cooling completed",
+          "cooling_not_sufficient": "Cooling not sufficient",
+          "cooling_recommendation": "Cooling recommended"
+        }
+      },
+      "hvbatteryprecondduration": {
+        "name": "Battery preconditioning time remaining"
+      },
       "hvbatterystateofhealth": {
         "name": "Battery state of health"
       },

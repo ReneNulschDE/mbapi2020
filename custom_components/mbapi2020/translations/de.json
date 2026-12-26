@@ -1107,6 +1107,23 @@
       "gainedrange": {
         "name": "Gewonnene Reichweite seit Ladebeginn"
       },
+      "hvbatteryprecondstate": {
+        "name": "Batterie-Vorkonditionierung",
+        "state": {
+          "inactive": "Inaktiv",
+          "heating_active": "Heizen",
+          "heating_successful": "Heizen abgeschlossen",
+          "heating_not_sufficient": "Heizen nicht ausreichend",
+          "heating_recommendation": "Heizen empfohlen",
+          "cooling_active": "Kühlen",
+          "cooling_successful": "Kühlen abgeschlossen",
+          "cooling_not_sufficient": "Kühlen nicht ausreichend",
+          "cooling_recommendation": "Kühlen empfohlen"
+        }
+      },
+      "hvbatteryprecondduration": {
+        "name": "Restzeit Batterie-Vorkonditionierung"
+      },
       "hvbatterystateofhealth": {
         "name": "Hochvoltbatterie-Zustand"
       },
