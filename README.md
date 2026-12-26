@@ -333,6 +333,33 @@ positionHeading
     list that only covers home charging of roughly the last 30 days. A session that cannot
     be assigned is not counted. This case is untested, feedback is welcome.
 
+- Battery state of health (%)
+
+  Internal Name: hvbatterystateofhealth
+
+- Days until service
+
+  ```
+  Internal Name: serviceintervaldays
+
+  attributes:
+  serviceintervaldistance
+  ```
+
+- Range gained since start of charging
+
+  Internal Name: gainedrange
+
+- Charging error
+
+  ```
+  Internal Name: chargingerrordetails
+
+  The state is the number the car sends, the frontend shows its text. The most common values:
+  "0"       no error
+  "14"      no information
+  ```
+
 - Smart Charging
 
   Four sensors for cars whose charging is managed by a provider. A car without that
