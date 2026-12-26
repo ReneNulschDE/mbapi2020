@@ -73,6 +73,7 @@ from .event_log import COMMANDS, CONNECTION, EventLog, async_get_event_log
 from .helper import LogHelper as loghelper
 from .oauth import Oauth
 from .repairs import assigned_vins, async_manage_vehicle_unassigned_issues
+from .vehicle_refresh import REFRESH_STATE_FAILURE, VehicleStatusRefresh, refresh_eligible, refresh_state_name
 from .vsu_helper import normalize_vsu_car
 from .webapi import WebApi
 from .websocket import Websocket
@@ -349,6 +350,7 @@ class Client:
         # VINs with a capabilities refresh scheduled but not yet run
         self._capabilities_refresh_pending: set[str] = set()
         self._vehicle_assignment_check_pending: bool = False
+        self._vehicle_refresh = VehicleStatusRefresh()
 
     @property
     def pin(self) -> str:
@@ -507,15 +509,20 @@ class Client:
             return ack_command
 
         if msg_type == "refresh_vehicle_status_update":
-            # The answer to a refresh_vehicle_status request. The component sends
-            # none, but the backend may still deliver one, and the app acks it.
+            # The answer to a refresh_vehicle_status request. The backend walks
+            # state from ACKED to SUCCESS or FAILURE, and the app acks each.
             self._write_debug_output(data, "rvs")
             update = data.refresh_vehicle_status_update
-            LOGGER.debug(
-                "refresh_vehicle_status_update state: %s, Sequence: %s",
-                update.state,
+            elapsed = self._vehicle_refresh.elapsed()
+            state_name = refresh_state_name(update.state)
+            LOGGER.info(
+                "refresh_vehicle_status_update state: %s, Sequence: %s, elapsed: %s",
+                state_name,
                 update.sequence_number,
+                f"{elapsed:.2f}s" if elapsed is not None else "n/a",
             )
+            if update.state == REFRESH_STATE_FAILURE:
+                self._vehicle_refresh.finish()
             ack_command = client_pb2.ClientMessage()
             ack_command.acknowledge_refresh_vehicle_status_updates.sequence_number = update.sequence_number
             return ack_command
@@ -1984,6 +1991,14 @@ class Client:
         for vin, vsu_car in cars.items():
             if vin in self.excluded_cars:
                 continue
+
+            refresh_elapsed = self._vehicle_refresh.data_received(vin)
+            if refresh_elapsed is not None:
+                LOGGER.info(
+                    "refresh_vehicle_status data received for %s after %.2fs",
+                    loghelper.Mask_VIN(vin),
+                    refresh_elapsed,
+                )
 
             current_car = normalize_vsu_car(vsu_car)
 
@@ -3509,6 +3524,26 @@ class Client:
 
         await self.execute_car_command(message)
         LOGGER.info("End windows_move for vin %s", loghelper.Mask_VIN(vin))
+
+    async def refresh_vehicle_status(self, vin: str) -> None:
+        """Request an on-demand vehicle status refresh over the websocket (debug service)."""
+        car = self.cars.get(vin)
+        if car is None:
+            raise ServiceValidationError(f"Unknown vehicle VIN: {loghelper.Mask_VIN(vin)}")
+        if not refresh_eligible(car.masterdata):
+            raise ServiceValidationError(
+                "On-demand vehicle status refresh requires vehicleConnectivity == 'BUILTIN'"
+            )
+        self._vehicle_refresh.check()
+        message = client_pb2.ClientMessage()
+        message.refresh_vehicle_status.fin_or_vin = vin
+        self._vehicle_refresh.start(vin)
+        try:
+            await self.websocket.call(message.SerializeToString(), car_command=True)
+        except Exception:
+            self._vehicle_refresh.abort()
+            raise
+        LOGGER.info("Sent refresh_vehicle_status for vin %s", loghelper.Mask_VIN(vin))
 
     async def execute_car_command(self, message):
         """Execute a car command."""
