@@ -513,7 +513,8 @@ class Client:
             # state from ACKED to SUCCESS or FAILURE, and the app acks each.
             self._write_debug_output(data, "rvs")
             update = data.refresh_vehicle_status_update
-            elapsed = self._vehicle_refresh.elapsed()
+            refresh = getattr(self, "_vehicle_refresh", None)
+            elapsed = refresh.elapsed() if refresh is not None else None
             state_name = refresh_state_name(update.state)
             LOGGER.info(
                 "refresh_vehicle_status_update state: %s, Sequence: %s, elapsed: %s",
@@ -521,8 +522,8 @@ class Client:
                 update.sequence_number,
                 f"{elapsed:.2f}s" if elapsed is not None else "n/a",
             )
-            if update.state == REFRESH_STATE_FAILURE:
-                self._vehicle_refresh.finish()
+            if update.state == REFRESH_STATE_FAILURE and refresh is not None:
+                refresh.finish()
             ack_command = client_pb2.ClientMessage()
             ack_command.acknowledge_refresh_vehicle_status_updates.sequence_number = update.sequence_number
             return ack_command
@@ -1992,7 +1993,8 @@ class Client:
             if vin in self.excluded_cars:
                 continue
 
-            refresh_elapsed = self._vehicle_refresh.data_received(vin)
+            refresh = getattr(self, "_vehicle_refresh", None)
+            refresh_elapsed = refresh.data_received(vin) if refresh is not None else None
             if refresh_elapsed is not None:
                 LOGGER.info(
                     "refresh_vehicle_status data received for %s after %.2fs",
