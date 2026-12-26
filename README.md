@@ -344,6 +344,20 @@ positionHeading
     list that only covers home charging of roughly the last 30 days. A session that cannot
     be assigned is not counted. This case is untested, feedback is welcome.
 
+- Battery preconditioning
+
+  ```
+  Internal Name: hvbatteryprecondstate
+
+  What the car does to bring the HV battery to the temperature for fast charging:
+  inactive, heating_active, heating_successful, heating_not_sufficient, heating_recommendation
+  and the same for cooling
+  ```
+
+- Battery preconditioning time remaining (minutes)
+
+  Internal Name: hvbatteryprecondduration
+
 - Battery state of health (%)
 
   Internal Name: hvbatterystateofhealth

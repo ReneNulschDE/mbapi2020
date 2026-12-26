@@ -131,6 +131,8 @@ ELECTRIC_OPTIONS = [
     "chargingPredictionMaxSocRange",
     "chargingErrorDetails",
     "gainedRangeSinceStartOfCharging",
+    "hvBatteryPrecondDuration",
+    "hvBatteryPrecondState",
     "hvBatteryStateOfHealth",
     "selectedChargeProgram",
     "maxrange",

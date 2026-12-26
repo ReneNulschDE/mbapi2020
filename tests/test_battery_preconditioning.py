@@ -1,0 +1,122 @@
+"""Sensors for the preconditioning of the HV battery."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from custom_components.mbapi2020.const import SENSORS
+from custom_components.mbapi2020.proto import vehicle_events_pb2
+from custom_components.mbapi2020.sensor import _create_sensor_if_eligible
+from homeassistant.const import STATE_UNKNOWN, UnitOfTime
+
+from .conftest import REPO_ROOT, SYNTH_VIN, make_client
+from .fixtures.build import build_vehicle_status_updates
+
+TIMESTAMP = 1798288384
+STATE = "hvbatteryprecondstate"
+DURATION = "hvbatteryprecondduration"
+STATE_VALUE = vehicle_events_pb2.VehicleStatusUpdate.DESCRIPTOR.fields_by_name[
+    "hv_battery_precond_state"
+].message_type.fields_by_name["value"]
+
+
+def number(side: str, name: str) -> int:
+    """Return the number of a state of the charging or the discharging side."""
+    return STATE_VALUE.message_type.fields_by_name[side].enum_type.values_by_name[name].number
+
+
+class PreconditionedCar:
+    """A car that receives messages about the preconditioning."""
+
+    def __init__(self) -> None:
+        """Initialize."""
+        self.client = make_client()
+        self.full_update = True
+
+    def receive(
+        self, side: str = "charging", state: str | None = None, minutes: int | None = None, status: str | None = None
+    ) -> None:
+        """Receive a message; as in the real ones, an inactive state and 0 minutes are left out."""
+        message = build_vehicle_status_updates()
+        update = message.vehicle_status_updates.vehicle_status_updates[SYNTH_VIN]
+        update.full_update = self.full_update
+        self.full_update = False
+        for attribute in (update.hv_battery_precond_state, update.hv_battery_precond_duration):
+            attribute.metadata.timestamp.seconds = TIMESTAMP
+            if status:
+                attribute.metadata.status = vehicle_events_pb2.AttributeStatus.Value(status)
+        if not status:
+            update.hv_battery_precond_state.value.SetInParent()
+        if state:
+            setattr(update.hv_battery_precond_state.value, side, number(side, state))
+        if minutes:
+            update.hv_battery_precond_duration.value = minutes
+        self.client._process_vehicle_status_updates(message)
+
+    def sensor(self, key: str):
+        """Return the sensor with its state read, None when the car does not get it."""
+        coordinator = SimpleNamespace(
+            hass=None, client=self.client, config_entry=SimpleNamespace(options={}), last_update_success=True
+        )
+        sensor = _create_sensor_if_eligible(key, SENSORS[key], self.client.cars[SYNTH_VIN], coordinator)
+        if sensor:
+            sensor._state = sensor._get_car_value(
+                sensor._feature_name, sensor._object_name, sensor._attrib_name, "error"
+            )
+        return sensor
+
+
+def test_heating_before_fast_charging() -> None:
+    """The course a real car reported: inactive, heating with a falling time, inactive."""
+    car = PreconditionedCar()
+    states = []
+    for state, minutes in (
+        (None, None),
+        ("CHARGING_HEATING_ACTIVE", 43),
+        ("CHARGING_HEATING_ACTIVE", 21),
+        (None, None),
+    ):
+        car.receive(state=state, minutes=minutes)
+        states.append((car.sensor(STATE).state, int(car.sensor(DURATION).state)))
+
+    assert states == [("inactive", 0), ("heating_active", 43), ("heating_active", 21), ("inactive", 0)]
+    assert car.sensor(DURATION).unit_of_measurement == UnitOfTime.MINUTES
+
+
+def test_discharging_side() -> None:
+    """The battery can be conditioned for driving as well, which is reported in the other field."""
+    car = PreconditionedCar()
+    car.receive(side="discharging", state="DISCHARGING_COOLING_ACTIVE")
+
+    assert car.sensor(STATE).state == "cooling_active"
+
+
+@pytest.mark.parametrize("key", [STATE, DURATION])
+def test_without_a_value(key: str) -> None:
+    """An invalid value is unknown, and a car without the attributes gets no sensors."""
+    car = PreconditionedCar()
+    car.receive(status="VALUE_INVALID")
+    assert car.sensor(key).state == STATE_UNKNOWN
+
+    car = PreconditionedCar()
+    car.receive(status="VALUE_NOT_AVAILABLE")
+    assert car.sensor(key) is None
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_every_state_has_a_text(language: str) -> None:
+    """The texts cover all states of both fields."""
+    path = Path(REPO_ROOT, "custom_components", "mbapi2020", "translations", f"{language}.json")
+    texts = json.loads(path.read_text(encoding="utf-8"))["entity"]["sensor"][STATE]["state"]
+    names = {
+        value.name.removeprefix(f"{side.upper()}_").lower()
+        for side in ("charging", "discharging")
+        for value in STATE_VALUE.message_type.fields_by_name[side].enum_type.values
+    }
+
+    # Inactive is left out of a message, its different names never arrive
+    assert set(texts) == names - {"heating_inactive"} | {"inactive"}

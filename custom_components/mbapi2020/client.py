@@ -704,6 +704,7 @@ class Client:
             "chargingPowerRestriction": self._get_car_values_handle_charging_power_restriction,
             "chargingPredictionMaxSocRange": self._get_car_values_handle_charging_prediction_range,
             "endofchargetime": self._get_car_values_handle_endofchargetime,
+            "hvBatteryPrecondState": self._get_car_values_handle_hv_battery_precond_state,
             "nextDepartureTime": self._get_car_values_handle_next_departure_time,
             "precondStatus": self._get_car_values_handle_precond_status,
             "smartChargingError": self._get_car_values_handle_smart_charging,
@@ -1005,6 +1006,29 @@ class Client:
             value=value,
             retrievalstatus=status,
             timestamp=time_stamp,
+            display_value=None,
+            unit=None,
+        )
+
+    def _get_car_values_handle_hv_battery_precond_state(self, car_detail, class_instance, option, update, vin: str):
+        """Return what the preconditioning of the HV battery does, such as heating_active.
+
+        The car reports it separately for charging and for discharging. Proto3
+        leaves an inactive one out of the message, so none of them means inactive.
+        """
+        curr = car_detail.get("attributes", {}).get("hvBatteryPrecondState")
+        if not curr:
+            return None
+
+        value = curr.get("value")
+        if isinstance(value, dict):
+            state = value.get("charging") or value.get("discharging") or "INACTIVE"
+            value = state.removeprefix("DISCHARGING_").removeprefix("CHARGING_").lower()
+
+        return CarAttribute(
+            value=value,
+            retrievalstatus=curr.get("status", "VALID"),
+            timestamp=curr.get("timestamp", 0),
             display_value=None,
             unit=None,
         )
