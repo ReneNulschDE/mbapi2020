@@ -662,21 +662,39 @@
         "name": "Ladevorgang aktiv"
       },
       "decklidstatus": {
-        "name": "Kofferraumklappe"
+        "name": "Kofferraum"
       },
       "doorlockstatusdecklid": {
-        "name": "Kofferraumklappenschloss"
+        "name": "Kofferraumverriegelung"
       },
       "vehicleonline": {
         "name": "Fahrzeug online"
       },
       "hvbatterythermalwarning": {
         "name": "Warnung Überhitzung Hochvoltbatterie"
+      },
+      "warningbrakefluid": {
+        "name": "Warnung Bremsflüssigkeit"
+      },
+      "warningwashwater": {
+        "name": "Warnung Wischwasser"
+      },
+      "parkbrakestatus": {
+        "name": "Parkbremse"
+      },
+      "preclimatestatus": {
+        "name": "Status Vorklimatisierung"
+      },
+      "windowstatusoverall": {
+        "name": "Fenster geschlossen"
+      },
+      "tirewarninglamp": {
+        "name": "Reifenwarnung"
       }
     },
     "sensor": {
       "chargingpowerecolimit": {
-        "name": "Ladeleistungsbegrenzung"
+        "name": "Maximale Ladeleistung"
       },
       "auxheatstatus": {
         "state": {
@@ -738,6 +756,7 @@
         }
       },
       "chargeflapstate": {
+        "name": "Ladeklappe",
         "state": {
           "open": "Offen",
           "closed": "Geschlossen",
@@ -746,6 +765,7 @@
         }
       },
       "chargingstatus": {
+        "name": "Ladestatus",
         "state": {
           "0": "Lädt",
           "1": "Ladevorgang beendet",
@@ -774,6 +794,7 @@
         }
       },
       "ignitionstate": {
+        "name": "Zündung",
         "state": {
           "0": "Verriegelt",
           "1": "Aus",
@@ -791,6 +812,7 @@
         "state_attributes": {}
       },
       "lock": {
+        "name": "Status Fahrzeugverriegelung",
         "state": {
           "0": "Entriegelt",
           "1": "Intern verriegelt",
@@ -924,6 +946,7 @@
         "state_attributes": {}
       },
       "starterbatterystate": {
+        "name": "12 V Batterie",
         "state": {
           "0": "Grün",
           "1": "Gelb",
@@ -933,6 +956,7 @@
         }
       },
       "tcuconnectionstatelowchannel": {
+        "name": "Fahrzeugverbindung",
         "state": {
           "0": "Unbekannt",
           "1": "Verbunden",
@@ -942,6 +966,7 @@
         }
       },
       "tirewarningsrdk": {
+        "name": "Reifendruckkontrolle",
         "state": {
           "0": "Keine Warnung",
           "1": "Leichte Warnung",
@@ -950,6 +975,7 @@
         }
       },
       "selectedchargeprogram": {
+        "name": "Ladeprogramm",
         "state": {
           "0": "Standard",
           "2": "Zuhause",
@@ -958,6 +984,7 @@
         }
       },
       "windowstatusrearleft": {
+        "name": "Fensterstatus hinten links",
         "state": {
           "0": "Zwischenposition",
           "1": "Offen",
@@ -968,6 +995,7 @@
         }
       },
       "windowstatusrearright": {
+        "name": "Fensterstatus hinten rechts",
         "state": {
           "0": "Zwischenposition",
           "1": "Offen",
@@ -978,6 +1006,7 @@
         }
       },
       "windowstatusfrontright": {
+        "name": "Fensterstatus vorne rechts",
         "state": {
           "0": "Zwischenposition",
           "1": "Offen",
@@ -988,6 +1017,7 @@
         }
       },
       "windowstatusfrontleft": {
+        "name": "Fensterstatus vorne links",
         "state": {
           "0": "Zwischenposition",
           "1": "Offen",
@@ -1038,13 +1068,105 @@
         "name": "Gewonnene Reichweite seit Ladebeginn"
       },
       "hvbatterystateofhealth": {
-        "name": "Batteriegesundheit"
+        "name": "Hochvoltbatterie-Zustand"
       },
       "serviceintervaldays": {
         "name": "Tage bis zum Service"
       },
       "serviceintervaldistance": {
         "name": "Strecke bis zum Service"
+      },
+      "soc": {
+        "name": "Ladezustand"
+      },
+      "rangeelectrickm": {
+        "name": "Elektrische Reichweite"
+      },
+      "chargingpredictionmaxsocrange": {
+        "name": "Reichweite bei maximalem Ladezustand"
+      },
+      "chargingpowerkw": {
+        "name": "Ladeleistung"
+      },
+      "endofchargetime": {
+        "name": "Ladeende"
+      },
+      "chargeinletcoupler": {
+        "name": "Ladekabel",
+        "state": {
+          "plugged": "Eingesteckt",
+          "defect": "Defekt"
+        }
+      },
+      "chargeinletlock": {
+        "name": "Ladekabelverriegelung",
+        "state": {
+          "locked": "Verriegelt",
+          "unlocked": "Entriegelt"
+        }
+      },
+      "smartcharginglocation": {
+        "name": "Standort für intelligentes Laden"
+      },
+      "smartchargingstation": {
+        "name": "Ladestation für intelligentes Laden"
+      },
+      "smartchargingstrategy": {
+        "name": "Strategie für intelligentes Laden"
+      },
+      "odometer": {
+        "name": "Kilometerstand"
+      },
+      "distancestart": {
+        "name": "Gefahrene Strecke ab Start"
+      },
+      "distancereset": {
+        "name": "Gefahrene Strecke ab Reset"
+      },
+      "averagespeedstart": {
+        "name": "Durchschnittsgeschwindigkeit ab Start"
+      },
+      "averagespeedreset": {
+        "name": "Durchschnittsgeschwindigkeit ab Reset"
+      },
+      "electricconsumptionstart": {
+        "name": "Durchschnittsverbrauch Strom ab Start"
+      },
+      "electricconsumptionreset": {
+        "name": "Durchschnittsverbrauch Strom ab Reset"
+      },
+      "ecoscoreaccel": {
+        "name": "ECO-Bewertung Beschleunigung"
+      },
+      "ecoscoreconst": {
+        "name": "ECO-Bewertung konstante Fahrt"
+      },
+      "ecoscorefreewhl": {
+        "name": "ECO-Bewertung Ausrollen"
+      },
+      "ecoscorebonusrange": {
+        "name": "Bonusreichweite durch ECO-Fahrweise"
+      },
+      "tirepressurefrontleft": {
+        "name": "Reifendruck vorne links"
+      },
+      "tirepressurefrontright": {
+        "name": "Reifendruck vorne rechts"
+      },
+      "tirepressurerearleft": {
+        "name": "Reifendruck hinten links"
+      },
+      "tirepressurerearright": {
+        "name": "Reifendruck hinten rechts"
+      },
+      "car": {
+        "name": "Fahrzeug"
+      },
+      "data_mode": {
+        "name": "Datenmodus"
+      },
+      "rcp_features": {
+        "name": "RCP-Funktionen"
       }
     },
     "switch": {
@@ -1067,6 +1189,41 @@
       },
       "btn_sigpos_start_now": {
         "name": "Signallicht blinken"
+      },
+      "btn_windows_ventilate": {
+        "name": "Fenster lüften"
+      }
+    },
+    "lock": {
+      "lock": {
+        "name": "Fahrzeugverriegelung"
+      }
+    },
+    "device_tracker": {
+      "tracker": {
+        "name": "Standort"
+      }
+    },
+    "number": {
+      "max_soc": {
+        "name": "Maximaler Ladezustand"
+      }
+    },
+    "cover": {
+      "windows": {
+        "name": "Fenster"
+      },
+      "window_front_left": {
+        "name": "Fenster vorne links"
+      },
+      "window_front_right": {
+        "name": "Fenster vorne rechts"
+      },
+      "window_rear_left": {
+        "name": "Fenster hinten links"
+      },
+      "window_rear_right": {
+        "name": "Fenster hinten rechts"
       }
     }
   },

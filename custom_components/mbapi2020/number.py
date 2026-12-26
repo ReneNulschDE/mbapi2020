@@ -50,6 +50,7 @@ NUMBER_DESCRIPTIONS: list[MercedesMeNumberEntityDescription] = [
     MercedesMeNumberEntityDescription(
         key="max_soc",
         translation_key="max_soc",
+        name="Target state of charge",
         device_class=NumberDeviceClass.BATTERY,
         mode=NumberMode.SLIDER,
         native_unit_of_measurement=PERCENTAGE,

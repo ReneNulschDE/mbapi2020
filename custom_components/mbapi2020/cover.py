@@ -59,6 +59,7 @@ WINDOW_COVER_DESCRIPTIONS: list[MercedesMeCoverEntityDescription] = [
     MercedesMeCoverEntityDescription(
         key="windows",
         translation_key="windows",
+        name="Windows",
         device_class=CoverDeviceClass.WINDOW,
         status_attribute="windowStatusOverall",
         position_args_fn=_all_windows_position_args,
@@ -69,6 +70,7 @@ WINDOW_COVER_DESCRIPTIONS: list[MercedesMeCoverEntityDescription] = [
     MercedesMeCoverEntityDescription(
         key="window_front_left",
         translation_key="window_front_left",
+        name="Window front left",
         device_class=CoverDeviceClass.WINDOW,
         status_attribute="windowstatusfrontleft",
         position_args_fn=lambda position: {
@@ -82,6 +84,7 @@ WINDOW_COVER_DESCRIPTIONS: list[MercedesMeCoverEntityDescription] = [
     MercedesMeCoverEntityDescription(
         key="window_front_right",
         translation_key="window_front_right",
+        name="Window front right",
         device_class=CoverDeviceClass.WINDOW,
         status_attribute="windowstatusfrontright",
         position_args_fn=lambda position: {
@@ -95,6 +98,7 @@ WINDOW_COVER_DESCRIPTIONS: list[MercedesMeCoverEntityDescription] = [
     MercedesMeCoverEntityDescription(
         key="window_rear_left",
         translation_key="window_rear_left",
+        name="Window rear left",
         device_class=CoverDeviceClass.WINDOW,
         status_attribute="windowstatusrearleft",
         position_args_fn=lambda position: {
@@ -108,6 +112,7 @@ WINDOW_COVER_DESCRIPTIONS: list[MercedesMeCoverEntityDescription] = [
     MercedesMeCoverEntityDescription(
         key="window_rear_right",
         translation_key="window_rear_right",
+        name="Window rear right",
         device_class=CoverDeviceClass.WINDOW,
         status_attribute="windowstatusrearright",
         position_args_fn=lambda position: {
