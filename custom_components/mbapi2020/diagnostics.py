@@ -10,7 +10,7 @@ from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from .const import DOMAIN, JSON_EXPORT_IGNORED_KEYS
+from .const import CONF_EXCLUDED_CARS, DOMAIN, JSON_EXPORT_IGNORED_KEYS
 from .helper import LogHelper as loghelper, MBJSONEncoder
 from .ws_pause import pause_enabled, pause_start_hour
 
@@ -23,6 +23,19 @@ def _mask_vin_serial(vin: str) -> str:
     This is the format the log uses as well, see Mask_VIN.
     """
     return loghelper.Mask_VIN(vin)
+
+
+def _mask_excluded_cars(entry: dict[str, Any]) -> dict[str, Any]:
+    """Return the entry with the VINs of the excluded cars masked.
+
+    The option is free text, usually a comma-separated list. The separators
+    stay, because a wrong one is a reason why a car is not excluded.
+    """
+    options = entry.get("options") or {}
+    if not (excluded := options.get(CONF_EXCLUDED_CARS)):
+        return entry
+    masked = re.sub(r"[A-Za-z0-9]+", lambda match: _mask_vin_serial(match.group(0)), str(excluded))
+    return {**entry, "options": {**options, CONF_EXCLUDED_CARS: masked}}
 
 
 def _is_latitude_key(key: str) -> bool:
@@ -65,7 +78,7 @@ async def async_get_config_entry_diagnostics(
     """Return diagnostics for a config entry."""
     domain = hass.data[DOMAIN][config_entry.entry_id]
 
-    data = {"entry": config_entry.as_dict(), "cars": []}
+    data = {"entry": _mask_excluded_cars(config_entry.as_dict()), "cars": []}
 
     paused_until = getattr(getattr(domain.client, "websocket", None), "paused_until", None)
     data["ws_pause"] = {
