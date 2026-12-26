@@ -410,7 +410,7 @@ positionHeading
 
 ### Diagnostics Report
 
-Download it under Settings → Devices & services → MercedesME 2020 → three-dot menu → Download diagnostics. Besides the data of the cars, `events` holds the last 100 events of each kind since the last start of Home Assistant:
+Download it under Settings → Devices & services → MercedesME 2020 → three-dot menu → Download diagnostics. Besides the data of the cars, `events` holds the last 100 events of each kind since the last start of Home Assistant. Repeated events are listed once, with their number and last time:
 
 - `connection`: websocket connected or closed with the reason, ignition and online state of the car
 - `rest`: failed requests with the status code

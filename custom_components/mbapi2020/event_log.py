@@ -12,13 +12,15 @@ from collections import deque
 from collections.abc import Hashable
 import re
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
 MAX_EVENTS = 100
+# Longest sequence of events that is recognized when it repeats
+MAX_CYCLE = 4
 
 CONNECTION = "connection"
 REST = "rest"
@@ -32,11 +34,17 @@ _ERROR_CODE = re.compile(r"[\w.-]{1,40}")
 
 
 def masked_path(url: str) -> str:
-    """Return the path of a URL without the segments that can identify a car or an account."""
-    return "/".join(
+    """Return the path of a URL without the segments that can identify a car or an account.
+
+    Of the query only the month is kept: the charging sessions are requested for two months.
+    """
+    parts = urlsplit(url)
+    path = "/".join(
         segment if _SAFE_SEGMENT.fullmatch(segment) or not re.search(r"[\d@%]", segment) else "*"
-        for segment in urlsplit(url).path.split("/")
+        for segment in parts.path.split("/")
     )
+    month = parse_qs(parts.query).get("month", [""])[0]
+    return f"{path}?month={month}" if re.fullmatch(r"\d{1,2}", month) else path
 
 
 def error_code(body: Any) -> str | None:
@@ -45,6 +53,21 @@ def error_code(body: Any) -> str | None:
         return None
     code = body.get("error") or body.get("code")
     return str(code) if code and _ERROR_CODE.fullmatch(str(code)) else None
+
+
+def _is_repetition(earlier: list[dict[str, Any]], repeated: list[dict[str, Any]]) -> bool:
+    """Return if both sequences hold the same events, whenever and how often they happened.
+
+    A sequence with an event of a car is kept, as the time of each change and command matters.
+    """
+    if len(earlier) != len(repeated) or (len(repeated) > 1 and any("car" in event for event in repeated)):
+        return False
+    return [_without_times(event) for event in earlier] == [_without_times(event) for event in repeated]
+
+
+def _without_times(event: dict[str, Any]) -> dict[str, Any]:
+    """Return what happened, without when and how often."""
+    return {key: value for key, value in event.items() if key not in ("time", "count", "last_time")}
 
 
 class EventLog:
@@ -60,17 +83,25 @@ class EventLog:
         self._last_state: dict[Hashable, dict[str, Any]] = {}
 
     def add(self, category: str, event: str, **details: Any) -> None:
-        """Add an event. A repetition of the last one only counts it up."""
+        """Add an event. A repetition of the last ones only counts them up.
+
+        The websocket of a parked car is closed and opened again every 90
+        seconds, so the repetition can be a cycle of several events.
+        """
         now = dt_util.now().isoformat(timespec="seconds")
         entry = {"event": event, **{key: value for key, value in details.items() if value is not None}}
         events = self._events[category]
-        if events:
-            last = events[-1]
-            if {key: value for key, value in last.items() if key not in ("time", "count", "last_time")} == entry:
-                last["count"] = last.get("count", 1) + 1
-                last["last_time"] = now
+        recent = [*list(events)[1 - 2 * MAX_CYCLE :], {"time": now, **entry}]
+        for length in range(1, MAX_CYCLE + 1):
+            earlier, repeated = recent[-2 * length : -length], recent[-length:]
+            if _is_repetition(earlier, repeated):
+                for _ in range(length - 1):
+                    events.pop()
+                for first, again in zip(earlier, repeated, strict=True):
+                    first["count"] = first.get("count", 1) + again.get("count", 1)
+                    first["last_time"] = again.get("last_time", again["time"])
                 return
-        events.append({"time": now, **entry})
+        events.append(recent[-1])
 
     def add_change(self, category: str, event: str, key: Hashable, **details: Any) -> None:
         """Add an event if its details differ from the last ones of this key."""

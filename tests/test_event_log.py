@@ -81,6 +81,35 @@ def test_repeated_events_are_counted() -> None:
     assert "last_time" in events[0]
 
 
+def test_repeated_cycle_is_counted() -> None:
+    """The connection of a parked car is reopened all day, which must not push out what happened before."""
+    log = EventLog()
+    log.add(CONNECTION, "closed by the server", code=1001)
+    for _ in range(500):
+        log.add(CONNECTION, "connected")
+        log.add(CONNECTION, "no message received", seconds=30)
+        log.add(CONNECTION, "closed by the integration")
+    log.add(CONNECTION, "connected")
+
+    assert without_time(log.as_dict()[CONNECTION]) == [
+        {"event": "closed by the server", "code": 1001},
+        {"event": "connected", "count": 500},
+        {"event": "no message received", "seconds": 30, "count": 500},
+        {"event": "closed by the integration", "count": 500},
+        {"event": "connected"},
+    ]
+
+
+def test_changes_of_a_car_are_not_merged() -> None:
+    """Each change of the ignition keeps its own time, also when it goes back and forth."""
+    log = EventLog()
+    for _ in range(3):
+        for ignition in ("4", "0"):
+            log.add_change(CONNECTION, "vehicle state", "vin", car=MASKED_VIN, ignition=ignition)
+
+    assert len(log.as_dict()[CONNECTION]) == 6
+
+
 def test_each_category_is_limited_on_its_own() -> None:
     """Many failed requests do not push the connection events out."""
     log = EventLog()
@@ -106,6 +135,8 @@ def test_event_log_outlives_a_reload() -> None:
         ("https://host/v2/vehicles?locale=de", "/v2/vehicles"),
         (f"https://host/v1/vehicle/{SYNTH_VIN}/capabilities/commands", "/v1/vehicle/*/capabilities/commands"),
         ("https://host/v1/user/me@example.com", "/v1/user/*"),
+        ("https://host/v2/transactions/charging?year=2026&month=12", "/v2/transactions/charging?month=12"),
+        ("https://host/v2/vehicles?month=me@example.com", "/v2/vehicles"),
     ],
 )
 def test_masked_path(url: str, expected: str) -> None:
