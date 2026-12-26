@@ -6,8 +6,6 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
-import pytest
-
 from custom_components.mbapi2020 import const, cover, number, sensor, switch
 from custom_components.mbapi2020.sensor import MercedesMESensor
 
@@ -65,10 +63,9 @@ def test_every_entity_has_a_german_name() -> None:
     assert german == set(names_in_code())
 
 
-@pytest.mark.parametrize("platform", sorted(CONFIGS | DESCRIPTIONS))
-def test_german_names_are_unique(platform: str) -> None:
-    """Two entities of a platform with the same name could not be told apart."""
-    names = [entity["name"] for entity in entities("de")[platform].values() if "name" in entity]
+def test_german_names_are_unique() -> None:
+    """Two entities of a car with the same name could not be told apart, also on different platforms."""
+    names = [entity["name"] for keys in entities("de").values() for entity in keys.values() if "name" in entity]
 
     assert len(names) == len(set(names))
 
