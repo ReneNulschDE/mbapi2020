@@ -125,6 +125,8 @@ class Oauth:
 
         Raises:
             MBAuthError: If login fails
+            MBRateLimitedError: If the login server throttles us (HTTP 429)
+            MBAuthTemporaryError: If the login server can't be reached or fails (HTTP 5xx)
 
         """
         _LOGGER.info("Starting OAuth2 login flow")
@@ -187,8 +189,10 @@ class Oauth:
             self.code_verifier = None
             self.code_challenge = None
 
-        except (MBAuth2FAError, MBLegalTermsError):
+        except (MBAuth2FAError, MBLegalTermsError, MBAuthTemporaryError):
             raise
+        except (aiohttp.ClientError, TimeoutError) as e:
+            raise MBAuthTemporaryError(f"Can't reach the login server: {type(e).__name__} {e}") from e
         except Exception as e:
             _LOGGER.error("OAuth2 login failed: %s", e)
             raise MBAuthError(f"Login failed: {e}") from e
@@ -216,6 +220,14 @@ class Oauth:
 
         return headers
 
+    @staticmethod
+    def _raise_if_unavailable(status: int, step: str) -> None:
+        """Raise for a login answer that says nothing about the credentials."""
+        if status == 429:
+            raise MBRateLimitedError(f"{step} failed: rate limited")
+        if status >= 500:
+            raise MBAuthTemporaryError(f"{step} failed: HTTP {status}")
+
     async def _login_request(self, method: str, url: str, step: str, **kwargs) -> tuple[int, str, str]:
         """Perform a login step request, retrying transient gateway errors.
 
@@ -236,6 +248,7 @@ class Oauth:
                         LOGIN_MAX_ATTEMPTS - 1,
                     )
                 else:
+                    self._raise_if_unavailable(response.status, step)
                     return response.status, str(response.url), await response.text()
 
             await asyncio.sleep(LOGIN_RETRY_BACKOFF_SECONDS * attempt)
@@ -371,6 +384,7 @@ class Oauth:
         url = f"{helper.Login_Base_Url(self._region)}/ciam/auth/toas/saveLoginConsent"
 
         async with self._session.post(url, json=data, headers=headers, proxy=SYSTEM_PROXY) as response:
+            self._raise_if_unavailable(response.status, "legal_consent submission")
             if response.status >= 400:
                 error_text = await response.text()
                 raise MBAuthError(f"legal_consent submission failed: {response.status} - {error_text}")
@@ -398,6 +412,7 @@ class Oauth:
                     if redirect_url.startswith("rismycar://"):
                         return self._extract_code_from_redirect_url(redirect_url)
 
+                self._raise_if_unavailable(response.status, "Authorization resume")
                 raise MBAuthError(f"Unexpected response during authorization: {response.status}")
 
         except aiohttp.InvalidURL as e:
@@ -438,6 +453,7 @@ class Oauth:
         url = f"{helper.Login_Base_Url(self._region)}/as/token.oauth2"
 
         async with self._session.post(url, data=form_data, headers=headers, proxy=SYSTEM_PROXY) as response:
+            self._raise_if_unavailable(response.status, "Token exchange")
             if response.status >= 400:
                 error_text = await response.text()
                 raise MBAuthError(f"Token exchange failed: {response.status} - {error_text}")

@@ -43,6 +43,7 @@ from .errors import (
     MbapiError,
     MBAuth2FAError,
     MBAuthError,
+    MBAuthTemporaryError,
     MBInvalidUsernameError,
     MBLegalTermsError,
     MBRateLimitedError,
@@ -132,6 +133,11 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             client = Client(self.hass, session, None, region=user_input[CONF_REGION])
             try:
                 token_info = await client.oauth.async_login_new(user_input[CONF_USERNAME], user_input[CONF_PASSWORD])
+            except MBAuthTemporaryError as error:
+                # The credentials can be right: name the problem, so nobody keeps retrying them
+                LOGGER.error("Login error: %s", error)
+                reason = "login_rate_limited" if isinstance(error, MBRateLimitedError) else "cannot_connect"
+                return self.async_show_form(step_id="credentials", data_schema=schema, errors={"base": reason})
             except (MBAuthError, MbapiError) as error:
                 LOGGER.error("Login error: %s", error)
                 return self.async_show_form(step_id="credentials", data_schema=schema, errors={"base": "invalid_auth"})
