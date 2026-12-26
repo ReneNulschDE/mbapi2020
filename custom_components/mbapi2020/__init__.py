@@ -387,7 +387,6 @@ class MercedesMeEntity(CoordinatorEntity[MBAPI2020DataUpdateCoordinator], Entity
                 CONF_ENABLE_CHINA_GCJ_02, False
             )
             self._attr_translation_key = self._internal_name.lower()
-            self._attr_name = config[scf.DISPLAY_NAME.value]
             self._name = f"{self._car.licenseplate} {config[scf.DISPLAY_NAME.value]}"
 
         self._attr_device_info = {"identifiers": {(DOMAIN, self._vin)}}
@@ -395,6 +394,13 @@ class MercedesMeEntity(CoordinatorEntity[MBAPI2020DataUpdateCoordinator], Entity
         self._attr_unique_id = slugify(f"{self._vin}_{self._internal_name}")
 
         super().__init__(coordinator)
+
+    @property
+    def suggested_object_id(self) -> str | None:
+        """Return the English name, so the entity ID does not depend on the language of Home Assistant."""
+        if isinstance(self._sensor_config, EntityDescription):
+            return self._sensor_config.name
+        return self._sensor_config[scf.DISPLAY_NAME.value]
 
     def device_retrieval_status(self):
         """Return the retrieval_status of the sensor."""

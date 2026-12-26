@@ -700,13 +700,53 @@
       },
       "hvbatterythermalwarning": {
         "name": "HV battery overheating warning"
+      },
+      "liquidrangecritical": {
+        "name": "Liquid Range Critical"
+      },
+      "warningbrakefluid": {
+        "name": "Low Brake Fluid Warning"
+      },
+      "warningwashwater": {
+        "name": "Low Wash Water Warning"
+      },
+      "warningcoolantlevellow": {
+        "name": "Low Coolant Level Warning"
+      },
+      "warningenginelight": {
+        "name": "Engine Light Warning"
+      },
+      "parkbrakestatus": {
+        "name": "Park Brake Status"
+      },
+      "windowstatusoverall": {
+        "name": "Windows Closed"
+      },
+      "tirewarninglamp": {
+        "name": "Tire Warning"
+      },
+      "remotestartactive": {
+        "name": "Remote Start Active"
+      },
+      "enginestate": {
+        "name": "Engine State"
+      },
+      "chargeflapacstatus": {
+        "name": "Charge Flap AC Status"
+      },
+      "preclimatestatus": {
+        "name": "Preclimate Status"
+      },
+      "theftsystemarmed": {
+        "name": "Theft system armed"
       }
     },
     "sensor": {
       "chargingpowerecolimit": {
-        "name": "Charging power limit"
+        "name": "Charging Power Limit"
       },
       "auxheatstatus": {
+        "name": "Auxheat Status",
         "state": {
           "0": "Inactive",
           "1": "Normal heating",
@@ -718,6 +758,7 @@
         }
       },
       "chargecoupleracstatus": {
+        "name": "Charge Coupler AC Status",
         "state": {
           "0": "Plugged both sides",
           "1": "Plugged car side only",
@@ -727,6 +768,7 @@
         }
       },
       "chargecouplerdcstatus": {
+        "name": "Charge Coupler DC Status",
         "state": {
           "0": "Plugged both sides",
           "1": "Plugged car side only",
@@ -736,6 +778,7 @@
         }
       },
       "chargecoupleraclockstatus": {
+        "name": "Charge Coupler AC Lock Status",
         "state": {
           "0": "Locked",
           "1": "Unlocked",
@@ -743,6 +786,7 @@
         }
       },
       "chargecouplerdclockstatus": {
+        "name": "Charge Coupler DC Lock Status",
         "state": {
           "0": "Locked",
           "1": "Unlocked",
@@ -758,6 +802,7 @@
         }
       },
       "chargeflapdcstatus": {
+        "name": "Charge Flap DC Status",
         "state": {
           "0": "Open",
           "1": "Closed",
@@ -766,6 +811,7 @@
         }
       },
       "chargeflapstate": {
+        "name": "Charge Flap",
         "state": {
           "open": "Open",
           "closed": "Closed",
@@ -774,6 +820,7 @@
         }
       },
       "chargingstatus": {
+        "name": "Charging Status",
         "state": {
           "0": "charging",
           "1": "charging ends",
@@ -795,6 +842,7 @@
         }
       },
       "departuretimemode": {
+        "name": "Departure Time Mode",
         "state": {
           "0": "Disabled",
           "1": "Daily",
@@ -802,6 +850,7 @@
         }
       },
       "ignitionstate": {
+        "name": "Ignition State",
         "state": {
           "0": "Locked",
           "1": "Off",
@@ -811,6 +860,7 @@
         }
       },
       "interiorprotectionsensorstatus": {
+        "name": "Interior Protection",
         "state": {
           "0": "Not active",
           "1": "Not active",
@@ -819,6 +869,7 @@
         "state_attributes": {}
       },
       "lock": {
+        "name": "Lock",
         "state": {
           "0": "Unlocked",
           "1": "Locked int",
@@ -934,6 +985,7 @@
         }
       },
       "sunroofstatus": {
+        "name": "Sunroof Status",
         "state": {
           "0": "Closed",
           "1": "Open",
@@ -952,6 +1004,7 @@
         "state_attributes": {}
       },
       "starterbatterystate": {
+        "name": "Starter Battery State",
         "state": {
           "0": "Green",
           "1": "Yellow",
@@ -961,6 +1014,7 @@
         }
       },
       "tcuconnectionstatelowchannel": {
+        "name": "Vehicle Connection",
         "state": {
           "0": "Unknown",
           "1": "Connected",
@@ -970,6 +1024,7 @@
         }
       },
       "tirewarningsrdk": {
+        "name": "Tires RDK state",
         "state": {
           "0": "No warning",
           "1": "Soft warning",
@@ -978,6 +1033,7 @@
         }
       },
       "selectedchargeprogram": {
+        "name": "Selected Charge Program",
         "state": {
           "0": "Standard",
           "1": "Instant",
@@ -996,6 +1052,7 @@
         }
       },
       "windowstatusrearleft": {
+        "name": "Window Status Rear Left",
         "state": {
           "0": "Intermediate",
           "1": "Open",
@@ -1006,6 +1063,7 @@
         }
       },
       "windowstatusrearright": {
+        "name": "Window Status Rear Right",
         "state": {
           "0": "Intermediate",
           "1": "Open",
@@ -1016,6 +1074,7 @@
         }
       },
       "windowstatusfrontright": {
+        "name": "Window Status Front Right",
         "state": {
           "0": "Intermediate",
           "1": "Open",
@@ -1026,6 +1085,7 @@
         }
       },
       "windowstatusfrontleft": {
+        "name": "Window Status Front Left",
         "state": {
           "0": "Intermediate",
           "1": "Open",
@@ -1083,6 +1143,152 @@
       },
       "serviceintervaldistance": {
         "name": "Distance until service"
+      },
+      "chargingpowerkw": {
+        "name": "Charging Power"
+      },
+      "rcp_features": {
+        "name": "RCP Features"
+      },
+      "car": {
+        "name": "Car"
+      },
+      "data_mode": {
+        "name": "Data Mode"
+      },
+      "departuretime": {
+        "name": "Departure time"
+      },
+      "rangeelectrickm": {
+        "name": "Range Electric"
+      },
+      "chargingpredictionmaxsocrange": {
+        "name": "Predicted range at max SoC"
+      },
+      "electricconsumptionstart": {
+        "name": "Electric consumption start"
+      },
+      "electricconsumptionreset": {
+        "name": "Electric consumption reset"
+      },
+      "soc": {
+        "name": "State of Charge"
+      },
+      "max_soc": {
+        "name": "Max State of Charge"
+      },
+      "tanklevelpercent": {
+        "name": "Fuel Level"
+      },
+      "gastanklevelpercent": {
+        "name": "Fuel Level"
+      },
+      "tankleveladblue": {
+        "name": "AdBlue Level"
+      },
+      "odometer": {
+        "name": "Odometer"
+      },
+      "averagespeedstart": {
+        "name": "Average speed start"
+      },
+      "averagespeedreset": {
+        "name": "Average speed reset"
+      },
+      "distancereset": {
+        "name": "Distance reset"
+      },
+      "distancestart": {
+        "name": "Distance start"
+      },
+      "distancezereset": {
+        "name": "Distance zero-emission reset"
+      },
+      "distancezestart": {
+        "name": "Distance zero-emission start"
+      },
+      "ecoscoretotal": {
+        "name": "Eco score total"
+      },
+      "ecoscorefreewhl": {
+        "name": "Eco score free wheel"
+      },
+      "ecoscorebonusrange": {
+        "name": "Eco score bonus range"
+      },
+      "ecoscoreconst": {
+        "name": "Eco score constant"
+      },
+      "ecoscoreaccel": {
+        "name": "Eco score acceleration"
+      },
+      "liquidconsumptionstart": {
+        "name": "Liquid consumption start"
+      },
+      "liquidconsumptionreset": {
+        "name": "Liquid consumption reset"
+      },
+      "rangeliquid": {
+        "name": "Range liquid"
+      },
+      "oillevel": {
+        "name": "Oil Level"
+      },
+      "tirepressurerearleft": {
+        "name": "Tire pressure rear left"
+      },
+      "tirepressurerearright": {
+        "name": "Tire pressure rear right"
+      },
+      "tirepressurefrontright": {
+        "name": "Tire pressure front right"
+      },
+      "tirepressurefrontleft": {
+        "name": "Tire pressure front left"
+      },
+      "lastparkevent": {
+        "name": "Last park event"
+      },
+      "chargeinletcoupler": {
+        "name": "Charge Inlet Coupler",
+        "state": {
+          "plugged": "Plugged",
+          "defect": "Defect"
+        }
+      },
+      "chargeinletlock": {
+        "name": "Charge Inlet Lock",
+        "state": {
+          "locked": "Locked",
+          "unlocked": "Unlocked"
+        }
+      },
+      "endofchargetime": {
+        "name": "End of charge"
+      },
+      "nextdeparturetime": {
+        "name": "Next departure time"
+      },
+      "wiperhealthpercent": {
+        "name": "Wiper Health"
+      },
+      "smartcharginglocation": {
+        "name": "Smart Charging Location"
+      },
+      "smartchargingstation": {
+        "name": "Smart Charging Station"
+      },
+      "smartchargingstrategy": {
+        "name": "Smart Charging Strategy"
+      },
+      "smartchargingerror": {
+        "name": "Smart Charging Error"
+      },
+      "activeweeklyprofile": {
+        "name": "Active weekly profile"
+      },
+      "geofencing_violation": {
+        "name": "Geofencing Violation"
       }
     },
     "switch": {
@@ -1126,10 +1332,20 @@
         "name": "Sound horn"
       },
       "btn_sigpos_start_now": {
-        "name": "Flash lights"
+        "name": "Signal position"
       },
       "btn_windows_ventilate": {
         "name": "Ventilate windows"
+      }
+    },
+    "lock": {
+      "lock": {
+        "name": "Lock"
+      }
+    },
+    "device_tracker": {
+      "tracker": {
+        "name": "Device Tracker"
       }
     }
   },

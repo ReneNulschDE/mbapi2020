@@ -34,6 +34,7 @@ SWITCH_DESCRIPTIONS: list[MercedesMeSwitchEntityDescription] = [
     MercedesMeSwitchEntityDescription(
         key="precond",
         translation_key="precond",
+        name="Pre-entry climate control",
         icon="mdi:hvac",
         is_on_fn=lambda self: self._get_car_value("precond", "precondStatus", "value", default_value=False),
         turn_on_fn=lambda self, **kwargs: self._coordinator.client.preheat_start_universal(self._vin),
@@ -45,6 +46,7 @@ SWITCH_DESCRIPTIONS: list[MercedesMeSwitchEntityDescription] = [
     MercedesMeSwitchEntityDescription(
         key="auxheat",
         translation_key="auxheat",
+        name="Auxiliary Heating",
         icon="mdi:hvac",
         is_on_fn=lambda self: self._get_car_value("auxheat", "auxheatActive", "value", default_value=False),
         turn_on_fn=lambda self, **kwargs: self._coordinator.client.auxheat_start(self._vin),
