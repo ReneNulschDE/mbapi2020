@@ -56,13 +56,13 @@ def test_english_names_match_the_code() -> None:
     assert {key: translated.get(key) for key in code} == code
 
 
-def test_german_names_belong_to_an_entity() -> None:
-    """A misspelled key would silently leave the English name."""
+def test_every_entity_has_a_german_name() -> None:
+    """A missing or misspelled key would silently leave the English name."""
     german = {
         (platform, key) for platform, keys in entities("de").items() for key, entity in keys.items() if "name" in entity
     }
 
-    assert german <= set(names_in_code())
+    assert german == set(names_in_code())
 
 
 @pytest.mark.parametrize("platform", sorted(CONFIGS | DESCRIPTIONS))
