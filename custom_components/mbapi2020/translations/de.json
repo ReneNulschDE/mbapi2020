@@ -667,8 +667,8 @@
       "doorlockstatusdecklid": {
         "name": "Kofferraumklappenschloss"
       },
-      "vehicleconnected": {
-        "name": "Fahrzeug verbunden"
+      "vehicleonline": {
+        "name": "Fahrzeug online"
       },
       "hvbatterythermalwarning": {
         "name": "Warnung Überhitzung Hochvoltbatterie"
@@ -1042,6 +1042,9 @@
       },
       "serviceintervaldays": {
         "name": "Tage bis zum Service"
+      },
+      "serviceintervaldistance": {
+        "name": "Strecke bis zum Service"
       }
     },
     "switch": {

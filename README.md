@@ -137,7 +137,7 @@ Depends on your own car or purchased Mercedes-Benz licenses.
   wiperLifetimeExceeded
   ```
 
-- Vehicle connected
+- Vehicle online
 
   Off while the car has no connection to the MB-server (an underground garage, for example). The other entities then keep the last values the car sent.
 
@@ -348,14 +348,13 @@ positionHeading
 
   Internal Name: hvbatterystateofhealth
 
-- Days until service
+- Days until service, Distance until service
 
   ```
-  Internal Name: serviceintervaldays
-
-  attributes:
-  serviceintervaldistance
+  Internal Names: serviceintervaldays, serviceintervaldistance
   ```
+
+  The car only sends a value for one of the two at a time. The other sensor is `unknown` meanwhile, and a car can switch between them.
 
 - Range gained since start of charging
 

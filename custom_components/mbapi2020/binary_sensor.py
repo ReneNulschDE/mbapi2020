@@ -27,7 +27,7 @@ from .coordinator import MBAPI2020DataUpdateCoordinator
 # but that is the highest warning level of the battery.
 MAPPED_STATES: dict[str, dict[str, bool]] = {
     "hvbatterythermalwarning": {"0": False, "1": True, "2": True},
-    "vehicleconnected": {"0": False, "1": True},
+    "vehicleonline": {"0": False, "1": True},
 }
 
 

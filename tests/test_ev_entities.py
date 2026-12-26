@@ -12,7 +12,7 @@ from custom_components.mbapi2020.binary_sensor import _create_binary_sensor_if_e
 from custom_components.mbapi2020.const import SENSORS, BinarySensors
 from custom_components.mbapi2020.proto import vehicle_events_pb2
 from custom_components.mbapi2020.sensor import _create_sensor_if_eligible
-from homeassistant.const import STATE_UNKNOWN
+from homeassistant.const import STATE_UNKNOWN, UnitOfLength
 
 from .conftest import REPO_ROOT, SYNTH_VIN, make_client
 from .fixtures.build import build_vehicle_status_updates
@@ -31,6 +31,9 @@ def make_coordinator(full_update: bool = True, **attributes: tuple[int | None, s
         attribute.metadata.timestamp.seconds = TIMESTAMP
         if value is not None:
             attribute.value = value
+        if hasattr(attribute, "display_value"):
+            # Unlike the value, the car always sends it, also for a 0
+            attribute.display_value = str(value or 0)
         if status is not None:
             attribute.metadata.status = STATUS.Value(status)
     client = make_client()
@@ -51,6 +54,7 @@ def make_sensor(key: str, coordinator: SimpleNamespace):
 NUMBER_SENSORS = [
     ("hvbatterystateofhealth", "hv_battery_state_of_health", "%"),
     ("serviceintervaldays", "serviceintervaldays", "d"),
+    ("serviceintervaldistance", "serviceintervaldistance", "km"),
     ("gainedrange", "gained_range_since_start_of_charging", "km"),
     ("chargingerrordetails", "charging_error_details", None),
 ]
@@ -65,7 +69,43 @@ def test_sensor_reads_the_value(key: str, attribute: str, unit: str | None) -> N
     assert sensor.unit_of_measurement == unit
 
 
-@pytest.mark.parametrize("key", ["gainedrange", "chargingerrordetails", "serviceintervaldays"])
+@pytest.mark.parametrize(
+    ("key", "attribute"),
+    [
+        ("gainedrange", "gained_range_since_start_of_charging"),
+        ("serviceintervaldistance", "serviceintervaldistance"),
+    ],
+)
+def test_distance_of_a_car_in_miles(key: str, attribute: str) -> None:
+    """The value is always in km, only the display value matches the unit the car reports."""
+    message = build_vehicle_status_updates()
+    update = message.vehicle_status_updates.vehicle_status_updates[SYNTH_VIN]
+    update.full_update = True
+    distance = getattr(update, attribute)
+    distance.value = 100
+    distance.display_value = "62"
+    distance.unit = distance.DESCRIPTOR.fields_by_name["unit"].enum_type.values_by_name["MILES"].number
+    distance.metadata.timestamp.seconds = TIMESTAMP
+    coordinator = make_coordinator()
+    coordinator.client._process_vehicle_status_updates(message)
+
+    sensor = make_sensor(key, coordinator)
+
+    assert sensor.state == "62"
+    assert sensor.unit_of_measurement == UnitOfLength.MILES
+
+
+def test_only_one_service_interval_has_a_value() -> None:
+    """The car sends the days or the distance, the other sensor is unknown."""
+    coordinator = make_coordinator(serviceintervaldays=(725, None), serviceintervaldistance=(None, "VALUE_INVALID"))
+
+    assert int(make_sensor("serviceintervaldays", coordinator).state) == 725
+    assert make_sensor("serviceintervaldistance", coordinator).state == STATE_UNKNOWN
+
+
+@pytest.mark.parametrize(
+    "key", ["gainedrange", "chargingerrordetails", "serviceintervaldays", "serviceintervaldistance"]
+)
 def test_omitted_zero_is_zero(key: str) -> None:
     """Protobuf leaves out a 0, with a timestamp it is a value all the same."""
     attribute = next(attribute for name, attribute, _ in NUMBER_SENSORS if name == key)
@@ -101,8 +141,8 @@ def make_binary_sensor(key: str, coordinator: SimpleNamespace):
 @pytest.mark.parametrize(
     ("key", "attribute", "value", "expected"),
     [
-        ("vehicleconnected", "vehicle_data_connection_state", None, False),
-        ("vehicleconnected", "vehicle_data_connection_state", 1, True),
+        ("vehicleonline", "vehicle_data_connection_state", None, False),
+        ("vehicleonline", "vehicle_data_connection_state", 1, True),
         ("hvbatterythermalwarning", "hv_battery_thermal_propagation_event", None, False),
         ("hvbatterythermalwarning", "hv_battery_thermal_propagation_event", 1, True),
         ("hvbatterythermalwarning", "hv_battery_thermal_propagation_event", 2, True),
@@ -118,7 +158,7 @@ def test_binary_sensor_state(key: str, attribute: str, value: int | None, expect
 @pytest.mark.parametrize(
     ("key", "attribute"),
     [
-        ("vehicleconnected", "vehicle_data_connection_state"),
+        ("vehicleonline", "vehicle_data_connection_state"),
         ("hvbatterythermalwarning", "hv_battery_thermal_propagation_event"),
     ],
 )
