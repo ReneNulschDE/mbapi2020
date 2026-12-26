@@ -136,7 +136,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             except MBAuthTemporaryError as error:
                 # The credentials can be right: name the problem, so nobody keeps retrying them
                 LOGGER.error("Login error: %s", error)
-                reason = "rate_limited" if isinstance(error, MBRateLimitedError) else "cannot_connect"
+                reason = "login_rate_limited" if isinstance(error, MBRateLimitedError) else "cannot_connect"
                 return self.async_show_form(step_id="credentials", data_schema=schema, errors={"base": reason})
             except (MBAuthError, MbapiError) as error:
                 LOGGER.error("Login error: %s", error)

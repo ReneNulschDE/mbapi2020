@@ -89,7 +89,7 @@ def test_login_without_connection(error: Exception) -> None:
 @pytest.mark.parametrize(
     ("error", "expected"),
     [
-        (MBRateLimitedError("HTTP 429"), "rate_limited"),
+        (MBRateLimitedError("HTTP 429"), "login_rate_limited"),
         (MBAuthTemporaryError("HTTP 503"), "cannot_connect"),
         (MBAuthError("rejected"), "invalid_auth"),
     ],

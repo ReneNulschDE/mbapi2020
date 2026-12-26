@@ -13,6 +13,7 @@
       "legal_terms": "You need to accept the legal terms in the Mercedes website first",
       "token_with_pin_request_failed": "The verification code is wrong or expired.",
       "invalid_username": "Mercedes-Benz did not accept this account name. Enter the e-mail address or the mobile phone number of your Mercedes me account.",
+      "login_rate_limited": "The Mercedes-Benz server is rate limiting logins (HTTP 429). Please wait a few hours before you try again, more attempts can extend the block.",
       "rate_limited": "The Mercedes-Benz server is rate limiting logins (HTTP 429). The login quota resets at 00:00 UTC (08:00 Beijing time). Retrying before that does not help and only extends the block."
     },
     "step": {
