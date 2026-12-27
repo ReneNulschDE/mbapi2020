@@ -30,6 +30,14 @@ MAPPED_STATES: dict[str, dict[str, bool]] = {
     "vehicleonline": {"0": False, "1": True},
 }
 
+# States the generic is_on gets wrong: it takes a 2 for "off" and everything above for "on".
+SPECIAL_STATES: dict[str, dict[str, bool]] = {
+    # 2 blinking, then constant light
+    "tirewarninglamp": {"2": True},
+    # 3 airing position, 4 moving
+    "windowStatusOverall": {"3": False, "4": False},
+}
+
 
 def _create_binary_sensor_if_eligible(key, config, car, coordinator):
     """Check if binary sensor should be created and return device if eligible."""
@@ -123,6 +131,10 @@ class MercedesMEBinarySensor(MercedesMeEntity, BinarySensorEntity, RestoreEntity
             self._state = self._get_car_value(self._feature_name, self._object_name, self._attrib_name, "error")
             if self._state is None:
                 return None
+
+        special = SPECIAL_STATES.get(self._internal_name, {}).get(str(self._state))
+        if special is not None:
+            return special
 
         if self._state == "INACTIVE":
             return self.flip(False)
