@@ -23,11 +23,22 @@ from .const import (
 )
 from .coordinator import MBAPI2020DataUpdateCoordinator
 
+# Not received, invalid and not available, the sensors are unknown for the same ones.
+NO_VALUE_STATUSES = ("NOT_RECEIVED", 3, 4, "3", "4")
+
 # States of the sensors that MercedesMEMappedBinarySensor reads. The generic is_on takes a 2 for "off",
 # but that is the highest warning level of the battery.
 MAPPED_STATES: dict[str, dict[str, bool]] = {
     "hvbatterythermalwarning": {"0": False, "1": True, "2": True},
     "vehicleonline": {"0": False, "1": True},
+}
+
+# States the generic is_on gets wrong: it takes a 2 for "off" and everything above for "on".
+SPECIAL_STATES: dict[str, dict[str, bool]] = {
+    # 2 blinking, then constant light
+    "tirewarninglamp": {"2": True},
+    # 3 airing position, 4 moving
+    "windowStatusOverall": {"3": False, "4": False},
 }
 
 
@@ -117,12 +128,20 @@ class MercedesMEBinarySensor(MercedesMeEntity, BinarySensorEntity, RestoreEntity
     def is_on(self):
         """Return the state of the binary sensor."""
 
+        # The value next to these is a placeholder and would show up as "off"
+        if self.device_retrieval_status() in NO_VALUE_STATUSES:
+            return None
+
         if self._state is None:
             # Read directly instead of calling self.update(), because update() calls
             # async_write_ha_state() and recurses infinitely when CarAttribute.value is None.
             self._state = self._get_car_value(self._feature_name, self._object_name, self._attrib_name, "error")
             if self._state is None:
                 return None
+
+        special = SPECIAL_STATES.get(self._internal_name, {}).get(str(self._state))
+        if special is not None:
+            return special
 
         if self._state == "INACTIVE":
             return self.flip(False)
