@@ -739,6 +739,9 @@
       },
       "theftsystemarmed": {
         "name": "Theft system armed"
+      },
+      "warningBrakeLiningWear": {
+        "name": "Brake lining wear warning"
       }
     },
     "sensor": {
@@ -1310,6 +1313,9 @@
       },
       "geofencing_violation": {
         "name": "Geofencing Violation"
+      },
+      "rangeAdBlue": {
+        "name": "AdBlue range"
       }
     },
     "switch": {
