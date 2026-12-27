@@ -741,7 +741,7 @@
         "name": "Theft system armed"
       },
       "warningbrakeliningwear": {
-        "name": "Brake lining wear warning"
+        "name": "Brake Lining Wear Warning"
       }
     },
     "sensor": {
@@ -1315,7 +1315,7 @@
         "name": "Geofencing Violation"
       },
       "rangeadblue": {
-        "name": "AdBlue range"
+        "name": "AdBlue Range"
       }
     },
     "switch": {
