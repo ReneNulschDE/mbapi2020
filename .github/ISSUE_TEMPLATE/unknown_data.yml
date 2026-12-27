@@ -1,0 +1,31 @@
+name: Report new data of a car
+description: Home Assistant told you that your car sends data this integration does not know yet.
+title: "New data: "
+labels: ["new data"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Home Assistant fills in this form: open the message under Settings → System → Repairs and follow the link there.
+
+        **This report is public.** Please check that it contains nothing personal, and delete what you do not want to share.
+  - type: textarea
+    id: vehicle
+    validations:
+      required: true
+    attributes:
+      label: Vehicle and versions
+      description: Filled in by Home Assistant.
+  - type: textarea
+    id: data
+    validations:
+      required: true
+    attributes:
+      label: New data
+      description: Filled in by Home Assistant. New fields arrive without a name, only with a number.
+  - type: textarea
+    id: situation
+    attributes:
+      label: Do you know what it could be?
+      description: >-
+        For example a new function in the Mercedes app, a software update of the car, or what the car was doing at that time.
