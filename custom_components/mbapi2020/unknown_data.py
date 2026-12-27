@@ -42,6 +42,8 @@ IGNORED_VALUES: dict[str, frozenset[int]] = {}
 
 REPORT_TITLE = "New data"
 REPORT_TEMPLATE = "unknown_data.yml"
+# Set by the template, the label has to exist in the repository
+REPORT_LABEL = "new data"
 # GitHub refuses a URL above about 8 KB, browsers can be stricter
 MAX_URL_LENGTH = 6500
 MAX_CONTENT_LENGTH = 200
@@ -343,8 +345,8 @@ def _build_report(findings: list[Finding], versions: str, issue_tracker: str) ->
 
 
 def existing_reports_url(issue_tracker: str) -> str:
-    """Return the link to the reports other users have sent."""
-    return f"{issue_tracker}?{urlencode({'q': f'is:issue in:title "{REPORT_TITLE}"'}, quote_via=quote)}"
+    """Return the link to the reports other users have sent, open and closed."""
+    return f"{issue_tracker}?{urlencode({'q': f'is:issue label:"{REPORT_LABEL}"'}, quote_via=quote)}"
 
 
 _DATA_UNKNOWN_DATA: HassKey[UnknownData] = HassKey("mbapi2020_unknown_data")

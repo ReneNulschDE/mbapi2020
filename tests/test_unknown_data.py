@@ -350,6 +350,15 @@ def test_only_with_the_option(issues: dict) -> None:
     asyncio.run(run())
 
 
+def test_existing_reports_are_found_by_the_label_of_the_form() -> None:
+    """The link would show no report at all with another label than the form sets."""
+    form = (REPO_ROOT / ".github/ISSUE_TEMPLATE" / unknown_data.REPORT_TEMPLATE).read_text("utf-8")
+    query = parse_qs(urlsplit(unknown_data.existing_reports_url(TRACKER)).query)["q"]
+
+    assert f'labels: ["{unknown_data.REPORT_LABEL}"]' in form
+    assert query == ['is:issue label:"new data"']
+
+
 def test_table_cannot_be_broken() -> None:
     """The content is text from outside, it must not become a link or a mention."""
     assert unknown_data._cell('"a|b`@someone`\n<b>"') == '`"a b @someone b "`'
