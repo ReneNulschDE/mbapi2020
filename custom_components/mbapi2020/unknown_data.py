@@ -1,5 +1,7 @@
 """Data of the cars this integration does not know yet, as a report the user can check and send.
 
+Off unless the user switches on the option CONF_REPORT_UNKNOWN_DATA.
+
 A new field arrives as a number without a name, a new state as a number of a known
 field. A repair issue tells the user, and its fix flow (see repairs.py) shows exactly
 what a pre-filled GitHub issue contains. Nothing is sent without the user.
@@ -12,7 +14,7 @@ nor a readable text is left out, because the user could not check it.
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import re
 import struct
 from typing import TYPE_CHECKING, Any
@@ -23,7 +25,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 from homeassistant.util.hass_dict import HassKey
 
-from .const import DOMAIN, LOGGER
+from .const import CONF_REPORT_UNKNOWN_DATA, DOMAIN, LOGGER
 from .proto_diag import KNOWN_UNDEFINED_FIELDS, iter_wire_fields, unknown_wire_fields
 
 if TYPE_CHECKING:
@@ -71,6 +73,7 @@ class Finding:
     kind: str
     content: str
     vehicle: str
+    entry_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -294,6 +297,16 @@ class UnknownData:
                 translation_placeholders={"count": str(count)},
             )
 
+    @callback
+    def async_forget(self, entry_id: str) -> None:
+        """Drop the findings of an account when it is unloaded, for example to switch the option off.
+
+        With the option on, the next status of the cars brings them back.
+        """
+        self._findings = {key: finding for key, finding in self._findings.items() if finding.entry_id != entry_id}
+        if not self.pending:
+            ir.async_delete_issue(self._hass, DOMAIN, UNKNOWN_DATA)
+
     async def async_mark_handled(self, keys: Iterable[str]) -> None:
         """Remember what was reported or ignored, so it does not come back."""
         self._handled = (self._handled or set()) | set(keys)
@@ -347,8 +360,12 @@ def async_get_unknown_data(hass: HomeAssistant) -> UnknownData:
 
 @callback
 def async_check_message(hass: HomeAssistant, client: Client, message: Any) -> None:
-    """Look for unknown data in a message of the websocket."""
+    """Look for unknown data in a message of the websocket, if the user wants to know."""
+    if not client.config_entry.options.get(CONF_REPORT_UNKNOWN_DATA, False):
+        return
     try:
-        async_get_unknown_data(hass).async_add(find_unknown_data(client, message))
+        entry_id = client.config_entry.entry_id
+        findings = [replace(finding, entry_id=entry_id) for finding in find_unknown_data(client, message)]
+        async_get_unknown_data(hass).async_add(findings)
     except Exception as err:  # noqa: BLE001 - a report must never stop the processing of a message
         LOGGER.debug("Check for unknown data failed: %s", type(err).__name__)

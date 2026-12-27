@@ -282,6 +282,7 @@ async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry):
     """Unload mbapi2020 Home config entry."""
     LOGGER.debug("Start unload component.")
     unload_ok = False
+    async_get_unknown_data(hass).async_forget(config_entry.entry_id)
 
     if hass.data[DOMAIN][config_entry.entry_id].ws_pause is not None:
         hass.data[DOMAIN][config_entry.entry_id].ws_pause.async_stop()

@@ -86,7 +86,7 @@
         "step": {
           "init": {
             "title": "Your car sends new data",
-            "description": "Your car has sent data this integration does not know yet ({count}). This happens when Mercedes-Benz adds something new. Your integration keeps working.\n\nA report helps to support the new data. Nothing is sent automatically: the next step shows exactly what the report contains.",
+            "description": "Your car has sent data this integration does not know yet ({count}). This happens when Mercedes-Benz adds something new. Your integration keeps working.\n\nA report helps to support the new data. Nothing is sent automatically: the next step shows exactly what the report contains.\n\nYou see this message because the option **Report new data of the car** is switched on.",
             "menu_options": {
               "report": "Show the report",
               "ignore": "Ignore this data for good"
@@ -119,13 +119,15 @@
           "save_files": "DEBUG ONLY: Enable save server messages to the messages folder",
           "overwrite_cap_precondnow": "Exp: Overwrite capability precondnow (set to true)",
           "ws_pause_enabled": "Daily websocket pause (on by default in China)",
-          "ws_pause_start_hour": "Start of the daily websocket pause (local time)"
+          "ws_pause_start_hour": "Start of the daily websocket pause (local time)",
+          "report_unknown_data": "Report new data of the car"
         },
         "description": "Configure your options. Some changes require a restart of Home Assistant.",
         "title": "Mercedes ME 2020 Options",
         "data_description": {
           "ws_pause_enabled": "MB blocks the websocket of a session (HTTP 429) after it was used in 18 different hours. A daily pause of 7 h 05 min resets that count without a new login. The pause starts one minute before the selected hour. During the pause there are no live updates and no commands; the data is refreshed over REST every 3 minutes.",
-          "ws_pause_start_hour": "Hour at which the daily 7 h 05 min pause starts (it begins one minute earlier)."
+          "ws_pause_start_hour": "Hour at which the daily 7 h 05 min pause starts (it begins one minute earlier).",
+          "report_unknown_data": "Shows a message under Settings → System → Repairs when your car sends data this integration does not know yet. It contains a report you can check and send to the developers through GitHub. Nothing is sent automatically."
         }
       }
     }

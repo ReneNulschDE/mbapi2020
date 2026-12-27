@@ -76,7 +76,7 @@
         "step": {
           "init": {
             "title": "Dein Auto sendet neue Daten",
-            "description": "Dein Auto hat Daten gesendet, die diese Integration noch nicht kennt ({count}). Das passiert, wenn Mercedes-Benz etwas Neues einführt. Deine Integration funktioniert weiterhin.\n\nEin Bericht hilft, die neuen Daten zu unterstützen. Es wird nichts automatisch gesendet: Der nächste Schritt zeigt genau, was der Bericht enthält.",
+            "description": "Dein Auto hat Daten gesendet, die diese Integration noch nicht kennt ({count}). Das passiert, wenn Mercedes-Benz etwas Neues einführt. Deine Integration funktioniert weiterhin.\n\nEin Bericht hilft, die neuen Daten zu unterstützen. Es wird nichts automatisch gesendet: Der nächste Schritt zeigt genau, was der Bericht enthält.\n\nDu siehst diese Meldung, weil die Option **Neue Daten des Autos melden** aktiviert ist.",
             "menu_options": {
               "report": "Bericht anzeigen",
               "ignore": "Diese Daten dauerhaft ignorieren"
@@ -109,13 +109,15 @@
           "save_files": "NUR DEBUG: Servernachrichten in den Messages-Ordner speichern",
           "overwrite_cap_precondnow": "Exp: Capability precondnow überschreiben (auf true setzen)",
           "ws_pause_enabled": "Tägliche Websocket-Pause (in China standardmäßig an)",
-          "ws_pause_start_hour": "Beginn der täglichen Websocket-Pause (Ortszeit)"
+          "ws_pause_start_hour": "Beginn der täglichen Websocket-Pause (Ortszeit)",
+          "report_unknown_data": "Neue Daten des Autos melden"
         },
         "description": "Konfiguriere deine Optionen. Einige Änderungen erfordern einen Neustart von Home Assistant.",
         "title": "Mercedes ME 2020 Optionen",
         "data_description": {
           "ws_pause_enabled": "MB sperrt den Websocket einer Sitzung (HTTP 429), nachdem er in 18 verschiedenen Stunden genutzt wurde. Eine tägliche Pause von 7 h 05 min setzt diesen Zähler ohne neuen Login zurück. Die Pause beginnt eine Minute vor der gewählten Stunde. Während der Pause gibt es keine Live-Updates und keine Befehle; die Daten werden alle 3 Minuten per REST aktualisiert.",
-          "ws_pause_start_hour": "Stunde, zu der die tägliche Pause von 7 h 05 min beginnt (eine Minute früher)."
+          "ws_pause_start_hour": "Stunde, zu der die tägliche Pause von 7 h 05 min beginnt (eine Minute früher).",
+          "report_unknown_data": "Zeigt unter Einstellungen → System → Reparaturen eine Meldung, wenn dein Auto Daten sendet, die diese Integration noch nicht kennt. Sie enthält einen Bericht, den du prüfen und über GitHub an die Entwickler senden kannst. Es wird nichts automatisch gesendet."
         }
       }
     }

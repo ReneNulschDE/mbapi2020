@@ -323,6 +323,33 @@ def test_content_replaces_an_empty_one(issues: dict, monkeypatch: pytest.MonkeyP
     asyncio.run(run())
 
 
+def test_only_with_the_option(issues: dict) -> None:
+    """Off by default, and switching it off removes the message."""
+
+    async def run() -> None:
+        hass = SimpleNamespace(data={})
+        data = unknown_data.async_get_unknown_data(hass)
+        await data.async_load()
+        client = make_car_client()
+        client.config_entry.entry_id = "entry"
+        message = message_with(field(1000, 1))
+
+        unknown_data.async_check_message(hass, client, message)
+        assert issues == {}
+        client.config_entry.options["report_unknown_data"] = True
+        unknown_data.async_check_message(hass, client, message)
+        assert unknown_data.UNKNOWN_DATA in issues
+
+        # Another account does not take the message away
+        data.async_forget("other entry")
+        assert unknown_data.UNKNOWN_DATA in issues
+        data.async_forget("entry")
+        assert issues == {}
+        assert data.pending == []
+
+    asyncio.run(run())
+
+
 def test_table_cannot_be_broken() -> None:
     """The content is text from outside, it must not become a link or a mention."""
     assert unknown_data._cell('"a|b`@someone`\n<b>"') == '`"a b @someone b "`'
@@ -332,7 +359,11 @@ def test_message_is_processed_when_the_check_fails(monkeypatch: pytest.MonkeyPat
     """The report is an extra."""
     monkeypatch.setattr(unknown_data, "find_unknown_data", lambda *args: 1 / 0)
 
-    unknown_data.async_check_message(SimpleNamespace(data={}), make_client(), message_with())
+    client = make_client()
+    client.config_entry.options["report_unknown_data"] = True
+    client.config_entry.entry_id = "entry"
+
+    unknown_data.async_check_message(SimpleNamespace(data={}), client, message_with())
 
 
 def test_form_has_the_fields_of_the_link() -> None:
