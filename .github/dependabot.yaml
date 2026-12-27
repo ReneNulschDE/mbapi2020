@@ -1,12 +1,16 @@
 version: 2
 updates:
-- package-ecosystem: pip
+# Only the actions of the workflows. Home Assistant pins the version of
+# protobuf, so a newer minimum here could not be installed by the users.
+- package-ecosystem: github-actions
   directory: "/"
   schedule:
-    interval: daily
-    time: "04:00"
-  reviewers:
-  - ReneNulschDE
+    interval: monthly
+  # One pull request for all of them
+  groups:
+    actions:
+      patterns:
+      - "*"
   assignees:
   - ReneNulschDE
   labels:
