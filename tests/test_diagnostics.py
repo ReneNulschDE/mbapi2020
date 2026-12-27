@@ -134,6 +134,7 @@ def test_what_is_not_needed_is_redacted() -> None:
             "upholstery": {"code": "456", "description": "example leather"},
         },
         "userManual": {"pdfUrl": "https://example.com/de-ch/manual.pdf"},
+        "indicatorImageUrl": "https://example.com/picture.png",
     }
     car.capabilities = {
         "commands": [

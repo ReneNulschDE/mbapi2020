@@ -29,8 +29,9 @@ NOT_NEEDED = (
     "line",
     "paint",
     "upholstery",
-    # Links with the country and the language of the user
+    # Links to the manual, with the country and the language of the user, and to a picture
     "userManual",
+    "indicatorImageUrl",
     # Unreadable text for each command that is not available, different in every answer
     "reasonDetails",
 )
