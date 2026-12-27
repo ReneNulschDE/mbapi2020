@@ -1275,7 +1275,7 @@ SENSORS = {
         "value",
         None,
         {"selectedChargeProgram"},
-        None,
+        "mdi:battery-arrow-up",
         None,
         False,
         None,
