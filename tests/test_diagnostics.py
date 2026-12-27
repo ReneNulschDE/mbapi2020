@@ -12,12 +12,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from custom_components.mbapi2020.car import Car, CarAttribute, Location
+from custom_components.mbapi2020.car import Car, CarAttribute, GeofenceEvents, Location
 from custom_components.mbapi2020.const import DOMAIN
 from custom_components.mbapi2020.diagnostics import _mask_vin_serial, async_get_config_entry_diagnostics
 from custom_components.mbapi2020.helper import LogHelper as loghelper
 
-from .conftest import SYNTH_FIN, SYNTH_VIN
+from .conftest import SYNTH_FIN, SYNTH_VIN, make_client
+from .fixtures.build import build_smart_charging_status_updates, roundtrip
 
 
 def _diagnostics_for(car: Car, options: dict | None = None) -> dict:
@@ -101,6 +102,25 @@ def test_latitude_is_rounded_to_whole_degrees() -> None:
     raw = car_report["last_full_message"]["attributes"]["positionLat"]
     assert raw == {"double_value": 49, "display_value": "49", "timestamp": "1791296971"}
     assert "737154" not in str(car_report)
+
+
+def test_names_of_places_are_redacted() -> None:
+    """The charging location, the station and the geofence zone tell where the car is."""
+    client = make_client()
+    message = build_smart_charging_status_updates(location_name="Main Street", charging_station_name="Garage Smith")
+    client._process_vehicle_status_updates(roundtrip(message))
+    car = client.cars[SYNTH_VIN]
+    car.geofence_events = GeofenceEvents()
+    car.geofence_events.last_event_type = CarAttribute("LEAVE", "VALID", 1791296971)
+    car.geofence_events.last_event_zone = CarAttribute("Office Zurich", "VALID", 1791296971)
+
+    report = _diagnostics_for(car)
+
+    for name in ("Main Street", "Garage Smith", "Office Zurich"):
+        assert name not in str(report)
+    car_report = report["cars"][0]["W1NKM5BB6VUXXXXXX"]
+    assert car_report["electric"]["smartChargingStrategy"]["value"] == "immediate"
+    assert car_report["geofence_events"]["last_event_type"]["value"] == "LEAVE"
 
 
 def test_keys_that_only_contain_lat_are_left_alone() -> None:
