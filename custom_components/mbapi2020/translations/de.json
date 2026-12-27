@@ -713,7 +713,7 @@
         "name": "Diebstahlwarnanlage scharf"
       },
       "warningbrakeliningwear": {
-        "name": "Bremsbelagverschleiß-Warnung"
+        "name": "Warnung Bremsbelagverschleiß"
       }
     },
     "sensor": {

@@ -1182,7 +1182,7 @@ SENSORS = {
         "mdi:fuel",
         SensorDeviceClass.DISTANCE,
         False,
-        EntityCategory.DIAGNOSTIC,
+        None,
         SensorStateClass.MEASUREMENT,
         None,
         0,
