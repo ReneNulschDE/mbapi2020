@@ -84,7 +84,8 @@
           },
           "report": {
             "title": "Bericht prüfen",
-            "description": "Das ist der vollständige Bericht:\n\n{data}\n\n{vehicle}\n\nFIN, Kennzeichen, Standort, Zeiten und lange Nummern werden automatisch ausgeblendet, soweit sie erkennbar sind. **Bitte prüfe den Inhalt selbst: Der Bericht ist öffentlich.** Die Daten gehen an GitHub, sobald du den Link öffnest, veröffentlicht werden sie aber erst, wenn du sie dort absendest. Bis dahin kannst du alles ändern oder löschen.\n\n1. Sieh dir die [vorhandenen Berichte]({existing_url}) an. Sind deine Daten schon dabei, braucht es keinen neuen Bericht.\n2. [Öffne den vorausgefüllten Bericht auf GitHub]({report_url}) und sende ihn dort ab. Dafür brauchst du ein GitHub-Konto.\n3. Bestätige danach diesen Dialog. Die Meldung verschwindet und kommt nur bei anderen neuen Daten wieder."
+            "description": "Das ist der vollständige Bericht:\n\n{data}\n\n{vehicle}\n\nFIN, Kennzeichen, Standort, Zeiten und lange Nummern werden automatisch ausgeblendet, soweit sie erkennbar sind. **Bitte prüfe den Inhalt selbst: Der Bericht ist öffentlich.** Die Daten gehen an GitHub, sobald du den Link öffnest, veröffentlicht werden sie aber erst, wenn du sie dort absendest. Bis dahin kannst du alles ändern oder löschen.\n\n1. Sieh dir die [vorhandenen Berichte]({existing_url}) an. Sind deine Daten schon dabei, braucht es keinen neuen Bericht.\n2. [Öffne den vorausgefüllten Bericht auf GitHub]({report_url}) und sende ihn dort ab. Dafür brauchst du ein GitHub-Konto.\n3. Schließe danach hier die Meldung. Sie kommt nur bei anderen neuen Daten wieder.",
+            "submit": "Meldung schließen"
           }
         },
         "abort": {
