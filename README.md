@@ -433,6 +433,10 @@ Download it under Settings → Devices & services → MercedesME 2020 → three-
 
 The events contain no positions and no response texts, VINs are masked.
 
+### Report New Data
+
+When a car sends a field or a value this integration does not know yet, a message appears under Settings → System → Repairs. It shows a report with the new data, the type and the software of the car, and a link that opens it as a pre-filled GitHub issue. Nothing is sent automatically. VIN, license plate, location, times and long numbers are hidden as far as they can be recognized, but check the content before you submit it: GitHub issues are public. Reported or ignored data does not come back.
+
 ### Diagnostic Sensors
 
 [Diagnostic sensors](https://www.home-assistant.io/blog/2021/11/03/release-202111/#entity-categorization) are hidden by default, check the devices page to see the current values

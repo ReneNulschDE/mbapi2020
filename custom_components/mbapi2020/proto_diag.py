@@ -151,7 +151,7 @@ def _decode_varint(buf: bytes, pos: int) -> tuple[int, int]:
     raise ValueError("varint truncated")
 
 
-def _iter_unknown_fields_wire(raw: bytes, descriptor, path: str) -> Iterator[tuple[str, int, str, bytes | int | None]]:
+def unknown_wire_fields(raw: bytes, descriptor, path: str) -> Iterator[tuple[str, int, str, bytes | int | None]]:
     """Walk ``raw`` bytes against ``descriptor``; yield (path, field_number, wire_type, sample)."""
     pos = 0
     end = len(raw)
@@ -173,6 +173,7 @@ def _iter_unknown_fields_wire(raw: bytes, descriptor, path: str) -> Iterator[tup
             except ValueError:
                 return
         elif wire_type == 1:  # fixed64
+            payload = raw[pos : pos + 8]
             pos += 8
         elif wire_type == 2:  # length-delimited
             try:
@@ -182,6 +183,7 @@ def _iter_unknown_fields_wire(raw: bytes, descriptor, path: str) -> Iterator[tup
             payload = raw[pos : pos + length]
             pos += length
         elif wire_type == 5:  # fixed32
+            payload = raw[pos : pos + 4]
             pos += 4
         else:
             # groups (3/4) are obsolete in proto3 — bail out instead of guessing
@@ -205,7 +207,14 @@ def _iter_unknown_fields_wire(raw: bytes, descriptor, path: str) -> Iterator[tup
             and field.message_type is not None
         ):
             sub_path = f"{path}.{field.name}" if path else f"{descriptor.full_name}.{field.name}"
-            yield from _iter_unknown_fields_wire(payload, field.message_type, sub_path)
+            yield from unknown_wire_fields(payload, field.message_type, sub_path)
+
+
+def iter_wire_fields(payload: bytes) -> list[tuple[int, str, bytes | int | None]] | None:
+    """Return number, wire type and content of the fields of a message, None when it is none."""
+    if not _describe_nested(payload):
+        return None
+    return [(number, wire, sample) for _, number, wire, sample in unknown_wire_fields(payload, None, "nested")]
 
 
 def _describe_nested(payload: bytes) -> str:
@@ -295,7 +304,7 @@ def warn_on_unknown_fields_from_bytes(raw: bytes, descriptor, *, label: str) -> 
     """Backend-independent unknown-field scanner; returns number of unknowns found."""
     found = 0
     try:
-        for path, num, wire, sample in _iter_unknown_fields_wire(raw, descriptor, ""):
+        for path, num, wire, sample in unknown_wire_fields(raw, descriptor, ""):
             found += 1
             if num in KNOWN_UNDEFINED_FIELDS.get(path, ()):
                 LOGGER.debug(

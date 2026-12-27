@@ -9,11 +9,14 @@ import voluptuous as vol
 from homeassistant import data_entry_flow
 from homeassistant.components.repairs import RepairsFlow
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import __version__ as HA_VERSION
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, issue_registry as ir
+from homeassistant.loader import async_get_integration
 
 from .const import CONF_EXCLUDED_CARS, DOMAIN, LOGGER
 from .helper import LogHelper as loghelper
+from .unknown_data import UNKNOWN_DATA, Report, async_get_unknown_data, existing_reports_url
 
 VEHICLE_UNASSIGNED = "vehicle_unassigned"
 
@@ -95,6 +98,52 @@ class VehicleUnassignedFixFlow(RepairsFlow):
         return dict(issue.translation_placeholders or {}) if issue else None
 
 
+class UnknownDataFixFlow(RepairsFlow):
+    """Show the user the new data of the car, with a link that carries it to GitHub.
+
+    Nothing is sent from here. Reported and ignored data is remembered and does not
+    raise the issue again, other new data does.
+    """
+
+    _report: Report | None = None
+
+    async def async_step_init(self, user_input: dict[str, str] | None = None) -> data_entry_flow.FlowResult:
+        """Let the user choose between a report and no report."""
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=["report", "ignore"],
+            description_placeholders={"count": str(len(async_get_unknown_data(self.hass).pending))},
+        )
+
+    async def async_step_report(self, user_input: dict[str, str] | None = None) -> data_entry_flow.FlowResult:
+        """Show the report and the link, done once the user confirms."""
+        unknown_data = async_get_unknown_data(self.hass)
+        if user_input is not None and self._report is not None:
+            await unknown_data.async_mark_handled(self._report.keys)
+            return self.async_create_entry(title="", data={})
+
+        # Kept, because more can arrive while the dialog is open
+        integration = await async_get_integration(self.hass, DOMAIN)
+        self._report = unknown_data.report(f"mbapi2020 {integration.version}, Home Assistant {HA_VERSION}")
+        return self.async_show_form(
+            step_id="report",
+            data_schema=vol.Schema({}),
+            description_placeholders={
+                "data": self._report.data,
+                "vehicle": self._report.vehicle,
+                "report_url": self._report.url,
+                "existing_url": existing_reports_url(),
+            },
+        )
+
+    async def async_step_ignore(self, user_input: dict[str, str] | None = None) -> data_entry_flow.FlowResult:
+        """Remember the data as ignored and remove the issue."""
+        unknown_data = async_get_unknown_data(self.hass)
+        await unknown_data.async_mark_handled(finding.key for finding in unknown_data.pending)
+        ir.async_delete_issue(self.hass, DOMAIN, UNKNOWN_DATA)
+        return self.async_abort(reason="unknown_data_ignored")
+
+
 async def async_create_fix_flow(
     hass: HomeAssistant,
     issue_id: str,
@@ -105,6 +154,8 @@ async def async_create_fix_flow(
     """Create flow."""
     if issue_id.startswith("restart_required"):
         return RestartRequiredFixFlow()
+    if issue_id == UNKNOWN_DATA:
+        return UnknownDataFixFlow()
     if issue_id.startswith(VEHICLE_UNASSIGNED) and data:
         return VehicleUnassignedFixFlow(str(data["entry_id"]), str(data["vin"]))
     return None

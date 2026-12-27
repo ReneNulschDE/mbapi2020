@@ -79,6 +79,28 @@
           "issue_ignored": "The issue is ignored. The device stays in Home Assistant."
         }
       }
+    },
+    "unknown_data": {
+      "title": "Your car sends new data",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Your car sends new data",
+            "description": "Your car has sent data this integration does not know yet ({count}). This happens when Mercedes-Benz adds something new. Your integration keeps working.\n\nA report helps to support the new data. Nothing is sent automatically: the next step shows exactly what the report contains.",
+            "menu_options": {
+              "report": "Show the report",
+              "ignore": "Ignore this data for good"
+            }
+          },
+          "report": {
+            "title": "Check the report",
+            "description": "This is the complete report:\n\n{data}\n\n{vehicle}\n\nVIN, license plate, location, times and long numbers are hidden automatically, as far as they can be recognized. **Please check the content yourself: the report is public.** The data goes to GitHub as soon as you open the link, but it is only published once you submit it there. You can still change or delete anything before.\n\n1. Look at the [existing reports]({existing_url}). If your data is already there, no new report is needed.\n2. [Open the pre-filled report on GitHub]({report_url}) and submit it there. This needs a GitHub account.\n3. Then confirm this dialog. The message goes away and only returns for other new data."
+          }
+        },
+        "abort": {
+          "unknown_data_ignored": "This data is ignored from now on. The message only returns for other new data."
+        }
+      }
     }
   },
   "options": {

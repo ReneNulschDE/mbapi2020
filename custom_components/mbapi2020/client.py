@@ -73,6 +73,7 @@ from .event_log import COMMANDS, CONNECTION, EventLog, async_get_event_log
 from .helper import LogHelper as loghelper
 from .oauth import Oauth
 from .repairs import assigned_vins, async_manage_vehicle_unassigned_issues
+from .unknown_data import async_check_message
 from .vsu_helper import normalize_vsu_car
 from .webapi import WebApi
 from .websocket import Websocket
@@ -372,6 +373,9 @@ class Client:
         if self.websocket and self.websocket.ws_connect_retry_counter > 0:
             self.websocket.ws_connect_retry_counter = 0
             self.websocket.ws_connect_retry_counter_reseted = True
+
+        if msg_type in (None, "vehicle_status_updates"):
+            async_check_message(self._hass, self, data)
 
         if msg_type == "vepUpdate":  # VEPUpdate
             LOGGER.debug("vepUpdate")
