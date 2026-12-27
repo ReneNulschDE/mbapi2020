@@ -19,6 +19,7 @@ from .helper import LogHelper as loghelper
 from .unknown_data import UNKNOWN_DATA, Report, async_get_unknown_data, existing_reports_url
 
 VEHICLE_UNASSIGNED = "vehicle_unassigned"
+ISSUE_TRACKER = "https://github.com/ReneNulschDE/mbapi2020/issues"
 
 
 class RestartRequiredFixFlow(RepairsFlow):
@@ -124,7 +125,11 @@ class UnknownDataFixFlow(RepairsFlow):
 
         # Kept, because more can arrive while the dialog is open
         integration = await async_get_integration(self.hass, DOMAIN)
-        self._report = unknown_data.report(f"mbapi2020 {integration.version}, Home Assistant {HA_VERSION}")
+        # From the manifest, so the report of a fork goes to the fork
+        issue_tracker = integration.issue_tracker or ISSUE_TRACKER
+        self._report = unknown_data.report(
+            f"mbapi2020 {integration.version}, Home Assistant {HA_VERSION}", issue_tracker
+        )
         return self.async_show_form(
             step_id="report",
             data_schema=vol.Schema({}),
@@ -132,7 +137,7 @@ class UnknownDataFixFlow(RepairsFlow):
                 "data": self._report.data,
                 "vehicle": self._report.vehicle,
                 "report_url": self._report.url,
-                "existing_url": existing_reports_url(),
+                "existing_url": existing_reports_url(issue_tracker),
             },
         )
 

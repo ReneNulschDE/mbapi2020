@@ -23,6 +23,7 @@ from .conftest import REPO_ROOT, SYNTH_PLATE, SYNTH_VIN, make_client
 from .fixtures.build import build_vehicle_status_updates
 
 NEW_FIELD = 1000
+TRACKER = "https://github.com/someone/fork/issues"
 LATITUDE = 47.123456
 LONGITUDE = 8.654321
 SECONDS = 1798313086
@@ -96,6 +97,14 @@ def test_new_field_and_new_value() -> None:
         ("chargingstatus.value", "new value (Chargingstatus)", "99"),
     ]
     assert findings[0].vehicle == "GLC 400, type 540632, head unit software 2.5.0, region Europe"
+
+
+def test_ignored_value(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The maintainers can switch off the report of a value for everybody, others stay."""
+    monkeypatch.setitem(unknown_data.IGNORED_VALUES, "Chargingstatus", frozenset({99}))
+
+    assert find_unknown_data(make_car_client(), message_with(chargingstatus=99)) == []
+    assert len(find_unknown_data(make_car_client(), message_with(chargingstatus=98))) == 1
 
 
 def test_excluded_car_is_not_checked() -> None:
@@ -234,7 +243,11 @@ async def make_flow(monkeypatch: pytest.MonkeyPatch) -> tuple[UnknownData, repai
     hass = SimpleNamespace(data={})
     data = unknown_data.async_get_unknown_data(hass)
     await data.async_load()
-    monkeypatch.setattr(repairs, "async_get_integration", AsyncMock(return_value=SimpleNamespace(version="1.2.3")))
+    monkeypatch.setattr(
+        repairs,
+        "async_get_integration",
+        AsyncMock(return_value=SimpleNamespace(version="1.2.3", issue_tracker=TRACKER)),
+    )
     flow = await repairs.async_create_fix_flow(hass, unknown_data.UNKNOWN_DATA)
     flow.hass = hass
     return data, flow
@@ -250,6 +263,8 @@ def test_report_is_what_the_user_has_seen(issues: dict, monkeypatch: pytest.Monk
 
         shown = (await flow.async_step_report())["description_placeholders"]
         sent = parse_qs(urlsplit(shown["report_url"]).query)
+        assert shown["report_url"].startswith(f"{TRACKER}/new?")
+        assert shown["existing_url"].startswith(f"{TRACKER}?")
         assert sent["data"] == [shown["data"]]
         assert sent["vehicle"] == [shown["vehicle"]]
         assert sent["title"] == ["New data: field 1000, field 1001"]

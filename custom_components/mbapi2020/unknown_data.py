@@ -32,7 +32,12 @@ if TYPE_CHECKING:
 UNKNOWN_DATA = "unknown_data"
 VEHICLE_PATH = "proto.PushMessage.vehicle_status_updates.vehicle_status_updates.value"
 
-GITHUB_ISSUES = "https://github.com/ReneNulschDE/mbapi2020/issues"
+# Data nobody has to report, for example because it is of no use to an entity. Maintained here:
+# new fields by number in proto_diag.KNOWN_UNDEFINED_FIELDS, new values of a known field by
+# the name of its enum, as in the report without the "proto.":
+#     "Chargingstatus": frozenset({17}),
+IGNORED_VALUES: dict[str, frozenset[int]] = {}
+
 REPORT_TITLE = "New data"
 REPORT_TEMPLATE = "unknown_data.yml"
 # GitHub refuses a URL above about 8 KB, browsers can be stricter
@@ -237,8 +242,9 @@ def find_unknown_data(client: Client, message: Any) -> list[Finding]:
 
         # Many fields share an enum such as the status, one finding for it is enough
         findings.extend(
-            Finding(f"{enum}={number}", path, f"new value ({enum.rpartition('.')[2]})", str(number), vehicle)
+            Finding(f"{enum}={number}", path, f"new value ({enum.removeprefix('proto.')})", str(number), vehicle)
             for path, enum, number in _unknown_values(part, "")
+            if number not in IGNORED_VALUES.get(enum.removeprefix("proto."), ())
         )
     return findings
 
@@ -293,17 +299,17 @@ class UnknownData:
         self._handled = (self._handled or set()) | set(keys)
         await self._store.async_save({"handled": sorted(self._handled)})
 
-    def report(self, versions: str) -> Report:
+    def report(self, versions: str, issue_tracker: str) -> Report:
         """Return the report of the pending findings, as many as fit into a link."""
         findings = self.pending
         while True:
-            report = _build_report(findings, versions)
+            report = _build_report(findings, versions, issue_tracker)
             if len(report.url) <= MAX_URL_LENGTH or len(findings) <= 1:
                 return report
             findings = findings[:-1]
 
 
-def _build_report(findings: list[Finding], versions: str) -> Report:
+def _build_report(findings: list[Finding], versions: str, issue_tracker: str) -> Report:
     data = "\n".join(
         [
             "| Field | What is new | Content |",
@@ -319,13 +325,13 @@ def _build_report(findings: list[Finding], versions: str) -> Report:
         keys=frozenset(f.key for f in findings),
         data=data,
         vehicle=vehicle,
-        url=f"{GITHUB_ISSUES}/new?{urlencode(query, quote_via=quote)}",
+        url=f"{issue_tracker}/new?{urlencode(query, quote_via=quote)}",
     )
 
 
-def existing_reports_url() -> str:
+def existing_reports_url(issue_tracker: str) -> str:
     """Return the link to the reports other users have sent."""
-    return f"{GITHUB_ISSUES}?{urlencode({'q': f'is:issue in:title "{REPORT_TITLE}"'}, quote_via=quote)}"
+    return f"{issue_tracker}?{urlencode({'q': f'is:issue in:title "{REPORT_TITLE}"'}, quote_via=quote)}"
 
 
 _DATA_UNKNOWN_DATA: HassKey[UnknownData] = HassKey("mbapi2020_unknown_data")
