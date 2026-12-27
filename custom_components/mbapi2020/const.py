@@ -546,7 +546,7 @@ BinarySensors = {
         None,
         None,
     ],
-    "warningBrakeLiningWear": [
+    "warningbrakeliningwear": [
         "Brake Lining Wear Warning",
         None,  # Deprecated: DO NOT USE
         "binarysensors",
@@ -569,7 +569,7 @@ BinarySensors = {
         "parkbrakestatus",
         "value",
         None,
-        {"preWarningBrakeLiningWear", "warningBrakeLiningWear"},
+        {"preWarningBrakeLiningWear"},
         "mdi:car-brake-parking",
         None,
         False,
@@ -1171,7 +1171,7 @@ SENSORS = {
         None,
         0,
     ],
-    "rangeAdBlue": [
+    "rangeadblue": [
         "AdBlue Range",
         None,
         "odometer",
