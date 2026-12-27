@@ -23,7 +23,9 @@ LOCATION_NAMES = (
     "location_name",
     "charging_station_name",
 )
-TO_REDACT = (*JSON_EXPORT_IGNORED_KEYS, *LOCATION_NAMES)
+# The look of the car: helps to recognize it, but not to find an error
+APPEARANCE = ("paint", "upholstery")
+TO_REDACT = (*JSON_EXPORT_IGNORED_KEYS, *LOCATION_NAMES, *APPEARANCE)
 
 
 def _mask_vin_serial(vin: str) -> str:
