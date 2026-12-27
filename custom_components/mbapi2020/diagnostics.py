@@ -23,9 +23,18 @@ LOCATION_NAMES = (
     "location_name",
     "charging_station_name",
 )
-# The look of the car: helps to recognize it, but not to find an error
-APPEARANCE = ("paint", "upholstery")
-TO_REDACT = (*JSON_EXPORT_IGNORED_KEYS, *LOCATION_NAMES, *APPEARANCE)
+# Of no use to find an error
+NOT_NEEDED = (
+    # The look of the car, helps to recognize it
+    "line",
+    "paint",
+    "upholstery",
+    # Links with the country and the language of the user
+    "userManual",
+    # Unreadable text for each command that is not available, different in every answer
+    "reasonDetails",
+)
+TO_REDACT = (*JSON_EXPORT_IGNORED_KEYS, *LOCATION_NAMES, *NOT_NEEDED)
 
 
 def _mask_vin_serial(vin: str) -> str:

@@ -123,22 +123,35 @@ def test_names_of_places_are_redacted() -> None:
     assert car_report["geofence_events"]["last_event_type"]["value"] == "LEAVE"
 
 
-def test_paint_and_upholstery_are_redacted() -> None:
-    """The look of the car is of no use in a report, the model is."""
+def test_what_is_not_needed_is_redacted() -> None:
+    """The equipment line, the look and the manual are of no use in a report, the model and the reasons are."""
     car = Car(SYNTH_VIN)
     car.masterdata = {
         "salesRelatedInformation": {
             "baumuster": {"baumuster": "5406321", "baumusterDescription": "GLC 400"},
+            "line": {"code": "789", "description": "example line"},
             "paint": {"code": "123", "description": "example blue"},
             "upholstery": {"code": "456", "description": "example leather"},
-        }
+        },
+        "userManual": {"pdfUrl": "https://example.com/de-ch/manual.pdf"},
+    }
+    car.capabilities = {
+        "commands": [
+            {
+                "commandName": "SUNROOF_OPEN",
+                "isAvailable": False,
+                "reasons": ["NOT_SUPPORTED_BY_VEHICLE"],
+                "reasonDetails": "example-details",
+            }
+        ]
     }
 
     report = _diagnostics_for(car)
 
     assert "example" not in str(report)
-    sales_information = report["cars"][0]["W1NKM5BB6VUXXXXXX"]["masterdata"]["salesRelatedInformation"]
-    assert sales_information["baumuster"]["baumusterDescription"] == "GLC 400"
+    car_report = report["cars"][0]["W1NKM5BB6VUXXXXXX"]
+    assert car_report["masterdata"]["salesRelatedInformation"]["baumuster"]["baumusterDescription"] == "GLC 400"
+    assert car_report["capabilities"]["commands"][0]["reasons"] == ["NOT_SUPPORTED_BY_VEHICLE"]
 
 
 def test_keys_that_only_contain_lat_are_left_alone() -> None:
