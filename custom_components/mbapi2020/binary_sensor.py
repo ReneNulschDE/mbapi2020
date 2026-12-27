@@ -23,6 +23,9 @@ from .const import (
 )
 from .coordinator import MBAPI2020DataUpdateCoordinator
 
+# Not received, invalid and not available, the sensors are unknown for the same ones.
+NO_VALUE_STATUSES = ("NOT_RECEIVED", 3, 4, "3", "4")
+
 # States of the sensors that MercedesMEMappedBinarySensor reads. The generic is_on takes a 2 for "off",
 # but that is the highest warning level of the battery.
 MAPPED_STATES: dict[str, dict[str, bool]] = {
@@ -116,6 +119,10 @@ class MercedesMEBinarySensor(MercedesMeEntity, BinarySensorEntity, RestoreEntity
     @property
     def is_on(self):
         """Return the state of the binary sensor."""
+
+        # The value next to these is a placeholder and would show up as "off"
+        if self.device_retrieval_status() in NO_VALUE_STATUSES:
+            return None
 
         if self._state is None:
             # Read directly instead of calling self.update(), because update() calls
