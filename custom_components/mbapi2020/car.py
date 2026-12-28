@@ -291,8 +291,9 @@ class Car:
         self.baumuster_description: str = ""
         self.features: dict[str, bool]
         self.geofence_events: GeofenceEvents
-        self.geo_fencing_retry_counter: int = 0
-        self.has_geofencing: bool = True
+        # Answers in a row without a geofencing event, and when to ask again (None: on the next poll)
+        self.geofencing_retry_counter: int = 0
+        self.geofencing_next_request: datetime | None = None
         self._data_collection_mode: str = "push"
         self._data_collection_mode_ts: float = 0
         self._ws_pause_until: datetime | None = None
