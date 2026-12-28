@@ -11,6 +11,7 @@ import inspect
 import json
 import logging
 import math
+import re
 
 from .const import (
     JSON_EXPORT_IGNORED_KEYS,
@@ -40,6 +41,8 @@ LOGGER = logging.getLogger(__name__)
 
 VIN_LENGTH = 17
 VIN_SERIAL_LENGTH = 6
+# A VIN never has the letters I, O and Q
+_VIN_IN_TEXT = re.compile(rf"\b[A-HJ-NPR-Z0-9]{{{VIN_LENGTH}}}\b")
 
 
 class LogHelper:
@@ -56,6 +59,11 @@ class LogHelper:
         if len(vin) == VIN_LENGTH:
             return vin[:-VIN_SERIAL_LENGTH] + "X" * VIN_SERIAL_LENGTH
         return "X" * len(vin)
+
+    @staticmethod
+    def Mask_VINs_in_text(text: str) -> str:
+        """Return a text, such as a URL or a traceback, with every VIN in it masked for logging."""
+        return _VIN_IN_TEXT.sub(lambda match: LogHelper.Mask_VIN(match[0]), text)
 
     @staticmethod
     def Mask_email(email: str) -> str:
