@@ -6,7 +6,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from custom_components.mbapi2020.binary_sensor import MercedesMEBinarySensor
+from custom_components.mbapi2020.binary_sensor import (
+    MAPPED_STATES,
+    MercedesMEBinarySensor,
+    MercedesMEMappedBinarySensor,
+)
 from custom_components.mbapi2020.const import BinarySensors
 from custom_components.mbapi2020.proto import vehicle_events_pb2
 
@@ -41,7 +45,21 @@ def make_binary_sensor(key: str, client) -> MercedesMEBinarySensor:
     coordinator = SimpleNamespace(
         hass=None, client=client, config_entry=SimpleNamespace(options={}), last_update_success=True
     )
-    return MercedesMEBinarySensor(key, BinarySensors[key], SYNTH_VIN, coordinator)
+    sensor = MercedesMEMappedBinarySensor if key in MAPPED_STATES else MercedesMEBinarySensor
+    return sensor(key, BinarySensors[key], SYNTH_VIN, coordinator)
+
+
+def receive(attribute: str, number: int):
+    """Return a client that received this state of an attribute."""
+    client = make_client()
+    message = build_vehicle_status_updates()
+    update = message.vehicle_status_updates.vehicle_status_updates[SYNTH_VIN]
+    update.full_update = True
+    getattr(update, attribute).metadata.timestamp.seconds = TIMESTAMP
+    if number:
+        getattr(update, attribute).value = number
+    client._process_vehicle_status_updates(message)
+    return client
 
 
 @pytest.mark.parametrize(
@@ -52,17 +70,35 @@ def test_every_state_of_the_message_definition(key: str, attribute: str, expecte
     """Airing or moving windows are not closed, and a blinking tire warning lamp is a warning."""
     received = {}
     for name, number in states_of(attribute).items():
-        client = make_client()
-        message = build_vehicle_status_updates()
-        update = message.vehicle_status_updates.vehicle_status_updates[SYNTH_VIN]
-        update.full_update = True
-        getattr(update, attribute).metadata.timestamp.seconds = TIMESTAMP
-        if number:
-            getattr(update, attribute).value = number
-        client._process_vehicle_status_updates(message)
+        client = receive(attribute, number)
         received[name] = make_binary_sensor(key, client).is_on
 
     assert received == expected
+
+
+@pytest.mark.parametrize(
+    ("key", "attribute", "known"),
+    [
+        # Of the sensor, for 0, 1, 2 and so on
+        ("vehicleonline", "vehicle_data_connection_state", [False, True]),
+        ("hvbatterythermalwarning", "hv_battery_thermal_propagation_event", [False, True, True]),
+        ("warningwashwater", "warningwashwater", [False, True]),
+        ("parkbrakestatus", "parkbrakestatus", [False, True]),
+        ("windowStatusOverall", WINDOWS, [False, True, False, False, False]),
+        ("tirewarninglamp", TIRES, [False, True, True]),
+        ("engineState", "engine_state", [False, True]),
+        ("decklidstatus", "decklidstatus", [False, True]),
+        ("doorlockstatusdecklid", "doorlockstatusdecklid", [False, True]),
+        ("chargeflapacstatus", "charge_flap_a_c_status", [True, False, True]),
+    ],
+)
+def test_a_state_nobody_knows_is_unknown(key: str, attribute: str, known: list[bool]) -> None:
+    """A new state is neither on nor off: an unknown one of the trunk was "open" or even "closed"."""
+    assert len(states_of(attribute)) == len(known)
+
+    received = [make_binary_sensor(key, receive(attribute, number)).is_on for number in range(len(known) + 3)]
+
+    assert received == [*known, None, None, None]
 
 
 @pytest.mark.parametrize("closed", [True, False])

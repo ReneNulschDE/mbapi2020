@@ -38,6 +38,7 @@ ODOMETER_OPTIONS = [
     "tankReserveLamp",
     "batteryState",
     "tankLevelAdBlue",
+    "rangeAdBlue",
     "vehicleDataConnectionState",
     "tcuConnectionStateLowChannel",
     "ignitionstate",

@@ -45,6 +45,8 @@ STATE_CONNECTED = "connected"
 STATE_RECONNECTING = "reconnecting"
 INITIATE_RELOGIN_AFTER_429 = True
 MAX_RELOGIN_ATTEMPTS = 3
+# After a longer block the car data can be outdated, so the component is reloaded
+MAX_BLOCK_SECONDS_WITHOUT_RELOAD = 300
 
 LOGGER = logging.getLogger(__name__)
 
@@ -136,6 +138,9 @@ class Websocket:
         self._connect_internal_active_count: int = 0
         self._blocked_since_time: float | None = None
         self._last_backup_reload_time: float | None = None
+        self._block_started_time: float | None = None
+        self._vehicle_data_received: bool = False
+        self._vehicle_data_before_block: bool = False
         # Set by async_unload_entry to prevent dangling tasks (e.g. _graceful_shutdown_and_optionally_reconnect)
         # from re-arming watchdogs after the integration has been unloaded.
         self._unloaded: bool = False
@@ -448,6 +453,8 @@ class Websocket:
 
                 msg_type = message.WhichOneof("msg")
                 self._LOGGER.debug("Got notification: %s", msg_type)
+                if msg_type in ("vehicle_status_updates", "vepUpdates"):
+                    self._vehicle_data_received = True
 
                 if msg_type == "vehicle_status_updates":
                     diagnose_proto_message(message, data, message.DESCRIPTOR, label=msg_type)
@@ -525,7 +532,7 @@ class Websocket:
                     self._LOGGER.warning("WSS Connection blocked: %s, retry in %s seconds...", error, retry_in)
 
                 if "429" in str(error.code):
-                    self.account_blocked = True
+                    self._note_block()
                     # Setze Zeitstempel für Backup-Reload
                     if self._blocked_since_time is None:
                         self._blocked_since_time = time.time()
@@ -640,6 +647,21 @@ class Websocket:
     def _get_region_header(self, header) -> list:
         return self._app_version.apply_websocket_headers(header)
 
+    def _note_block(self) -> None:
+        """Remember that the server refused the connection with a 429."""
+        if not self.account_blocked:
+            self._block_started_time = time.time()
+            self._vehicle_data_before_block = self._vehicle_data_received
+        self.account_blocked = True
+        # Can still be set from an earlier connection problem, only a message from now on ends the block
+        self.ws_connect_retry_counter_reseted = False
+
+    def _reload_needed_after_block(self) -> bool:
+        """Return whether entities can be missing or outdated after the block."""
+        if self._block_started_time is None or not self._vehicle_data_before_block:
+            return True
+        return time.time() - self._block_started_time > MAX_BLOCK_SECONDS_WITHOUT_RELOAD
+
     async def _blocked_account_reload_check(self):
         if self.is_paused:
             # A reload would connect at once; check again after the pause.
@@ -652,6 +674,14 @@ class Websocket:
             self._blocked_since_time = None
             self._last_backup_reload_time = None
 
+            if not self._reload_needed_after_block():
+                # A reload would close the working connection and open another one with a new session ID
+                self.ws_blocked_connection_error_logged = False
+                self._LOGGER.info("Account got unblocked, the connection stays open")
+                self._log_event("unblocked", reload=False)
+                return
+
+            self._log_event("unblocked", reload=True)
             self._LOGGER.info("Initiating component reload after account got unblocked...")
             self._hass.config_entries.async_schedule_reload(self.oauth._config_entry.entry_id)
 

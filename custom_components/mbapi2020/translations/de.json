@@ -736,6 +736,9 @@
       },
       "theftsystemarmed": {
         "name": "Diebstahlwarnanlage scharf"
+      },
+      "warningbrakeliningwear": {
+        "name": "Warnung Bremsbelagverschleiß"
       }
     },
     "sensor": {
@@ -1307,6 +1310,9 @@
       },
       "geofencing_violation": {
         "name": "Geofencing-Verletzung"
+      },
+      "rangeadblue": {
+        "name": "AdBlue-Reichweite"
       }
     },
     "switch": {
