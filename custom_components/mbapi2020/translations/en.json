@@ -158,8 +158,8 @@
       "description": "Command for configuring the auxiliary heating. It is possible to define three daytimes and select one active time.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         },
         "time_selection": {
           "name": "Time selection",
@@ -181,31 +181,31 @@
     },
     "auxheat_start": {
       "name": "Auxheat start",
-      "description": "Start the auxiliary heating of a car defined by a vin.",
+      "description": "Start the auxiliary heating of a car defined by a VIN.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         }
       }
     },
     "auxheat_stop": {
       "name": "Auxheat stop",
-      "description": "Stop the auxiliary heating of a car defined by a vin.",
+      "description": "Stop the auxiliary heating of a car defined by a VIN.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         }
       }
     },
     "battery_max_soc_configure": {
       "name": "Battery max soc configure",
-      "description": "Configure the maximum value for the state of charge of the HV battery of a car defined by a vin.",
+      "description": "Configure the maximum value for the state of charge of the HV battery of a car defined by a VIN.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         },
         "max_soc": {
           "name": "Max Soc",
@@ -219,15 +219,15 @@
     },
     "charge_coupler_stop": {
       "name": "Charge coupler stop",
-      "description": "Stop the running charging session and release the charge coupler of a car defined by a vin. PIN setup required. See options dialog of the integration.",
+      "description": "Stop the running charging session and release the charge coupler of a car defined by a VIN. PIN setup required. See options dialog of the integration.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         },
         "pin": {
-          "name": "Pin",
-          "description": "security pin, required if not stored in the settings."
+          "name": "PIN",
+          "description": "security PIN, required if not stored in the settings."
         }
       }
     },
@@ -236,8 +236,8 @@
       "description": "Command to select the charge program.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         },
         "charge_program": {
           "name": "Charge program",
@@ -251,79 +251,79 @@
     },
     "doors_unlock": {
       "name": "Doors unlock",
-      "description": "Unlock a car defined by a vin. PIN setup required. See options dialog of the integration.",
+      "description": "Unlock a car defined by a VIN. PIN setup required. See options dialog of the integration.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         },
         "pin": {
-          "name": "Pin",
-          "description": "security pin, required if not stored in the settings."
+          "name": "PIN",
+          "description": "security PIN, required if not stored in the settings."
         }
       }
     },
     "doors_lock": {
       "name": "Doors lock",
-      "description": "Lock a car defined by a vin",
+      "description": "Lock a car defined by a VIN",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         }
       }
     },
     "download_images": {
       "name": "Download images",
-      "description": "Downloads the app images to the components resource folder for a car defined by a vin.",
+      "description": "Downloads the app images to the components resource folder for a car defined by a VIN.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         }
       }
     },
     "engine_start": {
       "name": "Engine start",
-      "description": "Start the engine of a car defined by a vin. PIN setup required. See options dialog of the integration.",
+      "description": "Start the engine of a car defined by a VIN. PIN setup required. See options dialog of the integration.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         },
         "pin": {
-          "name": "Pin",
-          "description": "Security pin, required if not stored in the settings."
+          "name": "PIN",
+          "description": "Security PIN, required if not stored in the settings."
         }
       }
     },
     "engine_stop": {
       "name": "Engine stop",
-      "description": "Stop the engine of a car defined by a vin. PIN setup required. See options dialog of the integration.",
+      "description": "Stop the engine of a car defined by a VIN. PIN setup required. See options dialog of the integration.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         }
       }
     },
     "hv_battery_start_conditioning": {
       "name": "HV Battery start conditioning",
-      "description": "Start the HV battery conditioning of a car defined by a vin.",
+      "description": "Start the HV battery conditioning of a car defined by a VIN.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         }
       }
     },
     "hv_battery_stop_conditioning": {
       "name": "HV Battery stop conditioning",
-      "description": "Stop the HV battery conditioning of a car defined by a vin.",
+      "description": "Stop the HV battery conditioning of a car defined by a VIN.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         }
       }
     },
@@ -332,8 +332,8 @@
       "description": "Send a preconditioning seat configuration command to a car defined by a VIN. Seats left empty keep their current setting.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         },
         "front_left": {
           "name": "Front left",
@@ -355,11 +355,11 @@
     },
     "preheat_start": {
       "name": "Preconditioning start",
-      "description": "Start the preconditioning of a car defined by a vin.",
+      "description": "Start the preconditioning of a car defined by a VIN.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         },
         "type": {
           "name": "Type",
@@ -369,11 +369,11 @@
     },
     "preheat_start_departure_time": {
       "name": "Preconditioning start with departure time",
-      "description": "Start the preconditioning of a car defined by a vin and a given departure time.",
+      "description": "Start the preconditioning of a car defined by a VIN and a given departure time.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         },
         "time": {
           "name": "Time",
@@ -383,21 +383,21 @@
     },
     "preheat_stop": {
       "name": "Preconditioning stop",
-      "description": "Stop the preconditioning of a car defined by a vin.",
+      "description": "Stop the preconditioning of a car defined by a VIN.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         }
       }
     },
     "preheat_stop_departure_time": {
       "name": "Preconditioning stop mode departuretime",
-      "description": "Stop the configured departure time preconditioning of a car defined by a vin.",
+      "description": "Stop the configured departure time preconditioning of a car defined by a VIN.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         }
       }
     },
@@ -406,8 +406,8 @@
       "description": "Configure preconditioning departure time mode. Use mode 0 (Disabled) to cancel scheduled departure preconditioning.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         },
         "departure_time_mode": {
           "name": "Departure Time Mode",
@@ -421,11 +421,11 @@
     },
     "sigpos_start": {
       "name": "Start signal position",
-      "description": "Start light and/or acoustic signaling of a car defined by a vin. Which signaling modes a car accepts is reported by the SIGPOS_TYPE command capability.",
+      "description": "Start light and/or acoustic signaling of a car defined by a VIN. Which signaling modes a car accepts is reported by the SIGPOS_TYPE command capability.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         },
         "sigpos_type": {
           "name": "Signaling mode",
@@ -443,39 +443,39 @@
     },
     "sunroof_open": {
       "name": "Sunroof open",
-      "description": "Open the sunroof of a car defined by a vin. PIN setup required. See options dialog of the integration.",
+      "description": "Open the sunroof of a car defined by a VIN. PIN setup required. See options dialog of the integration.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         },
         "pin": {
-          "name": "Pin",
-          "description": "Security pin, required if not stored in the settings."
+          "name": "PIN",
+          "description": "Security PIN, required if not stored in the settings."
         }
       }
     },
     "sunroof_tilt": {
       "name": "Sunroof tilt",
-      "description": "Tilt the sunroof of a car defined by a vin. PIN setup required. See options dialog of the integration.",
+      "description": "Tilt the sunroof of a car defined by a VIN. PIN setup required. See options dialog of the integration.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         },
         "pin": {
-          "name": "Pin",
-          "description": "Security pin, required if not stored in the settings."
+          "name": "PIN",
+          "description": "Security PIN, required if not stored in the settings."
         }
       }
     },
     "sunroof_close": {
       "name": "Sunroof close",
-      "description": "Close the sunroof of a car defined by a vin.",
+      "description": "Close the sunroof of a car defined by a VIN.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         }
       }
     },
@@ -484,8 +484,8 @@
       "description": "Configure the target preconditioning/auxheat temperatures for zones in a car defined by a VIN. Only the zones the car supports can be set.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         },
         "front_left": {
           "name": "Front left",
@@ -511,53 +511,53 @@
     },
     "windows_open": {
       "name": "Windows open",
-      "description": "Open the windows of a car defined by a vin. PIN setup required. See options dialog of the integration.",
+      "description": "Open the windows of a car defined by a VIN. PIN setup required. See options dialog of the integration.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         },
         "pin": {
-          "name": "Pin",
-          "description": "Security pin, required if not stored in the settings."
+          "name": "PIN",
+          "description": "Security PIN, required if not stored in the settings."
         }
       }
     },
     "windows_close": {
       "name": "Windows close",
-      "description": "Close the windows of a car defined by a vin. PIN setup required. See options dialog of the integration.",
+      "description": "Close the windows of a car defined by a VIN. PIN setup required. See options dialog of the integration.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         }
       }
     },
     "windows_ventilate": {
       "name": "Windows ventilate",
-      "description": "Ventilate the windows of a car defined by a vin. PIN setup required. See options dialog of the integration.",
+      "description": "Ventilate the windows of a car defined by a VIN. PIN setup required. See options dialog of the integration.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         },
         "pin": {
-          "name": "Pin",
-          "description": "Security pin, required if not stored in the settings."
+          "name": "PIN",
+          "description": "Security PIN, required if not stored in the settings."
         }
       }
     },
     "windows_move": {
       "name": "Windows move",
-      "description": "Move the windows of a car defined by a vin to a new position. PIN setup required. See options dialog of the integration.",
+      "description": "Move the windows of a car defined by a VIN to a new position. PIN setup required. See options dialog of the integration.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         },
         "pin": {
-          "name": "Pin",
-          "description": "Security pin, required if not stored in the settings."
+          "name": "PIN",
+          "description": "Security PIN, required if not stored in the settings."
         },
         "front_left": {
           "name": "Front left",
@@ -582,8 +582,8 @@
       "description": "Sends a route to the car. (Single location only)",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         },
         "title": {
           "name": "Title",
@@ -616,8 +616,8 @@
       "description": "Configure charging breaks (AC only). This will overwrite the complete config for all slots in your car.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         },
         "status_timer_1": {
           "name": "Status (Timer 1)",
@@ -674,8 +674,8 @@
       "description": "Add, change or delete one entry of the weekly departure profile. The car replaces its whole profile with every call, so the entries that are not named are re-sent unchanged. Which options a car accepts differs by model; a call the car does not support is rejected with an explanation.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
         },
         "operation": {
           "name": "Operation",

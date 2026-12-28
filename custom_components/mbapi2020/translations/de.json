@@ -33,8 +33,8 @@
         "title": "Mercedes ME 2020 - Anmeldung"
       },
       "china_captcha": {
-        "title": "Mercedes ME 2020 - Schiebe-Captcha",
-        "description": "Anmeldungen in China sind durch ein Schiebe-Captcha geschützt. Die Captcha-Seite wird in einem neuen Tab geöffnet, löse es dort. Das Ergebnis wird automatisch übernommen und dieser Dialog geht weiter.\n\nFalls sich der Tab nicht geöffnet hat, [öffne die Captcha-Seite hier]({url})."
+        "title": "Mercedes ME 2020 - Captcha",
+        "description": "Anmeldungen in China sind durch ein Captcha geschützt. Die Captcha-Seite wird in einem neuen Tab geöffnet, löse es dort. Das Ergebnis wird automatisch übernommen und dieser Dialog geht weiter.\n\nFalls sich der Tab nicht geöffnet hat, [öffne die Captcha-Seite hier]({url})."
       },
       "pin": {
         "data": {
@@ -157,8 +157,8 @@
       "description": "Befehl zum Konfigurieren der Standheizung. Es ist möglich, drei Tageszeiten zu definieren und eine aktive Zeit auszuwählen.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "time_selection": {
           "name": "Zeit Auswahl",
@@ -183,8 +183,8 @@
       "description": "Startet die Standheizung eines Fahrzeugs (VIN)",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         }
       }
     },
@@ -193,8 +193,8 @@
       "description": "Stoppt die Standheizung eines Fahrzeugs (VIN)",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         }
       }
     },
@@ -203,8 +203,8 @@
       "description": "Konfiguriert den maximalen Ladezustand der HV-Batterie für ein Fahrzeug (VIN).",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "max_soc": {
           "name": "Max Soc",
@@ -221,11 +221,11 @@
       "description": "Beendet den laufenden Ladevorgang und entriegelt die Ladekupplung eines Fahrzeugs (VIN). PIN-Einrichtung erforderlich.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "pin": {
-          "name": "Pin",
+          "name": "PIN",
           "description": "Sicherheits-PIN, erforderlich wenn nicht in den Einstellungen gespeichert"
         }
       }
@@ -235,8 +235,8 @@
       "description": "Befehl zum Auswählen des Ladeprogramms.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "charge_program": {
           "name": "Ladeprogramm",
@@ -253,11 +253,11 @@
       "description": "Entriegelt ein Fahrzeug (VIN). PIN-Einrichtung erforderlich.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "pin": {
-          "name": "Pin",
+          "name": "PIN",
           "description": "Sicherheits-PIN, erforderlich wenn nicht in den Einstellungen gespeichert"
         }
       }
@@ -267,8 +267,8 @@
       "description": "Verriegelt ein Fahrzeug (VIN)",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         }
       }
     },
@@ -277,8 +277,8 @@
       "description": "Lädt App-Bilder in den Ressourcenordner des Components herunter.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         }
       }
     },
@@ -287,11 +287,11 @@
       "description": "Startet den Motor eines Fahrzeugs (VIN). PIN-Einrichtung erforderlich.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "pin": {
-          "name": "Pin",
+          "name": "PIN",
           "description": "Sicherheits-PIN, erforderlich wenn nicht in den Einstellungen gespeichert"
         }
       }
@@ -301,8 +301,8 @@
       "description": "Stoppt den Motor eines Fahrzeugs (VIN). PIN-Einrichtung erforderlich.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         }
       }
     },
@@ -311,8 +311,8 @@
       "description": "Startet die HV-Batterie-Konditionierung eines Fahrzeugs (VIN).",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         }
       }
     },
@@ -321,8 +321,8 @@
       "description": "Stoppt die HV-Batterie-Konditionierung eines Fahrzeugs (VIN).",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         }
       }
     },
@@ -331,8 +331,8 @@
       "description": "Sendet Sitzkonfigurationsbefehl für Vorklimatisierung an ein Fahrzeug (VIN).",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "front_left": {
           "name": "Vorne links",
@@ -357,8 +357,8 @@
       "description": "Startet die Vorklimatisierung eines Fahrzeugs (VIN).",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "type": {
           "name": "Typ",
@@ -371,8 +371,8 @@
       "description": "Startet die Vorklimatisierung mit gegebener Abfahrtszeit.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "time": {
           "name": "Zeit",
@@ -385,8 +385,8 @@
       "description": "Stoppt die Vorklimatisierung eines Fahrzeugs (VIN).",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         }
       }
     },
@@ -395,8 +395,8 @@
       "description": "Stoppt konfigurierte Vorklimatisierung mit Abfahrtszeit.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         }
       }
     },
@@ -405,8 +405,8 @@
       "description": "Konfiguriert den Abfahrtszeit-Modus der Vorklimatisierung. Verwende Modus 0 (Deaktiviert) um die geplante Abfahrts-Vorklimatisierung abzubrechen.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "departure_time_mode": {
           "name": "Abfahrtszeit-Modus",
@@ -423,8 +423,8 @@
       "description": "Startet Licht- und/oder Signalhorn eines Fahrzeugs (VIN). Welche Signalarten ein Fahrzeug annimmt, meldet die Command-Capability SIGPOS_TYPE.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "sigpos_type": {
           "name": "Signalart",
@@ -445,11 +445,11 @@
       "description": "Öffnet das Schiebedach eines Fahrzeugs (VIN). PIN-Einrichtung erforderlich.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "pin": {
-          "name": "Pin",
+          "name": "PIN",
           "description": "Sicherheits-PIN, erforderlich wenn nicht in den Einstellungen gespeichert"
         }
       }
@@ -459,11 +459,11 @@
       "description": "Kippt das Schiebedach eines Fahrzeugs (VIN). PIN-Einrichtung erforderlich.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "pin": {
-          "name": "Pin",
+          "name": "PIN",
           "description": "Sicherheits-PIN, erforderlich wenn nicht in den Einstellungen gespeichert"
         }
       }
@@ -473,8 +473,8 @@
       "description": "Schließt das Schiebedach eines Fahrzeugs (VIN).",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         }
       }
     },
@@ -483,8 +483,8 @@
       "description": "Konfiguriert Zieltemperaturen für Zonen in einem Fahrzeug (VIN).",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "front_left": {
           "name": "Vorne links",
@@ -513,11 +513,11 @@
       "description": "Stellt die Fenster eines Fahrzeugs (VIN) in die Lüftungsstellung. PIN-Einrichtung erforderlich.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "pin": {
-          "name": "Pin",
+          "name": "PIN",
           "description": "Sicherheits-PIN, erforderlich wenn nicht in den Einstellungen gespeichert"
         }
       }
@@ -527,11 +527,11 @@
       "description": "Öffnet die Fenster eines Fahrzeugs (VIN). PIN-Einrichtung erforderlich.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "pin": {
-          "name": "Pin",
+          "name": "PIN",
           "description": "Sicherheits-PIN, erforderlich wenn nicht in den Einstellungen gespeichert"
         }
       }
@@ -541,8 +541,8 @@
       "description": "Schließt die Fenster eines Fahrzeugs (VIN). PIN-Einrichtung erforderlich.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         }
       }
     },
@@ -551,11 +551,11 @@
       "description": "Bewegt die Fenster eines Fahrzeugs (VIN) auf eine neue Position. PIN-Einrichtung erforderlich.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "pin": {
-          "name": "Pin",
+          "name": "PIN",
           "description": "Sicherheits-PIN, erforderlich wenn nicht in den Einstellungen gespeichert"
         },
         "front_left": {
@@ -581,8 +581,8 @@
       "description": "Sendet eine Route an das Fahrzeug. (Nur ein Standort)",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "title": {
           "name": "Titel",
@@ -615,8 +615,8 @@
       "description": "Konfiguriert Ladepausen (nur AC). Überschreibt die komplette Konfiguration für alle Slots im Fahrzeug.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "status_timer_1": {
           "name": "Status (Timer 1)",
@@ -673,8 +673,8 @@
       "description": "Legt einen Eintrag des Wochenprofils an, ändert oder löscht ihn. Das Fahrzeug ersetzt bei jedem Aufruf sein komplettes Profil, nicht genannte Einträge werden daher unverändert mitgesendet. Welche Optionen ein Fahrzeug annimmt, hängt vom Modell ab; ein nicht unterstützter Aufruf wird mit Begründung abgewiesen.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "operation": {
           "name": "Aktion",
