@@ -263,11 +263,10 @@ class Car:
         self._is_owner = False
         self.messages_received = collections.Counter(f=0, p=0)
         self._last_message_received = 0
-        self._last_command_type = ""
-        self._last_command_state = ""
-        self._last_command_error_code = ""
-        self._last_command_error_message = ""
-        self.last_command_time_stamp = 0
+        self._last_command_type: str | None = None
+        self._last_command_state: str | None = None
+        self._last_command_error_code: str | None = None
+        self._last_command_error_message: str | None = None
 
         self.binarysensors = None
         self.tires = None
@@ -348,10 +347,14 @@ class Car:
     def ws_pause_until(self, value: datetime | None):
         self._ws_pause_until = value
 
+    def _last_command_attribute(self, value: str | None) -> CarAttribute:
+        """Return a detail of the last command, NOT_RECEIVED until the first command since the start."""
+        return CarAttribute(value or None, "VALID" if self._last_command_state else "NOT_RECEIVED", None)
+
     @property
     def last_command_type(self):
         """Get/Set last command type."""
-        return CarAttribute(self._last_command_type, "VALID", self.last_command_time_stamp)
+        return self._last_command_attribute(self._last_command_type)
 
     @last_command_type.setter
     def last_command_type(self, value):
@@ -360,7 +363,7 @@ class Car:
     @property
     def last_command_state(self):
         """Get/Set last command state."""
-        return CarAttribute(self._last_command_state, "VALID", self.last_command_time_stamp)
+        return self._last_command_attribute(self._last_command_state)
 
     @last_command_state.setter
     def last_command_state(self, value):
@@ -369,7 +372,7 @@ class Car:
     @property
     def last_command_error_code(self):
         """Get/Set last command error code."""
-        return CarAttribute(self._last_command_error_code, "VALID", self.last_command_time_stamp)
+        return self._last_command_attribute(self._last_command_error_code)
 
     @last_command_error_code.setter
     def last_command_error_code(self, value):
@@ -378,7 +381,7 @@ class Car:
     @property
     def last_command_error_message(self):
         """Get/Set last command error message."""
-        return CarAttribute(self._last_command_error_message, "VALID", self.last_command_time_stamp)
+        return self._last_command_attribute(self._last_command_error_message)
 
     @last_command_error_message.setter
     def last_command_error_message(self, value):

@@ -21,7 +21,7 @@ from custom_components.mbapi2020.app_version import AppVersionManager
 from custom_components.mbapi2020.proto import client_pb2
 import custom_components.mbapi2020.proto.vehicle_commands_pb2 as pb2_commands
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import STATE_UNKNOWN
+from homeassistant.const import MAX_LENGTH_STATE_STATE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import system_info
@@ -57,6 +57,7 @@ from .car import (
     max_soc_limits,
 )
 from .charging_transactions import ChargingTransactions
+from .command_errors import explain_command_error
 from .const import (
     CONF_DEBUG_FILE_SAVE,
     CONF_EXCLUDED_CARS,
@@ -2132,7 +2133,9 @@ class Client:
                             if command.get("errors"):
                                 for err in command["errors"]:
                                     command_error_code = err.get("code")
-                                    command_error_message = err.get("message")
+                                    command_error_message = err.get("message") or explain_command_error(
+                                        command_error_code
+                                    )
                                     LOGGER.warning(
                                         "Car action: %s failed. error_code: %s, error_message: %s",
                                         command_type,
@@ -2151,11 +2154,15 @@ class Client:
                             current_car = self.cars.get(vin)
 
                             if current_car:
-                                current_car.last_command_type = command_type
-                                current_car.last_command_state = command_state
+                                # Lowercase, as the values are translation keys. A type or state that
+                                # is not in the message definition arrives as a number, 0 is left out.
+                                current_car.last_command_type = str(command_type or "unknown").lower()
+                                current_car.last_command_state = str(command_state or "unknown").lower()
                                 current_car.last_command_error_code = command_error_code
-                                current_car.last_command_error_message = command_error_message
-                                current_car.last_command_time_stamp = command.get("timestamp_in_ms", 0)
+                                # Home Assistant refuses a longer state
+                                current_car.last_command_error_message = (command_error_message or "")[
+                                    :MAX_LENGTH_STATE_STATE
+                                ]
 
                                 current_car.publish_updates()
 

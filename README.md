@@ -446,8 +446,12 @@ Off by default, switch on the option "Report new data of the car". When a car th
 
   ```
   attributes:
-  full_update_messages_received, partital_update_messages_received, last_message_received, last_command_type, last_command_state, last_command_error_code, last_command_error_message
+  full_update_messages_received, partital_update_messages_received, last_message_received
   ```
+
+- Last Command Type, Last Command State, Last Command Error Code, Last Command Error Message
+
+  The last command that was sent to the car, e.g. `doorslock`, and how far it got: `finished` or `failed` at the end. Code and message are only set if the command failed. The message explains the code in English, it is unknown for a code without an explanation. All four are unknown until the first command after a start of Home Assistant.
 
 - RCP_Features
 

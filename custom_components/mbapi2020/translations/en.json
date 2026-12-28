@@ -1198,6 +1198,32 @@
       "car": {
         "name": "Car"
       },
+      "last_command_type": {
+        "name": "Last Command Type"
+      },
+      "last_command_state": {
+        "name": "Last Command State",
+        "state": {
+          "initiation": "Started",
+          "enqueued": "Queued",
+          "processing": "Processing",
+          "waiting": "Waiting",
+          "finished": "Finished",
+          "failed": "Failed",
+          "acked_by_apptwin": "Accepted by the server",
+          "pin_valid": "PIN valid",
+          "wakeup_sent": "Wake-up sent",
+          "waiting_wakeup": "Waiting for wake-up",
+          "waiting_sync": "Waiting for synchronization",
+          "command_sent": "Command sent"
+        }
+      },
+      "last_command_error_code": {
+        "name": "Last Command Error Code"
+      },
+      "last_command_error_message": {
+        "name": "Last Command Error Message"
+      },
       "data_mode": {
         "name": "Data Mode"
       },

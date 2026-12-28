@@ -1251,6 +1251,32 @@
       "car": {
         "name": "Fahrzeug"
       },
+      "last_command_type": {
+        "name": "Letzter Befehl"
+      },
+      "last_command_state": {
+        "name": "Letzter Befehl: Status",
+        "state": {
+          "initiation": "Gestartet",
+          "enqueued": "In der Warteschlange",
+          "processing": "In Bearbeitung",
+          "waiting": "Wartet",
+          "finished": "Abgeschlossen",
+          "failed": "Fehlgeschlagen",
+          "acked_by_apptwin": "Vom Server angenommen",
+          "pin_valid": "PIN gültig",
+          "wakeup_sent": "Wecksignal gesendet",
+          "waiting_wakeup": "Wartet auf das Aufwachen",
+          "waiting_sync": "Wartet auf Synchronisierung",
+          "command_sent": "Befehl gesendet"
+        }
+      },
+      "last_command_error_code": {
+        "name": "Letzter Befehl: Fehlercode"
+      },
+      "last_command_error_message": {
+        "name": "Letzter Befehl: Fehlermeldung"
+      },
       "data_mode": {
         "name": "Datenmodus"
       },
