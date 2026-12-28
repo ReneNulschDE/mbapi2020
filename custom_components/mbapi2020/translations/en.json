@@ -126,6 +126,13 @@
         "description": "Configure your options. Some changes require a restart of Home Assistant.",
         "title": "Mercedes ME 2020 Options",
         "data_description": {
+          "excluded_cars": "The cars with these VINs are not set up. Separate several VINs with a comma.",
+          "pin": "Needed for example to unlock the car, to start the engine and to open the windows or the sunroof. Set it up in the Mercedes-Benz app first. If you leave it empty, the lock asks for it, the actions need it as an input, and the window entities cannot open the windows.",
+          "cap_check_disabled": "By default you only get the entities and commands your car supports according to Mercedes-Benz. Switch this on if some are missing although your car has them, for example in North America. You can then also get entities that do nothing.",
+          "save_files": "Saves every message of the server as a file in the folder custom_components/mbapi2020/messages. The files contain the VIN and the location of your car and are not deleted automatically. Only switch this on while you look for a problem.",
+          "delete_auth_file": "Use this if there are problems with the login. You have to sign in to your Mercedes me account again afterwards.",
+          "enable_china_gcj_02": "Converts the position of the car from the Chinese coordinate system GCJ-02 to WGS-84, which Home Assistant uses. Only for cars in China that are shown at the wrong place on the map.",
+          "overwrite_cap_precondnow": "Starts the preconditioning immediately instead of with a departure time in 15 minutes. Only switch this on if your car does not react to the start of the preconditioning. Many cars already start immediately, there it changes nothing.",
           "ws_pause_enabled": "MB blocks the websocket of a session (HTTP 429) after it was used in 18 different hours. A daily pause of 7 h 05 min resets that count without a new login. The pause starts one minute before the selected hour. During the pause there are no live updates and no commands; the data is refreshed over REST every 3 minutes.",
           "ws_pause_start_hour": "Hour at which the daily 7 h 05 min pause starts (it begins one minute earlier).",
           "report_unknown_data": "Shows a message under Settings → System → Repairs when your car sends data this integration does not know yet. It contains a report you can check and send to the developers through GitHub. Nothing is sent automatically."

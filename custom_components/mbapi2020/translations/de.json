@@ -2,12 +2,17 @@
   "config": {
     "abort": {
       "already_configured": "Komponente ist bereits konfiguriert.",
+      "captcha_url_unavailable": "Die Adresse der Captcha-Seite konnte nicht ermittelt werden, weil Home Assistant für diese Sitzung keine URL gemeldet hat. Öffne den Dialog in der Oberfläche von Home Assistant und versuche es erneut.",
       "reauth_successful": "Neuanmeldung erfolgreich! Komponente wird neu geladen."
     },
     "error": {
-      "cannot_connect": "cannot_connect",
-      "invalid_auth": "invalid_auth",
+      "cannot_connect": "Keine Verbindung zum Mercedes-Benz Server. Bitte versuche es später erneut.",
+      "invalid_auth": "Die Anmeldung ist fehlgeschlagen. Bitte prüfe Benutzername und Passwort.",
       "unknown": "Unbekannter Fehler. Bitte prüfe das Home Assistant Log für weitere Informationen.",
+      "token_with_pin_request_failed": "Der Bestätigungscode ist falsch oder abgelaufen.",
+      "invalid_username": "Mercedes-Benz hat diesen Benutzernamen nicht akzeptiert. Gib die E-Mail-Adresse oder die Handynummer deines Mercedes me Kontos ein.",
+      "login_rate_limited": "Der Mercedes-Benz Server begrenzt die Anmeldungen (HTTP 429). Bitte warte einige Stunden, bevor du es erneut versuchst. Weitere Versuche können die Sperre verlängern.",
+      "rate_limited": "Der Mercedes-Benz Server begrenzt die Anmeldungen (HTTP 429). Das Kontingent wird um 00:00 UTC (08:00 Uhr in Peking) zurückgesetzt. Frühere Versuche helfen nicht und verlängern nur die Sperre.",
       "2fa_required": "Zwei-Faktor-Authentifizierung (2FA) Konten werden nicht unterstützt.",
       "legal_terms": "Du musst die rechtlichen Bedingungen auf der Mercedes-Website zuerst akzeptieren"
     },
@@ -21,11 +26,15 @@
       },
       "credentials": {
         "data": {
-          "username": "MB Benutzername (E-Mail)",
+          "username": "MB Benutzername (E-Mail-Adresse oder Telefonnummer)",
           "password": "Passwort"
         },
         "description": "Gib deine Kontodaten ein.",
         "title": "Mercedes ME 2020 - Anmeldung"
+      },
+      "china_captcha": {
+        "title": "Mercedes ME 2020 - Schiebe-Captcha",
+        "description": "Anmeldungen in China sind durch ein Schiebe-Captcha geschützt. Die Captcha-Seite wird in einem neuen Tab geöffnet, löse es dort. Das Ergebnis wird automatisch übernommen und dieser Dialog geht weiter.\n\nFalls sich der Tab nicht geöffnet hat, [öffne die Captcha-Seite hier]({url})."
       },
       "pin": {
         "data": {
@@ -116,6 +125,13 @@
         "description": "Konfiguriere deine Optionen. Einige Änderungen erfordern einen Neustart von Home Assistant.",
         "title": "Mercedes ME 2020 Optionen",
         "data_description": {
+          "excluded_cars": "Die Autos mit diesen VINs werden nicht eingerichtet. Mehrere VINs mit einem Komma trennen.",
+          "pin": "Wird zum Beispiel gebraucht, um das Auto zu entriegeln, den Motor zu starten und die Fenster oder das Schiebedach zu öffnen. Lege sie zuerst in der Mercedes-Benz App fest. Bleibt das Feld leer, fragt das Schloss danach, die Aktionen brauchen sie als Eingabe, und die Fenster-Entitäten können die Fenster nicht öffnen.",
+          "cap_check_disabled": "Normalerweise bekommst du nur die Entitäten und Befehle, die dein Auto laut Mercedes-Benz unterstützt. Schalte dies ein, wenn etwas fehlt, obwohl dein Auto es hat, zum Beispiel in Nordamerika. Dann können auch Entitäten ohne Funktion erscheinen.",
+          "save_files": "Speichert jede Nachricht des Servers als Datei im Ordner custom_components/mbapi2020/messages. Die Dateien enthalten die VIN und den Standort deines Autos und werden nicht automatisch gelöscht. Nur einschalten, solange du ein Problem suchst.",
+          "delete_auth_file": "Hilft bei Problemen mit der Anmeldung. Danach musst du dich neu bei deinem Mercedes me Konto anmelden.",
+          "enable_china_gcj_02": "Rechnet die Position des Autos vom chinesischen Koordinatensystem GCJ-02 in WGS-84 um, das Home Assistant verwendet. Nur für Autos in China, die auf der Karte am falschen Ort erscheinen.",
+          "overwrite_cap_precondnow": "Startet die Vorklimatisierung sofort statt über eine Abfahrtszeit in 15 Minuten. Nur einschalten, wenn dein Auto nicht auf den Start der Vorklimatisierung reagiert. Viele Autos starten bereits sofort, dort ändert sich nichts.",
           "ws_pause_enabled": "MB sperrt den Websocket einer Sitzung (HTTP 429), nachdem er in 18 verschiedenen Stunden genutzt wurde. Eine tägliche Pause von 7 h 05 min setzt diesen Zähler ohne neuen Login zurück. Die Pause beginnt eine Minute vor der gewählten Stunde. Während der Pause gibt es keine Live-Updates und keine Befehle; die Daten werden alle 3 Minuten per REST aktualisiert.",
           "ws_pause_start_hour": "Stunde, zu der die tägliche Pause von 7 h 05 min beginnt (eine Minute früher).",
           "report_unknown_data": "Zeigt unter Einstellungen → System → Reparaturen eine Meldung, wenn dein Auto Daten sendet, die diese Integration noch nicht kennt. Sie enthält einen Bericht, den du prüfen und über GitHub an die Entwickler senden kannst. Es wird nichts automatisch gesendet."
@@ -474,6 +490,10 @@
           "name": "Vorne links",
           "description": "Zieltemperatur für Zone vorne links in CELSIUS."
         },
+        "front_center": {
+          "name": "Vorne Mitte",
+          "description": "Zieltemperatur für Zone vorne Mitte in CELSIUS. (Autos mit nur einer vorderen Zone)"
+        },
         "front_right": {
           "name": "Vorne rechts",
           "description": "Zieltemperatur für Zone vorne rechts in CELSIUS."
@@ -485,6 +505,20 @@
         "rear_right": {
           "name": "Hinten rechts",
           "description": "Zieltemperatur für Zone hinten rechts in CELSIUS. (falls vorhanden)"
+        }
+      }
+    },
+    "windows_ventilate": {
+      "name": "Fenster lüften",
+      "description": "Stellt die Fenster eines Fahrzeugs (VIN) in die Lüftungsstellung. PIN-Einrichtung erforderlich.",
+      "fields": {
+        "vin": {
+          "name": "Vin",
+          "description": "Vin/Fin des Fahrzeugs"
+        },
+        "pin": {
+          "name": "Pin",
+          "description": "Sicherheits-PIN, erforderlich wenn nicht in den Einstellungen gespeichert"
         }
       }
     },

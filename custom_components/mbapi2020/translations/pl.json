@@ -5,8 +5,6 @@
       "reauth_successful": "Re-autoryzacja udana. Trwa ponowne ładowanie komponentu."
     },
     "error": {
-      "cannot_connect": "cannot_connect",
-      "invalid_auth": "invalid_auth",
       "unknown": "Nieznany błąd. Proszę sprawdzić logi Home Assistanta.",
       "2fa_required": "Konta z uwierzytelnianiem dwuskładnikowym (2FA) nie są obsługiwane.",
       "legal_terms": "Musisz najpierw zaakceptować warunki prawne na stronie Mercedes"

@@ -5,8 +5,6 @@
       "reauth_successful": "האימות החוזר הצליח! הרכיב בתהליך טעינה."
     },
     "error": {
-      "cannot_connect": "cannot_connect",
-      "invalid_auth": "invalid_auth",
       "unknown": "שגיאה לא מוכרת, בדוק את יומן המערכת לפרטים נוספים.",
       "2fa_required": "חשבונות עם אימות דו-שלבי (2FA) אינם נתמכים.",
       "legal_terms": "עליך לאשר את התנאים המשפטיים באתר מרצדס תחילה"

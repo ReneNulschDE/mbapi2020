@@ -5,8 +5,6 @@
       "reauth_successful": "Uudelleentodennus onnistui! Komponentin uudelleenlataus käynnissä."
     },
     "error": {
-      "cannot_connect": "cannot_connect",
-      "invalid_auth": "invalid_auth",
       "unknown": "Tuntematon virhe. Tarkista Home Assistant -loki lisätietoja varten.",
       "2fa_required": "Kaksivaiheisen todennuksen (2FA) tilejä ei tueta.",
       "legal_terms": "Sinun on hyväksyttävä käyttöehdot Mercedes-verkkosivustolla ensin"

@@ -6,8 +6,6 @@
       "captcha_url_unavailable": "Impossibile generare l'URL della pagina del captcha perché Home Assistant non ha fornito un URL per questa sessione. Apri la finestra di dialogo dall'interfaccia di Home Assistant e riprova."
     },
     "error": {
-      "cannot_connect": "cannot_connect",
-      "invalid_auth": "invalid_auth",
       "unknown": "Errore sconosciuto. Controlla il registro di Home Assistant per ulteriori informazioni.",
       "2fa_required": "Gli account con autenticazione a due fattori (2FA) non sono supportati.",
       "legal_terms": "Devi prima accettare i termini legali sul sito web Mercedes",
