@@ -74,6 +74,13 @@ CHARGING_TRANSACTIONS_UPDATE_INTERVAL = timedelta(hours=1)
 CHARGING_TRANSACTIONS_RETRY_INTERVAL = timedelta(hours=24)
 CHARGING_TRANSACTIONS_FAILURES_BEFORE_BACKOFF = 3
 
+# Geofencing events are asked for on every poll. A car without an event is asked less often
+# after this many answers in a row without one.
+GEOFENCING_ANSWERS_BEFORE_BACKOFF = 2
+GEOFENCING_EMPTY_INTERVAL = timedelta(hours=1)
+# The server refuses the request (HTTP 403) for cars without the geofencing service
+GEOFENCING_REFUSED_INTERVAL = timedelta(hours=24)
+
 # Daily websocket pause. MB answers the websocket handshake with HTTP 429 once a session
 # has made handshakes in 18 different UTC hours. A pause of at least 6 h without any
 # handshake resets that count; REST calls and token refreshes do not count. 7 h 05 min

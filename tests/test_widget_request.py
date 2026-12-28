@@ -189,7 +189,7 @@ def test_a_failed_request_is_not_processed() -> None:
     """None from the widget request must not reach the parser."""
     client = make_client()
     client.cars[SYNTH_VIN] = Car(SYNTH_VIN)
-    client.cars[SYNTH_VIN].has_geofencing = False
+    client._update_geofencing_events = AsyncMock()
     client.websocket = SimpleNamespace(account_blocked=True)
     client.webapi = SimpleNamespace(get_car_p2b_data_via_rest=AsyncMock(return_value=None))
     client._process_rest_vep_update = MagicMock()

@@ -67,6 +67,9 @@ from .const import (
     DEFAULT_DOWNLOAD_PATH,
     DEFAULT_SOCKET_MIN_RETRY,
     DOMAIN,
+    GEOFENCING_ANSWERS_BEFORE_BACKOFF,
+    GEOFENCING_EMPTY_INTERVAL,
+    GEOFENCING_REFUSED_INTERVAL,
     SIGPOS_HORN_TYPES,
 )
 from .errors import MbapiError, MBAuthError
@@ -82,7 +85,6 @@ from .websocket import Websocket
 LOGGER = logging.getLogger(__name__)
 
 DEBUG_SIMULATE_PARTIAL_UPDATES_ONLY = False
-GEOFENCING_MAX_RETRIES = 1
 
 # Head units for which the vendor app always starts and stops the climate
 # control with the "now" type, whatever the car reports.
@@ -3712,36 +3714,50 @@ class Client:
                 if p2b_data is not None:
                     self._process_rest_vep_update(p2b_data)
 
-            if not car.has_geofencing:
-                return
+            await self._update_geofencing_events(car)
 
-            if car.geofence_events is None:
-                car.geofence_events = GeofenceEvents()
+    async def _update_geofencing_events(self, car: Car) -> None:
+        """Ask for the geofencing events of a car and store the latest one.
 
-            LOGGER.debug("start get_car_geofencing_violations: %s", loghelper.Mask_VIN(vin))
-            geofencing_violotions = await self.webapi.get_car_geofencing_violations(car.finorvin)
-            if geofencing_violotions and len(geofencing_violotions) > 0:
-                car.geofence_events.last_event_type = CarAttribute(
-                    geofencing_violotions[-1].get("type"),
-                    "VALID",
-                    geofencing_violotions[-1].get("time"),
-                )
-                car.geofence_events.last_event_timestamp = CarAttribute(
-                    geofencing_violotions[-1].get("time"),
-                    "VALID",
-                    geofencing_violotions[-1].get("time"),
-                )
-                car.geofence_events.last_event_zone = CarAttribute(
-                    geofencing_violotions[-1].get("snapshot").get("name"),
-                    "VALID",
-                    geofencing_violotions[-1].get("time"),
-                )
-                car.has_geofencing = True
-                car.geo_fencing_retry_counter = 0
-            else:
-                if car.geo_fencing_retry_counter >= GEOFENCING_MAX_RETRIES:
-                    car.has_geofencing = False
-                car.geo_fencing_retry_counter = car.geo_fencing_retry_counter + 1
+        A car without an event is asked again later: hourly when the list is
+        empty or the server is not reachable, daily when the server refuses the
+        request. A car with a known event is only slowed down by a refusal, and
+        then asked hourly.
+        """
+        now = dt_util.utcnow()
+        if car.geofencing_next_request is not None and now < car.geofencing_next_request:
+            return
+
+        if car.geofence_events is None:
+            car.geofence_events = GeofenceEvents()
+
+        LOGGER.debug("start get_car_geofencing_violations: %s", loghelper.Mask_VIN(car.finorvin))
+        violations = await self.webapi.get_car_geofencing_violations(car.finorvin)
+
+        if isinstance(violations, list) and violations:
+            latest = violations[-1]
+            event_time = latest.get("time")
+            car.geofence_events.last_event_type = CarAttribute(latest.get("type"), "VALID", event_time)
+            car.geofence_events.last_event_timestamp = CarAttribute(event_time, "VALID", event_time)
+            car.geofence_events.last_event_zone = CarAttribute(latest.get("snapshot").get("name"), "VALID", event_time)
+            car.geofencing_retry_counter = 0
+            car.geofencing_next_request = None
+            return
+
+        # An error response is None or its JSON body, a connection error is an empty list. A timeout is
+        # None as well, so a refusal of a car with a known event may be a short problem only.
+        refused = not isinstance(violations, list)
+        has_event = car.geofence_events.last_event_type is not None
+        if has_event and not refused:
+            car.geofencing_retry_counter = 0
+            car.geofencing_next_request = None
+            return
+
+        car.geofencing_retry_counter += 1
+        if car.geofencing_retry_counter >= GEOFENCING_ANSWERS_BEFORE_BACKOFF:
+            interval = GEOFENCING_REFUSED_INTERVAL if refused and not has_event else GEOFENCING_EMPTY_INTERVAL
+            car.geofencing_next_request = now + interval
+            LOGGER.debug("No geofencing events for %s, next request in %s", loghelper.Mask_VIN(car.finorvin), interval)
 
     @callback
     def _arm_dataload_complete_fallback(self) -> None:
