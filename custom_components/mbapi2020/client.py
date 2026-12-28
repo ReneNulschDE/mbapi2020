@@ -57,6 +57,7 @@ from .car import (
     max_soc_limits,
 )
 from .charging_transactions import ChargingTransactions
+from .command_errors import explain_command_error
 from .const import (
     CONF_DEBUG_FILE_SAVE,
     CONF_EXCLUDED_CARS,
@@ -2132,7 +2133,9 @@ class Client:
                             if command.get("errors"):
                                 for err in command["errors"]:
                                     command_error_code = err.get("code")
-                                    command_error_message = err.get("message")
+                                    command_error_message = err.get("message") or explain_command_error(
+                                        command_error_code
+                                    )
                                     LOGGER.warning(
                                         "Car action: %s failed. error_code: %s, error_message: %s",
                                         command_type,

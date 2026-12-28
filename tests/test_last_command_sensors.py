@@ -10,6 +10,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from custom_components.mbapi2020.car import Car
+from custom_components.mbapi2020.command_errors import _ERRORS
 from custom_components.mbapi2020.const import SENSORS, SensorConfigFields as scf
 from custom_components.mbapi2020.proto import vehicle_events_pb2, vehicleapi_pb2
 from custom_components.mbapi2020.sensor import MercedesMESensor, _create_sensor_if_eligible
@@ -99,6 +100,35 @@ def test_long_error_message_fits_into_a_state(client) -> None:
     receive(client, state=6, errors=(("1", "x" * 300),))
 
     assert states(client)[3] == "x" * 255
+
+
+@pytest.mark.parametrize(
+    ("code", "message"),
+    [
+        ("7402", "Charge configuration failed, state of charge is below the threshold"),
+        ("RIS_COULD_NOT_SEND_COMMAND", "Command could not be sent"),
+        ("4205", "Anti-trap protection is active"),
+        # First and last part of each table
+        ("4206", "Anti-trap protection is active (front left window)"),
+        ("4214", "Anti-trap protection is active (rear roof roller blind)"),
+        ("4326", "Invalid number (front left window)"),
+        ("4343", "Function not available (rear roof roller blind)"),
+        ("4365", "Control not available (rear roller blind)"),
+        ("99999", None),
+    ],
+)
+def test_code_is_explained(client, caplog, code: str, message: str | None) -> None:
+    """The server usually sends only the code, the log and the sensor explain it."""
+    receive(client, state=6, errors=((code, ""),))
+
+    assert states(client)[2:] == [code, message]
+    assert f"error_code: {code}, error_message: {message}" in caplog.text
+
+
+def test_explanations() -> None:
+    """The tables do not overwrite each other, and every text fits into a state."""
+    assert len(_ERRORS) == 441
+    assert all(0 < len(text) <= 100 for text in _ERRORS.values())
 
 
 def test_attributes(client) -> None:
