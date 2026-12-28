@@ -142,8 +142,12 @@ class Privacy:
         """Describe a decimal number, one as precise as a coordinate only as a whole number."""
         if value != 0 and not 1e-6 < abs(value) < 1e6:
             return NOT_READABLE
-        if abs(value - round(value, 3)) < 1e-5:
-            return str(round(value, 3))
+        # First, as about 2 of 100 coordinates are close to a number with three decimals
+        if abs(value) >= 1 and value != round(value) and self._is_location(value, 0.01):
+            return LOCATION_HIDDEN
+        # A third decimal would show any other place, such as a destination, to about 100 m
+        if abs(value - round(value, 2)) < 1e-5:
+            return str(round(value, 2))
         return LOCATION_HIDDEN if self._is_location(value, 1) else f"about {round(value)}"
 
     def text(self, value: str) -> str:

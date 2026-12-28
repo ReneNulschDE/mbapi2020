@@ -143,6 +143,33 @@ def test_content_is_shown(value: float | bytes | str, shown: str) -> None:
     assert content_of(value) == shown
 
 
+@pytest.mark.parametrize(
+    ("position", "value", "shown"),
+    [
+        # Looks like a reading with three decimals
+        (47.12300001, 47.12300001, "(location hidden)"),
+        (47.12, 47.12, "(location hidden)"),
+        (-0.12700001, -0.12700001, "(location hidden)"),
+        # Another place, near and far
+        (47.12300001, 47.35600001, "(location hidden)"),
+        (47.12300001, 52.52000001, "52.52"),
+        (47.12300001, 52.51700001, "about 53"),
+        # Readings of a car at this place
+        (47.12300001, 47, "47.0"),
+        (47.12300001, 46.5, "46.5"),
+        (47.12300001, 21.38, "21.38"),
+    ],
+)
+def test_position_close_to_a_round_number(position: float, value: float, shown: str) -> None:
+    """A position with few decimals is still a position."""
+    client = make_car_client()
+    client.cars[SYNTH_VIN].location.positionLat.value = position
+
+    (finding,) = find_unknown_data(client, message_with(field(NEW_FIELD, float(value))))
+
+    assert finding.content.strip("`") == shown
+
+
 @pytest.mark.parametrize("longitude", [0, 0.004])
 def test_small_numbers_are_no_location(longitude: float) -> None:
     """Neither for a car without a position nor for one next to the prime meridian."""
