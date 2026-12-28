@@ -1255,7 +1255,7 @@
         "name": "Letzter Befehl"
       },
       "last_command_state": {
-        "name": "Status des letzten Befehls",
+        "name": "Letzter Befehl: Status",
         "state": {
           "initiation": "Gestartet",
           "enqueued": "In der Warteschlange",
@@ -1272,10 +1272,10 @@
         }
       },
       "last_command_error_code": {
-        "name": "Fehlercode des letzten Befehls"
+        "name": "Letzter Befehl: Fehlercode"
       },
       "last_command_error_message": {
-        "name": "Fehlermeldung des letzten Befehls"
+        "name": "Letzter Befehl: Fehlermeldung"
       },
       "data_mode": {
         "name": "Datenmodus"
