@@ -5,8 +5,6 @@
       "reauth_successful": "Reautenticação bem-sucedida! Recarregamento do componente em curso."
     },
     "error": {
-      "cannot_connect": "cannot_connect",
-      "invalid_auth": "invalid_auth",
       "unknown": "Erro desconhecido. Por favor, verifique o registo do Home Assistant para mais informações.",
       "2fa_required": "Contas com autenticação de dois fatores (2FA) não são suportadas.",
       "legal_terms": "É necessário aceitar os termos legais no site da Mercedes primeiro"

@@ -6,8 +6,6 @@
             "captcha_url_unavailable": "Det gick inte att skapa webbadressen till captcha-sidan eftersom Home Assistant inte angav någon webbadress för den här sessionen. Öppna dialogen från Home Assistants gränssnitt och försök igen."
         },
         "error": {
-            "cannot_connect": "cannot_connect",
-            "invalid_auth": "invalid_auth",
             "unknown": "Okänt fel. Kontrollera Home Assistant-loggen för mer information.",
             "2fa_required": "Tvåfaktorsautentisering (2FA)-konton stöds inte.",
             "legal_terms": "Du måste först godkänna de juridiska villkoren på Mercedes webbplats",

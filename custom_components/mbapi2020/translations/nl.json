@@ -5,8 +5,6 @@
       "reauth_successful": "Herautorisatie succesvol! Component wordt opnieuw geladen."
     },
     "error": {
-      "cannot_connect": "cannot_connect",
-      "invalid_auth": "invalid_auth",
       "unknown": "Onbekende fout. Controleer de Home Assistant-log voor meer informatie.",
       "2fa_required": "Tweefactorauthenticatie (2FA) accounts worden niet ondersteund.",
       "legal_terms": "Je moet eerst de juridische voorwaarden op de Mercedes-website accepteren"

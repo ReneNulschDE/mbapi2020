@@ -5,8 +5,6 @@
       "reauth_successful": "Genautentificering lykkedes! Komponent genindlæses."
     },
     "error": {
-      "cannot_connect": "cannot_connect",
-      "invalid_auth": "invalid_auth",
       "unknown": "Ukendt fejl. Kontroller venligst Home Assistant-loggen for mere information.",
       "2fa_required": "Tofaktorautentificering (2FA)-konti understøttes ikke.",
       "legal_terms": "Du skal først acceptere de juridiske vilkår på Mercedes' hjemmeside"
