@@ -132,6 +132,11 @@ def test_new_type_of_message() -> None:
         ((1 << 64) - 5, "-5"),
         (21.5, "21.5"),
         (23.900000000000006, "23.9"),
+        # Zeros and a 1 in place of the decimals, their number is the real one
+        (21.388, "21.001 (decimals hidden)"),
+        (23.988000000000003, "23.001 (decimals hidden)"),
+        (-21.9876, "-21.0001 (decimals hidden)"),
+        (0.1234567, "0.0000001 (decimals hidden)"),
         ("ECO_PLUS", '"ECO_PLUS"'),
         ("active", '"active"'),
         (field(1, field(1, 2)) + field(2, "Comfort"), '{1: {1: 2}, 2: "Comfort"}'),
@@ -143,6 +148,15 @@ def test_content_is_shown(value: float | bytes | str, shown: str) -> None:
     assert content_of(value) == shown
 
 
+def test_decimals_of_a_number_with_half_the_precision() -> None:
+    """A float has about seven digits, the rest is not from the car."""
+    number = varint(NEW_FIELD << 3 | 5) + struct.pack("<f", 21.388)
+
+    (finding,) = find_unknown_data(make_car_client(), message_with(number))
+
+    assert finding.content == "21.001 (decimals hidden)"
+
+
 @pytest.mark.parametrize(
     ("position", "value", "shown"),
     [
@@ -152,8 +166,8 @@ def test_content_is_shown(value: float | bytes | str, shown: str) -> None:
         (-0.12700001, -0.12700001, "(location hidden)"),
         # Another place, near and far
         (47.12300001, 47.35600001, "(location hidden)"),
-        (47.12300001, 52.52000001, "52.52"),
-        (47.12300001, 52.51700001, "about 53"),
+        (47.12300001, 52.52000001, "52.00000001 (decimals hidden)"),
+        (47.12300001, 52.51700001, "52.00000001 (decimals hidden)"),
         # Readings of a car at this place
         (47.12300001, 47, "47.0"),
         (47.12300001, 46.5, "46.5"),
@@ -226,7 +240,7 @@ def test_content_is_hidden(value: float | bytes | str, nested: bool) -> None:
         "8.65",
     ):
         assert secret.lower() not in shown.lower()
-    assert "hidden" in shown or "left out" in shown or "about 47" in shown
+    assert "hidden" in shown or "left out" in shown
 
 
 class FakeStore:

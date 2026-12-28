@@ -138,17 +138,24 @@ class Privacy:
             return f"(number with {len(str(abs(value)))} digits hidden)"
         return str(value)
 
-    def decimal(self, value: float) -> str:
-        """Describe a decimal number, one as precise as a coordinate only as a whole number."""
+    def decimal(self, value: float, tolerance: float = 1e-9) -> str:
+        """Describe a decimal number, one as precise as a coordinate only by its length.
+
+        The tolerance is the accuracy of the number: 21.388 can arrive as 21.388000000000002.
+        """
         if value != 0 and not 1e-6 < abs(value) < 1e6:
             return NOT_READABLE
-        # First, as about 2 of 100 coordinates are close to a number with three decimals
+        # First, as a coordinate can have few decimals as well
         if abs(value) >= 1 and value != round(value) and self._is_location(value, 0.01):
             return LOCATION_HIDDEN
         # A third decimal would show any other place, such as a destination, to about 100 m
-        if abs(value - round(value, 2)) < 1e-5:
+        if abs(value - round(value, 2)) < tolerance:
             return str(round(value, 2))
-        return LOCATION_HIDDEN if self._is_location(value, 1) else f"about {round(value)}"
+        if self._is_location(value, 1):
+            return LOCATION_HIDDEN
+        # The decimals are replaced by zeros and a 1, so that their number is still known: 21.388 is 21.001
+        length = next((n for n in range(3, 10) if abs(value - round(value, n)) < tolerance), 10)
+        return f"{'-' if value < 0 else ''}{int(abs(value))}.{'1':0>{length}} (decimals hidden)"
 
     def text(self, value: str) -> str:
         """Describe a text."""
@@ -167,7 +174,11 @@ class Privacy:
         if wire == "fixed64":
             return self.decimal(struct.unpack("<d", sample)[0]) if len(sample) == 8 else NOT_READABLE
         if wire == "fixed32":
-            return self.decimal(struct.unpack("<f", sample)[0]) if len(sample) == 4 else NOT_READABLE
+            return (
+                self.decimal(number := struct.unpack("<f", sample)[0], abs(number) * 1e-7)
+                if len(sample) == 4
+                else NOT_READABLE
+            )
         if not sample:
             return "(empty)"
 
