@@ -47,6 +47,7 @@ See Options dialog in the Integration under Home-Assistant/Configuration/Integra
 Excluded Cars: comma-separated list of VINs.
 PIN: Security PIN to execute special services. Please use your MB mobile app to setup
 Disable Capability Check: By default the component checks the capabilities of a car. Active this option to disable the capability check. (For North America)
+Report new data of the car: Show a repair message when a car sends data this integration does not know yet (off by default, see "Report New Data" below)
 Debug Save Messages: Enable this option to save all relevant received message into the messages folder of the component
 Daily websocket pause: Pause the websocket once a day for 7 h 05 min (on by default for China, see below)
 Start of the daily websocket pause: Local hour the pause is built around; it starts one minute earlier (default 00:00)
@@ -432,6 +433,10 @@ Download it under Settings → Devices & services → MercedesME 2020 → three-
 - `commands`: commands sent and the state the car reported
 
 The events contain no positions and no response texts, VINs are masked.
+
+### Report New Data
+
+Off by default, switch on the option "Report new data of the car". When a car then sends a field or a value this integration does not know yet, a message appears under Settings → System → Repairs. It shows a report with the new data, the type and the software of the car, and a link that opens it as a pre-filled GitHub issue. Nothing is sent automatically. VIN, license plate, location, times and long numbers are hidden as far as they can be recognized, but check the content before you submit it: GitHub issues are public. Reported or ignored data does not come back.
 
 ### Diagnostic Sensors
 

@@ -37,6 +37,7 @@ from custom_components.mbapi2020.repairs import (
     registered_vins,
 )
 from custom_components.mbapi2020.services import setup_services
+from custom_components.mbapi2020.unknown_data import async_get_unknown_data
 from custom_components.mbapi2020.ws_pause import WsPauseScheduler, pause_enabled, pause_start_hour
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
@@ -239,6 +240,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry):
             coordinator.ws_pause = WsPauseScheduler(hass, coordinator, pause_start_hour(config_entry))
             coordinator.ws_pause.async_start()
 
+        await async_get_unknown_data(hass).async_load()
         hass.loop.create_task(coordinator.ws_connect())
 
     except aiohttp.ClientError as err:
@@ -280,6 +282,7 @@ async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry):
     """Unload mbapi2020 Home config entry."""
     LOGGER.debug("Start unload component.")
     unload_ok = False
+    async_get_unknown_data(hass).async_forget(config_entry.entry_id)
 
     if hass.data[DOMAIN][config_entry.entry_id].ws_pause is not None:
         hass.data[DOMAIN][config_entry.entry_id].ws_pause.async_stop()
