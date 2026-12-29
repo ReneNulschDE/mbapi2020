@@ -1241,6 +1241,9 @@
       "chargingpowerkw": {
         "name": "Charging Power"
       },
+      "rcp_features": {
+        "name": "RCP Features"
+      },
       "car": {
         "name": "Car"
       },

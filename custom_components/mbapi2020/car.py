@@ -260,6 +260,7 @@ class Car:
         self.doors = None
         self.location = None
         self.windows = None
+        self.rcp_options = None
         self.auxheat = None
         self.precond = None
         self.electric = None
@@ -488,6 +489,13 @@ class Odometer:
     """Stores the Odometer values at runtime."""
 
     name: str = "Odometer"
+
+
+@dataclass(init=False)
+class RcpOptions:
+    """Stores the RcpOptions values at runtime."""
+
+    name: str = "RCP_Options"
 
 
 @dataclass(init=False)

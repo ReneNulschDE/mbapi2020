@@ -1356,6 +1356,9 @@
       "data_mode": {
         "name": "Datenmodus"
       },
+      "rcp_features": {
+        "name": "RCP-Funktionen"
+      },
       "departuretime": {
         "name": "Abfahrtszeit"
       },

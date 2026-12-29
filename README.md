@@ -455,6 +455,15 @@ Off by default, switch on the option "Report new data of the car". When a car th
 
   The last command that was sent to the car, e.g. `doorslock`, and how far it got: `finished` or `failed` at the end. Code and message are only set if the command failed. The message explains the code in English, it is unknown for a code without an explanation. All four are unknown until the first command after a start of Home Assistant.
 
+- RCP_Features
+
+  Sensor shows true if extended configuration like interior lighting is available. This feature requires a reauthentication in case you used a version <0.6 before (We need some more permissions...). Shows False in case reauthentication has not happened or the feature is not available for your car.
+
+  ```
+  attributes:
+  rcp_supported_settings (List of all remote configuration options, I'll implement them step by step as services or buttons)
+  ```
+
 - Vehicle Connection
 
   State of the data connection between the car and the Mercedes backend (Connected, Reconnected, Disconnected, Unplanned disconnect). The car disconnects in a planned way when it is parked. "Unplanned disconnect" means the car lost the connection unexpectedly: until it connects again, values such as state of charge, range or odometer can be outdated, also in the REST data.

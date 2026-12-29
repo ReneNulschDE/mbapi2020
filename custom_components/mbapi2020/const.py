@@ -890,6 +890,22 @@ SENSORS = {
         None,
         None,
     ],
+    "rcp_features": [
+        "RCP Features",
+        None,  # Deprecated: DO NOT USE
+        "rcp_options",
+        "rcp_supported",
+        "value",
+        None,
+        {"rcp_supported_settings"},
+        "mdi:car",
+        None,
+        False,
+        EntityCategory.DIAGNOSTIC,
+        None,
+        None,
+        None,
+    ],
     "car": [
         "Car",
         None,  # Deprecated: DO NOT USE
