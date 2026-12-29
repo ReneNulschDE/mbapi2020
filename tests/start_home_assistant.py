@@ -119,6 +119,9 @@ ANSWERS: dict[Any, dict[str, Any]] = {
         "get_user_info": {"assignedVehicles": [CAR]},
         "get_car_capabilities": {"features": FEATURES, "vehicle": {}},
         "get_car_capabilities_commands": {"commands": COMMANDS},
+        "get_car_services": {
+            "groups": [{"group": "Comfort", "services": [{"id": 669, "name": "Lock", "activationStatus": "ACTIVE"}]}]
+        },
         "get_car_geofencing_violations": [],
         "get_charging_transactions": None,
         "get_car_p2b_data_via_rest": None,

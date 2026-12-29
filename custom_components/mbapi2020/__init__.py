@@ -12,7 +12,7 @@ from typing import Any
 import aiohttp
 import voluptuous as vol
 
-from custom_components.mbapi2020.car import Car, CarAttribute, RcpOptions
+from custom_components.mbapi2020.car import Car, CarAttribute, RcpOptions, parse_services
 from custom_components.mbapi2020.client import command_capability_features
 from custom_components.mbapi2020.const import (
     ATTR_MB_MANUFACTURER,
@@ -138,6 +138,19 @@ async def _setup_car(
             loghelper.Mask_VIN(vin),
         )
 
+    services = None
+    try:
+        services = await coordinator.client.webapi.get_car_services(vin)
+        hass.async_add_executor_job(
+            coordinator.client.write_debug_json_output,
+            services,
+            f"svc-{loghelper.Mask_VIN(vin)}-",
+            True,
+        )
+    except aiohttp.ClientError:
+        # Only used for the diagnostics report, the car works without them
+        LOGGER.debug("Services not available for the car with VIN %s", loghelper.Mask_VIN(vin))
+
     rcp_options = RcpOptions()
     rcp_supported = False  # await coordinator.client.webapi.is_car_rcp_supported(vin)
     LOGGER.debug("RCP supported for car %s: %s", loghelper.Mask_VIN(vin), rcp_supported)
@@ -158,6 +171,7 @@ async def _setup_car(
     current_car.app_configuration = bff_app_config
     current_car.rcp_options = rcp_options
     current_car.capabilities = capabilities
+    current_car.services = parse_services(services)
     current_car.last_message_received = int(round(time.time() * 1000))
     current_car.is_owner = car.get("isOwner")
 
