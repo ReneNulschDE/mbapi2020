@@ -150,6 +150,7 @@ Depends on your own car or purchased Mercedes-Benz licenses.
 - Sound horn
 - Preclimate start
 - Preclimate stop
+- Take exterior picture, Take interior picture (see the services `exterior_monitoring_take_picture` and `interior_monitoring_take_picture`)
 
 ### Device Tracker
 
@@ -518,6 +519,14 @@ Some services require that the security PIN is created in your mobile Android/IO
 
 - engine_stop:
   Stop the engine of a car defined by a vin.
+
+- exterior_monitoring_take_picture, interior_monitoring_take_picture:
+  Take a picture of the surroundings or of the interior of a car defined by a vin. No PIN required.
+
+  - The picture itself is only available in the Mercedes-Benz app. The sensors Exterior/Interior monitoring status and last event show the progress.
+  - The car needs the matching Mercedes me service. Without it there are no buttons and the service is refused.
+  - Mercedes allows one picture every 5 minutes and two per hour. The integration refuses an earlier one and names the next possible time. It counts exterior and interior pictures separately, and does not know about pictures requested in the app or before the last start.
+  - The app only allows a picture while the ignition is off, the car is locked with all doors closed, and the 12 V battery is not low. The integration does not check this. If the car refuses the command, Last Command Error Message shows the reason, for an interior picture possibly only Interior monitoring status.
 
 - preconditioning_configure_seats:
   Configure which seats should be preconditioned of a car defined by a vin.

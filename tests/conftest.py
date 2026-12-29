@@ -99,6 +99,7 @@ def make_client(
     client.event_log = EventLog()
     client._capabilities_refresh_pending = set()
     client._vehicle_assignment_check_pending = False
+    client._picture_requests = {}
 
     # --- I/O that the parsers call but the tests do not exercise ---
     client._write_debug_output = lambda data, datatype: None  # type: ignore[method-assign]

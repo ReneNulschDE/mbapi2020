@@ -216,6 +216,8 @@ SERVICE_DOORS_LOCK_URL = "doors_lock"
 SERVICE_DOORS_UNLOCK_URL = "doors_unlock"
 SERVICE_ENGINE_START = "engine_start"
 SERVICE_ENGINE_STOP = "engine_stop"
+SERVICE_EXTERIOR_MONITORING_TAKE_PICTURE = "exterior_monitoring_take_picture"
+SERVICE_INTERIOR_MONITORING_TAKE_PICTURE = "interior_monitoring_take_picture"
 SERVICE_SEND_ROUTE = "send_route"
 SERVICE_SIGPOS_START = "sigpos_start"
 SERVICE_SUNROOF_OPEN = "sunroof_open"
@@ -786,6 +788,38 @@ BinarySensors = {
 }
 
 BUTTONS = {
+    "btn_exterior_monitoring_take_picture": [
+        "Take exterior picture",
+        None,  # Deprecated: DO NOT USE
+        None,
+        "exterior_monitoring_take_picture",
+        None,
+        "EXTERIOR_MONITORING_TAKE_PICTURE",
+        None,
+        "mdi:camera",
+        None,
+        False,
+        None,
+        None,
+        None,
+        None,
+    ],
+    "btn_interior_monitoring_take_picture": [
+        "Take interior picture",
+        None,  # Deprecated: DO NOT USE
+        None,
+        "interior_monitoring_take_picture",
+        None,
+        "INTERIOR_MONITORING_TAKE_PICTURE",
+        None,
+        "mdi:camera",
+        None,
+        False,
+        None,
+        None,
+        None,
+        None,
+    ],
     "btn_preheat_start_now": [
         "Preclimate start",
         None,  # Deprecated: DO NOT USE

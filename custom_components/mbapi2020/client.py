@@ -199,6 +199,11 @@ CAPABILITIES_REFRESH_DELAY = 5
 # Wait a little after an auth change, so the vehicle list already shows it.
 VEHICLE_ASSIGNMENT_CHECK_DELAY = 10
 
+# Limits of the app for the pictures of the interior and the exterior monitoring
+PICTURE_MIN_INTERVAL = dt.timedelta(minutes=5)
+PICTURE_LIMIT_COUNT = 2
+PICTURE_LIMIT_PERIOD = dt.timedelta(hours=1)
+
 
 def command_capability_features(capabilities: dict[str, Any] | None) -> dict[str, bool]:
     """Derive the feature flags of the command capabilities list.
@@ -364,6 +369,8 @@ class Client:
         # VINs with a capabilities refresh scheduled but not yet run
         self._capabilities_refresh_pending: set[str] = set()
         self._vehicle_assignment_check_pending: bool = False
+        # Times of the sent picture commands by VIN and command, see _check_picture_limit
+        self._picture_requests: dict[tuple[str, str], list[datetime]] = {}
 
     @property
     def pin(self) -> str:
@@ -3016,6 +3023,69 @@ class Client:
 
         await self.execute_car_command(message)
         LOGGER.info("End hv_battery_stop_conditioning for vin %s", loghelper.Mask_VIN(vin))
+
+    async def exterior_monitoring_take_picture(self, vin: str):
+        """Let the car take a picture of its surroundings."""
+        await self._monitoring_take_picture(vin, "exterior_monitoring_take_picture")
+
+    async def interior_monitoring_take_picture(self, vin: str):
+        """Let the car take a picture of its interior."""
+        await self._monitoring_take_picture(vin, "interior_monitoring_take_picture")
+
+    async def _monitoring_take_picture(self, vin: str, command: str) -> None:
+        """Send one of the picture commands. They have no parameters and need no PIN."""
+        LOGGER.info("Start %s for vin %s", command, loghelper.Mask_VIN(vin))
+
+        capability = command.upper()
+        if not self._is_car_feature_available(vin, capability):
+            _raise_command_not_available(self.cars.get(vin), vin, capability)
+
+        message = client_pb2.ClientMessage()
+
+        message.commandRequest.vin = vin
+        message.commandRequest.request_id = str(uuid.uuid4())
+        # The command is an empty message, it has to be marked as present
+        getattr(message.commandRequest, command).SetInParent()
+
+        requests = self._picture_requests.setdefault((vin, command), [])
+        now = dt_util.utcnow()
+        self._check_picture_limit(vin, requests, now)
+
+        # Counted before it is sent, so a second call can't slip through in the meantime
+        requests.append(now)
+        try:
+            await self.execute_car_command(message)
+        except HomeAssistantError:
+            requests.remove(now)
+            raise
+        LOGGER.info("End %s for vin %s", command, loghelper.Mask_VIN(vin))
+
+    def _check_picture_limit(self, vin: str, requests: list[datetime], now: datetime) -> None:
+        """Refuse a picture the app would not request yet.
+
+        Requests older than the period are dropped from the list. Only requests
+        of this integration since its start are known, not those of the app.
+        """
+        requests[:] = [request for request in requests if now - request < PICTURE_LIMIT_PERIOD]
+        if not requests:
+            return
+
+        next_request = requests[-1] + PICTURE_MIN_INTERVAL
+        if len(requests) >= PICTURE_LIMIT_COUNT:
+            next_request = max(next_request, requests[-PICTURE_LIMIT_COUNT] + PICTURE_LIMIT_PERIOD)
+        if now >= next_request:
+            return
+
+        # Rounded up to the minute, as the time is shown without seconds
+        next_time = dt_util.as_local(next_request + dt.timedelta(seconds=59)).strftime("%H:%M")
+        masked_vin = loghelper.Mask_VIN(vin)
+        raise ServiceValidationError(
+            f"The next picture of the car {masked_vin} is possible at {next_time}. "
+            "Mercedes allows one picture every 5 minutes and two per hour.",
+            translation_domain=DOMAIN,
+            translation_key="picture_limit_reached",
+            translation_placeholders={"vin": masked_vin, "time": next_time},
+        )
 
     async def send_route_to_car(
         self,

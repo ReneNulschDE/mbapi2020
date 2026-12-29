@@ -167,10 +167,10 @@ _ERRORS: dict[str, str] = {
     "4417": "Not authorized",
     # Alarm settings
     "5301": "Alarm command failed",
-    "5302": "Alarm command not authorized",
-    "5303": "Alarm command not possible because of the ignition",
+    "5302": "Command not authorized",
+    "5303": "Command not possible because of the ignition",
     "5304": "Value for the alarm command is not set",
-    "5305": "Alarm command not allowed",
+    "5305": "Command not allowed",
     "5306": "Command type not supported",
     "5307": "Battery level too low",
     "5308": "No data connection",

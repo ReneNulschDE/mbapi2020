@@ -27,6 +27,8 @@ from .const import (
     SERVICE_DOWNLOAD_IMAGES,
     SERVICE_ENGINE_START,
     SERVICE_ENGINE_STOP,
+    SERVICE_EXTERIOR_MONITORING_TAKE_PICTURE,
+    SERVICE_INTERIOR_MONITORING_TAKE_PICTURE,
     SERVICE_PRECONDITIONING_CONFIGURE,
     SERVICE_PRECONDITIONING_CONFIGURE_SCHEMA,
     SERVICE_PRECONDITIONING_CONFIGURE_SEATS,
@@ -182,6 +184,16 @@ def setup_services(hass: HomeAssistant) -> None:  # noqa: C901
             call.data.get(CONF_VIN)
         )
 
+    async def exterior_monitoring_take_picture(call) -> None:
+        await domain[_get_config_entryid(call.data.get(CONF_VIN))].client.exterior_monitoring_take_picture(
+            call.data.get(CONF_VIN)
+        )
+
+    async def interior_monitoring_take_picture(call) -> None:
+        await domain[_get_config_entryid(call.data.get(CONF_VIN))].client.interior_monitoring_take_picture(
+            call.data.get(CONF_VIN)
+        )
+
     async def sigpos_start(call) -> None:
         await domain[_get_config_entryid(call.data.get(CONF_VIN))].client.sigpos_start(
             call.data.get(CONF_VIN),
@@ -328,6 +340,8 @@ def setup_services(hass: HomeAssistant) -> None:  # noqa: C901
         (SERVICE_DOWNLOAD_IMAGES, download_images, SERVICE_VIN_SCHEMA),
         (SERVICE_ENGINE_START, engine_start, SERVICE_VIN_PIN_SCHEMA),
         (SERVICE_ENGINE_STOP, engine_stop, SERVICE_VIN_SCHEMA),
+        (SERVICE_EXTERIOR_MONITORING_TAKE_PICTURE, exterior_monitoring_take_picture, SERVICE_VIN_SCHEMA),
+        (SERVICE_INTERIOR_MONITORING_TAKE_PICTURE, interior_monitoring_take_picture, SERVICE_VIN_SCHEMA),
         #        (SERVICE_HV_BATTERY_START_CONDITIONING, hv_battery_start_conditioning, SERVICE_VIN_SCHEMA),
         #        (SERVICE_HV_BATTERY_STOP_CONDITIONING, hv_battery_stop_conditioning, SERVICE_VIN_SCHEMA),
         (
@@ -385,6 +399,8 @@ def remove_services(hass: HomeAssistant) -> None:
     hass.services.async_remove(DOMAIN, SERVICE_DOWNLOAD_IMAGES)
     hass.services.async_remove(DOMAIN, SERVICE_ENGINE_START)
     hass.services.async_remove(DOMAIN, SERVICE_ENGINE_STOP)
+    hass.services.async_remove(DOMAIN, SERVICE_EXTERIOR_MONITORING_TAKE_PICTURE)
+    hass.services.async_remove(DOMAIN, SERVICE_INTERIOR_MONITORING_TAKE_PICTURE)
     #    hass.services.async_remove(DOMAIN, SERVICE_HV_BATTERY_START_CONDITIONING)
     #    hass.services.async_remove(DOMAIN, SERVICE_HV_BATTERY_STOP_CONDITIONING)
     hass.services.async_remove(DOMAIN, SERVICE_PRECONDITIONING_CONFIGURE)
