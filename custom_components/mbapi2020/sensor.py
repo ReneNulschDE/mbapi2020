@@ -169,13 +169,13 @@ class MercedesMESensor(MercedesMeEntity, RestoreSensor):
             return STATE_UNKNOWN
 
         if self._internal_name == "lastParkEvent":
-            if self._state:
-                return datetime.fromtimestamp(int(self._state))
-        elif self._internal_name == "chargingpowerecolimit":
+            # A car without an event so far reports 1970-01-01, which is no time to show
+            return dt_util.utc_from_timestamp(int(self._state)).isoformat() if self._state else None
+        if self._internal_name == "chargingpowerecolimit":
             if self._state and int(self._state) <= 0:
                 return None
             return self._state
-        elif self._internal_name == "chargingpowerkw":
+        if self._internal_name == "chargingpowerkw":
             if self._state and isinstance(self._state, (int, float)):
                 return round(float(self._state), 1)
             if self._state and self._state == "error":

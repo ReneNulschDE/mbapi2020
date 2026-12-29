@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 from custom_components.mbapi2020 import const, cover, number, sensor, switch
 from custom_components.mbapi2020.sensor import MercedesMESensor
+from homeassistant.components.sensor import SensorDeviceClass
 
 from .conftest import REPO_ROOT, SYNTH_VIN, make_client
 
@@ -82,3 +83,15 @@ def test_entity_id_is_english() -> None:
     assert odometer.suggested_object_id == "Odometer"
     assert not hasattr(odometer, "_attr_name")
     assert odometer.translation_key == "odometer"
+
+
+def test_translated_states_are_no_dates() -> None:
+    """The frontend formats the state of a date sensor as a date and never looks up its translation."""
+    sensors = const.SENSORS | const.SENSORS_POLL
+    dates = {
+        key.lower()
+        for key, config in sensors.items()
+        if config[const.SensorConfigFields.DEVICE_CLASS.value] in (SensorDeviceClass.DATE, SensorDeviceClass.TIMESTAMP)
+    }
+
+    assert {key for key, entity in entities("en")["sensor"].items() if "state" in entity} & dates == set()
