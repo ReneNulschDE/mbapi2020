@@ -613,6 +613,7 @@ class MercedesMeEntity(CoordinatorEntity[MBAPI2020DataUpdateCoordinator], Entity
 
     async def async_will_remove_from_hass(self):
         """Entity being removed from hass."""
+        self._cancel_confirmation()
         await super().async_will_remove_from_hass()
         self._car.remove_update_callback(self.pushdata_update_callback)
 
