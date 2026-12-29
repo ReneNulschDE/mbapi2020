@@ -263,6 +263,8 @@ class Car:
         self.finorvin = vin
         self.vehicle_information: dict = {}
         self.capabilities: dict[str, Any] = {}
+        # The services by their ID, see parse_services. Empty when the server did not answer
+        self.services: dict[int, dict[str, Any]] = {}
 
         self.licenseplate = ""
         self._is_owner = False
@@ -452,6 +454,30 @@ def read_valid_float(car: Car, feature: str, attr_name: str) -> float | None:
         return float(raw)
     except (TypeError, ValueError):
         return None
+
+
+def parse_services(answer: Any) -> dict[int, dict[str, Any]]:
+    """Return the services of the REST answer by their ID.
+
+    The websocket reports changes of the status with the same IDs, but without
+    a name. Texts, images and links for the app are left out.
+    """
+    services: dict[int, dict[str, Any]] = {}
+    groups = answer.get("groups") if isinstance(answer, dict) else None
+    for group in groups or []:
+        for service in group.get("services") or []:
+            if (service_id := service.get("id")) is None:
+                continue
+            license_information = service.get("licenseInformation") or {}
+            services[int(service_id)] = {
+                "name": service.get("name"),
+                "group": group.get("group"),
+                "status": service.get("activationStatus"),
+                "rights": service.get("rights") or [],
+                "license_expiry": license_information.get("expiryDate"),
+                "license_expires_soon": license_information.get("expiresSoon"),
+            }
+    return dict(sorted(services.items()))
 
 
 def max_soc_limits(car: Car) -> tuple[float, float, float]:

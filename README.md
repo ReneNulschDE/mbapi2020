@@ -449,6 +449,8 @@ Download it under Settings → Devices & services → MercedesME 2020 → three-
 
 The events contain no positions and no response texts, VINs are masked.
 
+`services` of a car lists the Mercedes me services with their status and the end of the license, as of the last start of the integration. The names are in German. An inactive or expired service can be the reason why a value or a command is missing.
+
 ### Report New Data
 
 Off by default, switch on the option "Report new data of the car". When a car then sends a field or a value this integration does not know yet, a message appears under Settings → System → Repairs. It shows a report with the new data, the type and the software of the car, and a link that opens it as a pre-filled GitHub issue. Nothing is sent automatically. VIN, license plate, location, times and long numbers are hidden as far as they can be recognized, but check the content before you submit it: GitHub issues are public. Reported or ignored data does not come back.
