@@ -94,7 +94,7 @@ Depends on your own car or purchased Mercedes-Benz licenses.
 
   ```
   attributes:
-  carAlarmLastTime, carAlarmReason, collisionAlarmTimestamp, interiorSensor, interiorProtectionStatus, interiorMonitoringLastEvent, interiorMonitoringStatus, exteriorMonitoringLastEvent, exteriorMonitoringStatus, lastParkEvent, lastTheftWarning, lastTheftWarningReason, parkEventLevel, parkEventType, theftAlarmActive, towProtectionSensorStatus, towSensor,
+  carAlarmLastTime, carAlarmReason, collisionAlarmTimestamp, interiorSensor, interiorProtectionStatus, lastParkEvent, lastTheftWarning, lastTheftWarningReason, parkEventLevel, parkEventType, theftAlarmActive, towProtectionSensorStatus, towSensor,
   ```
 
 - tirewarninglamp
@@ -113,11 +113,6 @@ Depends on your own car or purchased Mercedes-Benz licenses.
   ```
 
 - remoteStartActive
-
-  ```
-  attributes:
-  remoteStartTemperature
-  ```
 
 - engineState
 
@@ -208,7 +203,7 @@ positionHeading
 
   ```
   attributes:
-  distanceReset, distanceStart, averageSpeedReset, averageSpeedStart, distanceZEReset, drivenTimeZEReset, drivenTimeReset, drivenTimeStart, ecoscoretotal, ecoscorefreewhl, ecoscorebonusrange, ecoscoreconst, ecoscoreaccel, gasconsumptionstart, gasconsumptionreset, gasTankRange, gasTankLevel, liquidconsumptionstart, liquidconsumptionreset, liquidRangeSkipIndication, rangeliquid, serviceintervaldays, tanklevelpercent, tankReserveLamp, batteryState, tankLevelAdBlue
+  distanceReset, distanceStart, averageSpeedReset, averageSpeedStart, distanceZEReset, drivenTimeReset, drivenTimeStart, ecoscoretotal, ecoscorefreewhl, ecoscorebonusrange, ecoscoreconst, ecoscoreaccel, gasconsumptionstart, gasconsumptionreset, gasTankRange, gasTankLevel, liquidconsumptionstart, liquidconsumptionreset, liquidRangeSkipIndication, rangeliquid, serviceintervaldays, tanklevelpercent, tankReserveLamp, batteryState, tankLevelAdBlue
   ```
 
 - Oil Level (%)
@@ -224,6 +219,8 @@ positionHeading
 - Electric consumption start
 
 - Electric consumption reset
+
+- Driven time zero-emission start, Driven time zero-emission reset (minutes, only cars that report it, such as plug-in hybrids)
 
 - Charging power
 
@@ -358,6 +355,24 @@ positionHeading
 - Battery preconditioning time remaining (minutes)
 
   Internal Name: hvbatteryprecondduration
+
+- Remote start temperature (°C or °F, as set in the car)
+
+- Exterior monitoring status
+
+  ```
+  Values: idle, wake_up, request_submitted, recording, announce, uploading, completed, ae_request_denied, ae_incapable, ae_overruled, ae_play_protection_active, ae_precondition_missing
+  ```
+
+- Exterior monitoring last event (time, unknown until the first event)
+
+- Interior monitoring status
+
+  ```
+  Values: idle, wake_up, recording, picture_taken, announce, uploading, completed, camera_broken, pipeline_error, memory_full, privacy_mode_active, picture_taking_disabled, active_burstmode, picture_taking_interrupted
+  ```
+
+- Interior monitoring last event (time, unknown until the first event)
 
 - Battery state of health (%)
 
