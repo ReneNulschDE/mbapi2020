@@ -74,6 +74,7 @@ WINDOW_OPTIONS = [
 DOOR_OPTIONS = [
     "decklidstatus",
     "doorStatusOverall",
+    "doorLockStatusOverall",
     "doorlockstatusgas",
     "doorlockstatusvehicle",
     "doorlockstatusfrontleft",

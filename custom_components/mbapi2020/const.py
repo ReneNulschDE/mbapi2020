@@ -1017,6 +1017,7 @@ SENSORS = {
         {
             "decklidstatus",
             "doorStatusOverall",
+            "doorLockStatusOverall",
             "doorlockstatusgas",
             "doorlockstatusvehicle",
             "doorlockstatusfrontleft",
