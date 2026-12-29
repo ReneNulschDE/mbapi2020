@@ -733,6 +733,9 @@
       "hvbatterythermalwarning": {
         "name": "HV battery overheating warning"
       },
+      "liquidrangecritical": {
+        "name": "Liquid Range Critical"
+      },
       "warningbrakefluid": {
         "name": "Low Brake Fluid Warning"
       },
@@ -1398,6 +1401,9 @@
       },
       "nextdeparturetime": {
         "name": "Next departure time"
+      },
+      "wiperhealthpercent": {
+        "name": "Wiper Health"
       },
       "smartcharginglocation": {
         "name": "Smart Charging Location"

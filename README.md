@@ -80,23 +80,29 @@ Depends on your own car or purchased Mercedes-Benz licenses.
 
   ```
   attributes:
-  warningbrakefluid, warningwashwater, warningcoolantlevellow
+  warningbrakefluid, warningwashwater, warningcoolantlevellow, warninglowbattery
   ```
 
 - parkbrakestatus
+
+  ```
+  attributes:
+  preWarningBrakeLiningWear
+  ```
 
 - theftsystemarmed
 
   ```
   attributes:
-  lastParkEvent, lastTheftWarning, lastTheftWarningReason, parkEventLevel, parkEventType, theftAlarmActive, towProtectionSensorStatus
+  carAlarmLastTime, carAlarmReason, collisionAlarmTimestamp, interiorSensor, interiorProtectionStatus, lastParkEvent, lastTheftWarning, lastTheftWarningReason, parkEventLevel, parkEventType, theftAlarmActive, towProtectionSensorStatus, towSensor,
   ```
 
 - tirewarninglamp
 
   ```
   attributes:
-  tireMarkerFrontRight, tireMarkerFrontLeft,tireMarkerRearLeft, tireMarkerRearRight, tirewarningsrdk, tirewarningsprw
+  tireMarkerFrontRight, tireMarkerFrontLeft,tireMarkerRearLeft, tireMarkerRearRight, tirewarningsrdk, tirewarningsprw, tireTemperatureRearLeft, tireTemperatureFrontRight,
+  tireTemperatureRearRight, tireTemperatureFrontLeft
   ```
 
 - windowsClosed
@@ -118,6 +124,13 @@ Depends on your own car or purchased Mercedes-Benz licenses.
   attributes:
   precondState, precondActive, precondError, precondNow, precondNowError, precondDuration, precondatdeparture, precondAtDepartureDisable, precondSeatFrontLeft, precondSeatFrontRight, precondSeatRearLeft, precondSeatRearRight, temperature_points_frontLeft, temperature_points_frontRight, temperature_points_rearLeft, temperature_points_rearRight,
 
+  ```
+
+- wiperHealth
+
+  ```
+  attributes:
+  wiperLifetimeExceeded
   ```
 
 - Vehicle online
@@ -190,7 +203,7 @@ positionHeading
 
   ```
   attributes:
-  distanceReset, distanceStart, averageSpeedReset, averageSpeedStart, distanceZEReset, drivenTimeReset, drivenTimeStart, ecoscoretotal, ecoscorefreewhl, ecoscorebonusrange, ecoscoreconst, ecoscoreaccel, gasconsumptionstart, gasconsumptionreset, gasTankRange, gasTankLevel, liquidconsumptionstart, liquidconsumptionreset, liquidRangeSkipIndication, rangeliquid, serviceintervaldays, tanklevelpercent, batteryState, tankLevelAdBlue
+  distanceReset, distanceStart, averageSpeedReset, averageSpeedStart, distanceZEReset, drivenTimeReset, drivenTimeStart, ecoscoretotal, ecoscorefreewhl, ecoscorebonusrange, ecoscoreconst, ecoscoreaccel, gasconsumptionstart, gasconsumptionreset, gasTankRange, gasTankLevel, liquidconsumptionstart, liquidconsumptionreset, liquidRangeSkipIndication, rangeliquid, serviceintervaldays, tanklevelpercent, tankReserveLamp, batteryState, tankLevelAdBlue
   ```
 
 - Oil Level (%)
@@ -199,7 +212,7 @@ positionHeading
 
   ```
   attributes:
-  chargingstatus, distanceElectricalReset, distanceElectricalStart, endofchargetime, maxrange, selectedChargeProgram, precondActive [DEPRECATED], precondNow [DEPRECATED], precondDuration [DEPRECATED]
+  chargingstatus, distanceElectricalReset, distanceElectricalStart, ecoElectricBatteryTemperature, endofchargetime, maxrange, selectedChargeProgram, precondActive [DEPRECATED], precondNow [DEPRECATED], precondDuration [DEPRECATED]
 
   ```
 

@@ -750,6 +750,9 @@
       "tirewarninglamp": {
         "name": "Reifenwarnung"
       },
+      "liquidrangecritical": {
+        "name": "Kraftstoffreichweite kritisch"
+      },
       "warningcoolantlevellow": {
         "name": "Warnung Kühlmittelstand"
       },
@@ -1406,6 +1409,9 @@
       },
       "nextdeparturetime": {
         "name": "Nächste Abfahrtszeit"
+      },
+      "wiperhealthpercent": {
+        "name": "Zustand Scheibenwischer"
       },
       "smartchargingerror": {
         "name": "Fehler intelligentes Laden"
