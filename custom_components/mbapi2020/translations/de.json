@@ -893,6 +893,51 @@
           "5": "Start"
         }
       },
+      "remotestarttemperature": {
+        "name": "Fernstart-Temperatur"
+      },
+      "exteriormonitoringstatus": {
+        "name": "Status Außenüberwachung",
+        "state": {
+          "idle": "Bereit",
+          "wake_up": "Wacht auf",
+          "request_submitted": "Anfrage gesendet",
+          "recording": "Aufnahme läuft",
+          "announce": "Angekündigt",
+          "uploading": "Wird hochgeladen",
+          "completed": "Abgeschlossen",
+          "ae_request_denied": "Anfrage abgelehnt",
+          "ae_incapable": "Nicht möglich",
+          "ae_overruled": "Von anderer Funktion verdrängt",
+          "ae_play_protection_active": "Play Protection aktiv",
+          "ae_precondition_missing": "Voraussetzung fehlt"
+        }
+      },
+      "exteriormonitoringlastevent": {
+        "name": "Letztes Ereignis Außenüberwachung"
+      },
+      "interiormonitoringstatus": {
+        "name": "Status Innenraumüberwachung",
+        "state": {
+          "idle": "Bereit",
+          "wake_up": "Wacht auf",
+          "recording": "Aufnahme läuft",
+          "picture_taken": "Bild aufgenommen",
+          "announce": "Angekündigt",
+          "uploading": "Wird hochgeladen",
+          "completed": "Abgeschlossen",
+          "camera_broken": "Kamera defekt",
+          "pipeline_error": "Verarbeitungsfehler",
+          "memory_full": "Speicher voll",
+          "privacy_mode_active": "Privatsphäre-Modus aktiv",
+          "picture_taking_disabled": "Bildaufnahme deaktiviert",
+          "active_burstmode": "Serienaufnahme aktiv",
+          "picture_taking_interrupted": "Bildaufnahme unterbrochen"
+        }
+      },
+      "interiormonitoringlastevent": {
+        "name": "Letztes Ereignis Innenraumüberwachung"
+      },
       "interiorprotectionsensorstatus": {
         "name": "Innenraumschutz",
         "state": {
@@ -1337,6 +1382,12 @@
       },
       "distancezestart": {
         "name": "Emissionsfreie Strecke ab Start"
+      },
+      "driventimezereset": {
+        "name": "Emissionsfreie Fahrzeit ab Reset"
+      },
+      "driventimezestart": {
+        "name": "Emissionsfreie Fahrzeit ab Start"
       },
       "ecoscoretotal": {
         "name": "ECO-Bewertung gesamt"

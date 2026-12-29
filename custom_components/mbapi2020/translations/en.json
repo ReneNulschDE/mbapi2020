@@ -894,6 +894,51 @@
           "5": "Start"
         }
       },
+      "remotestarttemperature": {
+        "name": "Remote start temperature"
+      },
+      "exteriormonitoringstatus": {
+        "name": "Exterior monitoring status",
+        "state": {
+          "idle": "Idle",
+          "wake_up": "Waking up",
+          "request_submitted": "Request submitted",
+          "recording": "Recording",
+          "announce": "Announced",
+          "uploading": "Uploading",
+          "completed": "Completed",
+          "ae_request_denied": "Request denied",
+          "ae_incapable": "Not possible",
+          "ae_overruled": "Overruled",
+          "ae_play_protection_active": "Play protection active",
+          "ae_precondition_missing": "Precondition missing"
+        }
+      },
+      "exteriormonitoringlastevent": {
+        "name": "Exterior monitoring last event"
+      },
+      "interiormonitoringstatus": {
+        "name": "Interior monitoring status",
+        "state": {
+          "idle": "Idle",
+          "wake_up": "Waking up",
+          "recording": "Recording",
+          "picture_taken": "Picture taken",
+          "announce": "Announced",
+          "uploading": "Uploading",
+          "completed": "Completed",
+          "camera_broken": "Camera broken",
+          "pipeline_error": "Processing error",
+          "memory_full": "Memory full",
+          "privacy_mode_active": "Privacy mode active",
+          "picture_taking_disabled": "Picture taking disabled",
+          "active_burstmode": "Burst mode active",
+          "picture_taking_interrupted": "Picture taking interrupted"
+        }
+      },
+      "interiormonitoringlastevent": {
+        "name": "Interior monitoring last event"
+      },
       "interiorprotectionsensorstatus": {
         "name": "Interior Protection",
         "state": {
@@ -1284,6 +1329,12 @@
       },
       "distancezestart": {
         "name": "Distance zero-emission start"
+      },
+      "driventimezereset": {
+        "name": "Driven time zero-emission reset"
+      },
+      "driventimezestart": {
+        "name": "Driven time zero-emission start"
       },
       "ecoscoretotal": {
         "name": "Eco score total"

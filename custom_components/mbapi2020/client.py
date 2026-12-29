@@ -78,6 +78,7 @@ from .helper import LogHelper as loghelper
 from .oauth import Oauth
 from .repairs import assigned_vins, async_manage_vehicle_unassigned_issues
 from .unknown_data import async_check_message
+from .vsu_enums import VSU_ENUM_VALUE_TO_INT
 from .vsu_helper import normalize_vsu_car
 from .webapi import WebApi
 from .websocket import Websocket
@@ -98,6 +99,16 @@ _TEMPERATURE_ZONES = {
     "FRONT_RIGHT": "frontRight",
     "REAR_LEFT": "rearLeft",
     "REAR_RIGHT": "rearRight",
+}
+# The states of the interior and the exterior monitoring by number, such as recording. The same
+# number has a different meaning in each of them.
+_MONITORING_STATES = {
+    option: {
+        number: name.removeprefix(prefix).lower()
+        for name, number in VSU_ENUM_VALUE_TO_INT.items()
+        if name.startswith(prefix)
+    }
+    for option, prefix in (("exteriorMonitoringStatus", "EXM_"), ("interiorMonitoringStatus", "INM_"))
 }
 # Attribute statuses that explain a missing endofchargetime value. VEP messages carry the
 # AttributeStatus number (1 not received, 3 invalid, 4 not available); the VSU translation in
@@ -711,7 +722,11 @@ class Client:
             "chargingPowerRestriction": self._get_car_values_handle_charging_power_restriction,
             "chargingPredictionMaxSocRange": self._get_car_values_handle_charging_prediction_range,
             "endofchargetime": self._get_car_values_handle_endofchargetime,
+            "exteriorMonitoringLastEvent": self._get_car_values_handle_monitoring_last_event,
+            "exteriorMonitoringStatus": self._get_car_values_handle_monitoring_status,
             "hvBatteryPrecondState": self._get_car_values_handle_hv_battery_precond_state,
+            "interiorMonitoringLastEvent": self._get_car_values_handle_monitoring_last_event,
+            "interiorMonitoringStatus": self._get_car_values_handle_monitoring_status,
             "nextDepartureTime": self._get_car_values_handle_next_departure_time,
             "precondStatus": self._get_car_values_handle_precond_status,
             "smartChargingError": self._get_car_values_handle_smart_charging,
@@ -780,6 +795,7 @@ class Client:
                 "electricity_consumption_unit",
                 "combustion_consumption_unit",
                 "speed_unit",
+                "temperature_unit",
             ]
             unit = next((curr[key] for key in unit_keys if key in curr), None)
 
@@ -1017,6 +1033,28 @@ class Client:
             display_value=None,
             unit=None,
         )
+
+    def _get_car_values_handle_monitoring_status(self, car_detail, class_instance, option, update, vin: str):
+        """Return the state of the interior or exterior monitoring by name, such as recording.
+
+        A state that is not in the message definition stays a number.
+        """
+        attribute = self._get_car_values_handle_generic(car_detail, class_instance, option, update, vin)
+        if attribute is not None:
+            number = int(attribute.value)
+            attribute.value = _MONITORING_STATES[option].get(number, str(number))
+        return attribute
+
+    def _get_car_values_handle_monitoring_last_event(self, car_detail, class_instance, option, update, vin: str):
+        """Return the time of the last event of the interior or exterior monitoring.
+
+        A car without an event so far reports 1970-01-01, which is no time to show.
+        """
+        attribute = self._get_car_values_handle_generic(car_detail, class_instance, option, update, vin)
+        if attribute is not None:
+            seconds = int(attribute.value)
+            attribute.value = dt_util.utc_from_timestamp(seconds).isoformat() if seconds > 0 else None
+        return attribute
 
     def _get_car_values_handle_hv_battery_precond_state(self, car_detail, class_instance, option, update, vin: str):
         """Return what the preconditioning of the HV battery does, such as heating_active.
