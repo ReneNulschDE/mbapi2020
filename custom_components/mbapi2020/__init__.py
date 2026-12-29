@@ -12,7 +12,7 @@ from typing import Any
 import aiohttp
 import voluptuous as vol
 
-from custom_components.mbapi2020.car import Car, CarAttribute, RcpOptions
+from custom_components.mbapi2020.car import Car
 from custom_components.mbapi2020.client import command_capability_features
 from custom_components.mbapi2020.const import (
     ATTR_MB_MANUFACTURER,
@@ -138,11 +138,6 @@ async def _setup_car(
             loghelper.Mask_VIN(vin),
         )
 
-    rcp_options = RcpOptions()
-    rcp_supported = False  # await coordinator.client.webapi.is_car_rcp_supported(vin)
-    LOGGER.debug("RCP supported for car %s: %s", loghelper.Mask_VIN(vin), rcp_supported)
-    setattr(rcp_options, "rcp_supported", CarAttribute(rcp_supported, "VALID", 0))
-
     current_car = Car(vin)
     current_car.licenseplate = car.get("licensePlate", vin)
     # Both levels are optional in masterdata, so walk the dicts defensively
@@ -156,7 +151,6 @@ async def _setup_car(
     current_car.vehicle_information = vehicle_information
     current_car.masterdata = car
     current_car.app_configuration = bff_app_config
-    current_car.rcp_options = rcp_options
     current_car.capabilities = capabilities
     current_car.last_message_received = int(round(time.time() * 1000))
     current_car.is_owner = car.get("isOwner")

@@ -38,7 +38,6 @@ from .car import (
     PRE_COND_OPTIONS,
     TIRE_OPTIONS,
     WINDOW_OPTIONS,
-    WIPER_OPTIONS,
     Auxheat,
     BinarySensors,
     Car,
@@ -53,7 +52,6 @@ from .car import (
     Precond,
     Tires,
     Windows,
-    Wipers,
     max_soc_limits,
 )
 from .charging_transactions import ChargingTransactions
@@ -612,14 +610,6 @@ class Client:
             car.finorvin,
             Tires() if not car.tires else car.tires,
             TIRE_OPTIONS,
-            update_mode,
-        )
-
-        car.wipers = self._get_car_values(
-            received_car_data,
-            car.finorvin,
-            Wipers() if not car.wipers else car.wipers,
-            WIPER_OPTIONS,
             update_mode,
         )
 

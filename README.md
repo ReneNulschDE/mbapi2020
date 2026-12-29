@@ -80,29 +80,23 @@ Depends on your own car or purchased Mercedes-Benz licenses.
 
   ```
   attributes:
-  warningbrakefluid, warningwashwater, warningcoolantlevellow, warninglowbattery
+  warningbrakefluid, warningwashwater, warningcoolantlevellow
   ```
 
 - parkbrakestatus
-
-  ```
-  attributes:
-  preWarningBrakeLiningWear
-  ```
 
 - theftsystemarmed
 
   ```
   attributes:
-  carAlarmLastTime, carAlarmReason, collisionAlarmTimestamp, interiorSensor, interiorProtectionStatus, lastParkEvent, lastTheftWarning, lastTheftWarningReason, parkEventLevel, parkEventType, theftAlarmActive, towProtectionSensorStatus, towSensor,
+  lastParkEvent, lastTheftWarning, lastTheftWarningReason, parkEventLevel, parkEventType, theftAlarmActive, towProtectionSensorStatus
   ```
 
 - tirewarninglamp
 
   ```
   attributes:
-  tireMarkerFrontRight, tireMarkerFrontLeft,tireMarkerRearLeft, tireMarkerRearRight, tirewarningsrdk, tirewarningsprw, tireTemperatureRearLeft, tireTemperatureFrontRight,
-  tireTemperatureRearRight, tireTemperatureFrontLeft
+  tireMarkerFrontRight, tireMarkerFrontLeft,tireMarkerRearLeft, tireMarkerRearRight, tirewarningsrdk, tirewarningsprw
   ```
 
 - windowsClosed
@@ -124,13 +118,6 @@ Depends on your own car or purchased Mercedes-Benz licenses.
   attributes:
   precondState, precondActive, precondError, precondNow, precondNowError, precondDuration, precondatdeparture, precondAtDepartureDisable, precondSeatFrontLeft, precondSeatFrontRight, precondSeatRearLeft, precondSeatRearRight, temperature_points_frontLeft, temperature_points_frontRight, temperature_points_rearLeft, temperature_points_rearRight,
 
-  ```
-
-- wiperHealth
-
-  ```
-  attributes:
-  wiperLifetimeExceeded
   ```
 
 - Vehicle online
@@ -170,7 +157,7 @@ positionHeading
 
   ```
   attributes:
-  decklidstatus, doorStatusOverall, doorLockStatusOverall, doorlockstatusgas, doorlockstatusvehicle, doorlockstatusfrontleft,doorlockstatusfrontright, doorlockstatusrearright, doorlockstatusrearleft, doorlockstatusdecklid, doorstatusrearleft, doorstatusfrontright, doorstatusrearright, doorstatusfrontleft, rooftopstatus, sunroofstatus, engineHoodStatus
+  decklidstatus, doorStatusOverall, doorlockstatusgas, doorlockstatusvehicle, doorlockstatusfrontleft,doorlockstatusfrontright, doorlockstatusrearright, doorlockstatusrearleft, doorlockstatusdecklid, doorstatusrearleft, doorstatusfrontright, doorstatusrearright, doorstatusfrontleft, rooftopstatus, sunroofstatus, engineHoodStatus
   ```
 
   Internal value: doorlockstatusvehicle
@@ -203,7 +190,7 @@ positionHeading
 
   ```
   attributes:
-  distanceReset, distanceStart, averageSpeedReset, averageSpeedStart, distanceZEReset, drivenTimeReset, drivenTimeStart, ecoscoretotal, ecoscorefreewhl, ecoscorebonusrange, ecoscoreconst, ecoscoreaccel, gasconsumptionstart, gasconsumptionreset, gasTankRange, gasTankLevel, liquidconsumptionstart, liquidconsumptionreset, liquidRangeSkipIndication, rangeliquid, serviceintervaldays, tanklevelpercent, tankReserveLamp, batteryState, tankLevelAdBlue
+  distanceReset, distanceStart, averageSpeedReset, averageSpeedStart, distanceZEReset, drivenTimeReset, drivenTimeStart, ecoscoretotal, ecoscorefreewhl, ecoscorebonusrange, ecoscoreconst, ecoscoreaccel, gasconsumptionstart, gasconsumptionreset, gasTankRange, gasTankLevel, liquidconsumptionstart, liquidconsumptionreset, liquidRangeSkipIndication, rangeliquid, serviceintervaldays, tanklevelpercent, batteryState, tankLevelAdBlue
   ```
 
 - Oil Level (%)
@@ -212,7 +199,7 @@ positionHeading
 
   ```
   attributes:
-  chargingstatus, distanceElectricalReset, distanceElectricalStart, ecoElectricBatteryTemperature, endofchargetime, maxrange, selectedChargeProgram, precondActive [DEPRECATED], precondNow [DEPRECATED], precondDuration [DEPRECATED]
+  chargingstatus, distanceElectricalReset, distanceElectricalStart, endofchargetime, maxrange, selectedChargeProgram, precondActive [DEPRECATED], precondNow [DEPRECATED], precondDuration [DEPRECATED]
 
   ```
 
@@ -467,15 +454,6 @@ Off by default, switch on the option "Report new data of the car". When a car th
 - Last Command Type, Last Command State, Last Command Error Code, Last Command Error Message
 
   The last command that was sent to the car, e.g. `doorslock`, and how far it got: `finished` or `failed` at the end. Code and message are only set if the command failed. The message explains the code in English, it is unknown for a code without an explanation. All four are unknown until the first command after a start of Home Assistant.
-
-- RCP_Features
-
-  Sensor shows true if extended configuration like interior lighting is available. This feature requires a reauthentication in case you used a version <0.6 before (We need some more permissions...). Shows False in case reauthentication has not happened or the feature is not available for your car.
-
-  ```
-  attributes:
-  rcp_supported_settings (List of all remote configuration options, I'll implement them step by step as services or buttons)
-  ```
 
 - Vehicle Connection
 

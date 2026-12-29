@@ -28,13 +28,11 @@ ODOMETER_OPTIONS = [
     "liquidconsumptionstart",
     "liquidconsumptionreset",
     "liquidRangeSkipIndication",
-    "outsideTemperature",
     "rangeliquid",
     "remoteStartTemperature",
     "serviceintervaldays",
     "serviceintervaldistance",
     "tanklevelpercent",
-    "tankReserveLamp",
     "batteryState",
     "tankLevelAdBlue",
     "rangeAdBlue",
@@ -62,10 +60,6 @@ TIRE_OPTIONS = [
     "tireMarkerRearRight",
     "tireWarningRollup",
     "lastTirepressureTimestamp",
-    "tireTemperatureRearLeft",
-    "tireTemperatureFrontRight",
-    "tireTemperatureRearRight",
-    "tireTemperatureFrontLeft",
 ]
 
 WINDOW_OPTIONS = [
@@ -80,7 +74,6 @@ WINDOW_OPTIONS = [
 DOOR_OPTIONS = [
     "decklidstatus",
     "doorStatusOverall",
-    "doorLockStatusOverall",
     "doorlockstatusgas",
     "doorlockstatusvehicle",
     "doorlockstatusfrontleft",
@@ -122,12 +115,10 @@ ELECTRIC_OPTIONS = [
     "distanceZEStart",
     "drivenTimeZEReset",
     "drivenTimeZEStart",
-    "ecoElectricBatteryTemperature",
     "electricconsumptionstart",
     "electricconsumptionreset",
     "electricRatioStart",
     "electricRatioReset",
-    "electricRatioOverall",
     "endofchargetime",
     "endofChargeTimeWeekday",
     "chargingPredictionMaxSocRange",
@@ -181,10 +172,7 @@ BINARY_SENSOR_OPTIONS = [
     #'readingLampFrontRight',
     #'readingLampFrontLeft',
     "warningBrakeLiningWear",
-    "warninglowbattery",
     "starterBatteryState",
-    "liquidRangeCritical",
-    "tankCapOpenLamp",
     "remoteStartActive",
     "engineState",
     "hvBatteryThermalPropagationEvent",
@@ -195,14 +183,11 @@ AUX_HEAT_OPTIONS = [
     "auxheatwarnings",
     "auxheatruntime",
     "auxheatstatus",
-    "auxheatwarningsPush",
     "auxheattimeselection",
     "auxheattime1",
     "auxheattime2",
     "auxheattime3",
 ]
-
-WIPER_OPTIONS = ["wiperLifetimeExceeded", "wiperHealthPercent"]
 
 PRE_COND_OPTIONS = [
     "precondStatus",
@@ -230,14 +215,10 @@ RemoteStart_OPTIONS = ["remoteEngine", "remoteStartEndtime", "remoteStartTempera
 
 CarAlarm_OPTIONS = [
     "carAlarm",
-    "carAlarmLastTime",
-    "carAlarmReason",
-    "collisionAlarmTimestamp",
     "exteriorMonitoringLastEvent",
     "exteriorMonitoringStatus",
     "interiorMonitoringLastEvent",
     "interiorMonitoringStatus",
-    "interiorSensor",
     "lastParkEvent",
     "lastTheftWarning",
     "lastTheftWarningReason",
@@ -247,7 +228,6 @@ CarAlarm_OPTIONS = [
     "theftAlarmActive",
     "theftSystemArmed",
     "towProtectionSensorStatus",
-    "towSensor",
     "interiorProtectionSensorStatus",
     "exteriorProtectionSensorStatus",
 ]
@@ -275,12 +255,10 @@ class Car:
 
         self.binarysensors = None
         self.tires = None
-        self.wipers = None
         self.odometer = None
         self.doors = None
         self.location = None
         self.windows = None
-        self.rcp_options = None
         self.auxheat = None
         self.precond = None
         self.electric = None
@@ -505,24 +483,10 @@ class Tires:
 
 
 @dataclass(init=False)
-class Wipers:
-    """Stores the Wiper values at runtime."""
-
-    name: str = "Wipers"
-
-
-@dataclass(init=False)
 class Odometer:
     """Stores the Odometer values at runtime."""
 
     name: str = "Odometer"
-
-
-@dataclass(init=False)
-class RcpOptions:
-    """Stores the RcpOptions values at runtime."""
-
-    name: str = "RCP_Options"
 
 
 @dataclass(init=False)
