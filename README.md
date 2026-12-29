@@ -524,7 +524,7 @@ Some services require that the security PIN is created in your mobile Android/IO
   Take a picture of the surroundings or of the interior of a car defined by a vin. No PIN required.
 
   - The picture itself is only available in the Mercedes-Benz app. The sensors Exterior/Interior monitoring status and last event show the progress.
-  - The car needs the matching Mercedes me service. Without it there are no buttons and the service is refused.
+  - The digital package Mercedes-Benz GUARD 360° (name in Germany) has to be booked. It contains the Mercedes me services 882 (interior) and 883 (exterior), the diagnostics report lists them under `services`. Without them there are no buttons and the command is refused.
   - Mercedes allows one picture every 5 minutes and two per hour. The integration refuses an earlier one and names the next possible time. It counts exterior and interior pictures separately, and does not know about pictures requested in the app or before the last start.
   - The app only allows a picture while the ignition is off, the car is locked with all doors closed, and the 12 V battery is not low. The integration does not check this. If the car refuses the command, Last Command Error Message shows the reason, for an interior picture possibly only Interior monitoring status.
 
