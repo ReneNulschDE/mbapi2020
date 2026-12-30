@@ -3761,6 +3761,50 @@ class Client:
         await self.execute_car_command(message)
         LOGGER.info("End windows_move for vin %s", loghelper.Mask_VIN(vin))
 
+    async def sunroof_blinds_move(self, vin: str, front: int | None = None, rear: int | None = None) -> None:
+        """Move the blinds of the sunroof. A blind without a position is left out of the command."""
+        await self._blinds_move(
+            vin,
+            "SUNROOF_BLIND_MOVE",
+            "sunroof_blinds_move",
+            {"sunroof_blind_front": front, "sunroof_blind_rear": rear},
+        )
+
+    async def window_blinds_move(
+        self, vin: str, rear: int | None = None, rear_left: int | None = None, rear_right: int | None = None
+    ) -> None:
+        """Move the blinds of the windows. A blind without a position is left out of the command."""
+        await self._blinds_move(
+            vin,
+            "WINDOWS_BLIND_MOVE",
+            "window_blinds_move",
+            {"rear_blind": rear, "rear_left_blind": rear_left, "rear_right_blind": rear_right},
+        )
+
+    async def _blinds_move(self, vin: str, capability: str, command: str, positions: dict[str, int | None]) -> None:
+        """Send one of the blind commands. They need no PIN.
+
+        The positions are those of the windows, 0 is closed and 100 is open.
+        """
+        LOGGER.info("Start %s for vin %s, %s", command, loghelper.Mask_VIN(vin), positions)
+
+        if not self._is_car_feature_available(vin, capability):
+            _raise_command_not_available(self.cars.get(vin), vin, capability)
+
+        message = client_pb2.ClientMessage()
+
+        message.commandRequest.vin = vin
+        message.commandRequest.request_id = str(uuid.uuid4())
+        request = getattr(message.commandRequest, command)
+        for field, position in positions.items():
+            if position is not None:
+                # 0 is the default of protobuf, the field has to be marked as present
+                getattr(request, field).SetInParent()
+                getattr(request, field).value = position
+
+        await self.execute_car_command(message)
+        LOGGER.info("End %s for vin %s", command, loghelper.Mask_VIN(vin))
+
     async def execute_car_command(self, message):
         """Execute a car command."""
         LOGGER.debug("execute_car_command - ws-connection: %s", self.websocket.connection_state)

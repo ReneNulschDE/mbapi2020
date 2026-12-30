@@ -21,7 +21,7 @@ CONFIGS = {
     "sensor": const.SENSORS | const.SENSORS_POLL,
 }
 DESCRIPTIONS = {
-    "cover": cover.WINDOW_COVER_DESCRIPTIONS,
+    "cover": cover.WINDOW_COVER_DESCRIPTIONS + cover.BLIND_COVER_DESCRIPTIONS,
     "number": number.NUMBER_DESCRIPTIONS,
     "sensor": [sensor.CHARGING_LAST_SESSION, sensor.CHARGING_ENERGY_TOTAL, sensor.CHARGING_COST_TOTAL],
     "switch": switch.SWITCH_DESCRIPTIONS,
