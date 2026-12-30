@@ -1143,6 +1143,50 @@
           }
         }
       },
+      "sunroofstatusfrontblind": {
+        "name": "Sunroof blind front",
+        "state": {
+          "intermediate": "Intermediate",
+          "completely_opened": "Open",
+          "completely_closed": "Closed",
+          "opening": "Opening",
+          "closing": "Closing"
+        }
+      },
+      "sunroofstatusrearblind": {
+        "name": "Sunroof blind rear",
+        "state": {
+          "intermediate": "Intermediate",
+          "completely_opened": "Open",
+          "completely_closed": "Closed",
+          "opening": "Opening",
+          "closing": "Closing"
+        }
+      },
+      "windowstatusrearblind": {
+        "name": "Rear window blind",
+        "state": {
+          "intermediate": "Intermediate",
+          "completely_opened": "Open",
+          "completely_closed": "Closed"
+        }
+      },
+      "windowstatusrearleftblind": {
+        "name": "Window blind rear left",
+        "state": {
+          "intermediate": "Intermediate",
+          "completely_opened": "Open",
+          "completely_closed": "Closed"
+        }
+      },
+      "windowstatusrearrightblind": {
+        "name": "Window blind rear right",
+        "state": {
+          "intermediate": "Intermediate",
+          "completely_opened": "Open",
+          "completely_closed": "Closed"
+        }
+      },
       "sunroofstatus": {
         "name": "Sunroof Status",
         "state": {

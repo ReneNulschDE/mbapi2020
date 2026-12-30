@@ -361,6 +361,18 @@ positionHeading
 
 - Remote start temperature (°C or °F, as set in the car)
 
+- Sunroof blind front, Sunroof blind rear (sunroofstatusfrontblind, sunroofstatusrearblind)
+
+  ```
+  Values: intermediate, completely_opened, completely_closed, opening, closing
+  ```
+
+- Rear window blind, Window blind rear left, Window blind rear right (windowstatusrearblind, windowstatusrearleftblind, windowstatusrearrightblind)
+
+  ```
+  Values: intermediate, completely_opened, completely_closed
+  ```
+
 - Last theft warning (time, unknown without a warning so far)
 
 - Last theft warning reason
