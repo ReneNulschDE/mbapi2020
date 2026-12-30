@@ -31,7 +31,7 @@
     "windows_ventilate": "mdi:window-open",
     "send_route": "mdi:routes",
     "temperature_configure": "mdi:temperature-check",
-    "theft_alarm_deactivate": "mdi:alarm-light-off"
+    "theft_alarm_stop": "mdi:alarm-light-off"
   },
   "entity": {
     "sensor": {

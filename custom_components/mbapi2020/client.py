@@ -3644,9 +3644,9 @@ class Client:
             )
         return resolved
 
-    async def theft_alarm_deactivate(self, vin: str):
+    async def theft_alarm_stop(self, vin: str):
         """Stop the active theft alarm. This does not disarm the alarm system."""
-        LOGGER.info("Start theft_alarm_deactivate for vin %s", loghelper.Mask_VIN(vin))
+        LOGGER.info("Start theft_alarm_stop for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "THEFTALARM_STOP"):
             _raise_command_not_available(self.cars.get(vin), vin, "THEFTALARM_STOP")
@@ -3660,7 +3660,7 @@ class Client:
         message.commandRequest.theftalarm_stop.SetInParent()
 
         await self.execute_car_command(message)
-        LOGGER.info("End theft_alarm_deactivate for vin %s", loghelper.Mask_VIN(vin))
+        LOGGER.info("End theft_alarm_stop for vin %s", loghelper.Mask_VIN(vin))
 
     async def windows_open(self, vin: str, pin: str = ""):
         """Send a window open command to the car."""

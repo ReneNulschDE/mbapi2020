@@ -18,7 +18,7 @@ from .conftest import REPO_ROOT, SYNTH_VIN, make_client
 from .fixtures.build import build_vehicle_status_updates
 
 CAPABILITY = "THEFTALARM_STOP"
-COMMAND = "theft_alarm_deactivate"
+COMMAND = "theft_alarm_stop"
 
 
 def alarm_client(active: bool | None, available: bool = True) -> Client:
@@ -40,7 +40,7 @@ def alarm_client(active: bool | None, available: bool = True) -> Client:
 def test_command_is_sent_whatever_the_known_alarm_state(active: bool | None) -> None:
     """The known state can be outdated. The empty command must survive the serialization."""
     client = alarm_client(active)
-    asyncio.run(client.theft_alarm_deactivate(SYNTH_VIN))
+    asyncio.run(client.theft_alarm_stop(SYNTH_VIN))
 
     sent = client.execute_car_command.await_args.args[0]
     request = type(sent).FromString(sent.SerializeToString()).commandRequest
@@ -53,7 +53,7 @@ def test_missing_capability_is_refused() -> None:
     """A car that does not offer the command gets none, even during an alarm."""
     client = alarm_client(True, available=False)
     with pytest.raises(ServiceValidationError, match="does not accept the command") as raised:
-        asyncio.run(client.theft_alarm_deactivate(SYNTH_VIN))
+        asyncio.run(client.theft_alarm_stop(SYNTH_VIN))
 
     assert SYNTH_VIN not in str(raised.value)
     client.execute_car_command.assert_not_awaited()
@@ -79,4 +79,4 @@ def test_texts_are_translated(language: str) -> None:
     path = REPO_ROOT / "custom_components" / "mbapi2020" / "translations" / f"{language}.json"
     texts = json.loads(path.read_text(encoding="utf-8"))
     assert COMMAND in texts["services"]
-    assert "btn_theft_alarm_deactivate" in texts["entity"]["button"]
+    assert "btn_theft_alarm_stop" in texts["entity"]["button"]

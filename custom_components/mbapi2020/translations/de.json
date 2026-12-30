@@ -528,9 +528,9 @@
         }
       }
     },
-    "theft_alarm_deactivate": {
-      "name": "Diebstahlalarm deaktivieren",
-      "description": "Beendet einen laufenden Diebstahlalarm eines Fahrzeugs (VIN). Die Diebstahlwarnanlage wird dadurch nicht entschärft. Keine PIN erforderlich.",
+    "theft_alarm_stop": {
+      "name": "Diebstahlalarm stoppen",
+      "description": "Stoppt einen laufenden Diebstahlalarm eines Fahrzeugs (VIN). Die Diebstahlwarnanlage wird dadurch nicht entschärft. Keine PIN erforderlich.",
       "fields": {
         "vin": {
           "name": "VIN",
@@ -1609,8 +1609,8 @@
       "btn_sigpos_start_now": {
         "name": "Signallicht blinken"
       },
-      "btn_theft_alarm_deactivate": {
-        "name": "Diebstahlalarm deaktivieren"
+      "btn_theft_alarm_stop": {
+        "name": "Diebstahlalarm stoppen"
       },
       "btn_windows_ventilate": {
         "name": "Fenster lüften"

@@ -152,7 +152,7 @@ Depends on your own car or purchased Mercedes-Benz licenses.
 - Sound horn
 - Preclimate start
 - Preclimate stop
-- Deactivate theft alarm (see the service `theft_alarm_deactivate`)
+- Stop theft alarm (see the service `theft_alarm_stop`)
 - Take exterior picture, Take interior picture (see the services `exterior_monitoring_take_picture` and `interior_monitoring_take_picture`)
 
 ### Device Tracker
@@ -627,7 +627,7 @@ Some services require that the security PIN is created in your mobile Android/IO
 - temperature_configure:
   Configure the target preconditioning/auxheat temperatures for zones in a car defined by a VIN.
 
-- theft_alarm_deactivate:
+- theft_alarm_stop:
   Stop the active theft alarm of a car defined by a vin. No PIN required.
 
   - The integration does not check whether an alarm is active, as `Theft alarm active` can lag behind while the connection to the MB-server is paused.

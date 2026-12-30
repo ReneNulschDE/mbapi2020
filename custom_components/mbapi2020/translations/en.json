@@ -553,8 +553,8 @@
         }
       }
     },
-    "theft_alarm_deactivate": {
-      "name": "Deactivate theft alarm",
+    "theft_alarm_stop": {
+      "name": "Stop theft alarm",
       "description": "Stop the active theft alarm of a car defined by a VIN. This does not disarm the alarm system. No PIN required.",
       "fields": {
         "vin": {
@@ -1632,8 +1632,8 @@
       "btn_sigpos_start_now": {
         "name": "Signal position"
       },
-      "btn_theft_alarm_deactivate": {
-        "name": "Deactivate theft alarm"
+      "btn_theft_alarm_stop": {
+        "name": "Stop theft alarm"
       },
       "btn_windows_ventilate": {
         "name": "Ventilate windows"
