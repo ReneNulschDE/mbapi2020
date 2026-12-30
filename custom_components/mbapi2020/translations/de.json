@@ -1019,8 +1019,8 @@
       "interiorprotectionsensorstatus": {
         "name": "Innenraumschutz",
         "state": {
-          "0": "Nicht aktiv",
-          "1": "Nicht aktiv",
+          "0": "Nicht aktiv, aber ausgewählt",
+          "1": "Nicht aktiv, nicht ausgewählt",
           "2": "Aktiv",
           "3": "Wird verarbeitet"
         },

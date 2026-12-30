@@ -139,3 +139,14 @@ def test_every_state_is_translated(key: str, language: str) -> None:
     path = Path(REPO_ROOT, "custom_components", "mbapi2020", "translations", f"{language}.json")
     sensors = json.loads(path.read_text(encoding="utf-8"))["entity"]["sensor"]
     assert set(sensors[key.lower()]["state"]) == set(STATE_NAMES[key].values())
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_interior_and_tow_protection_have_the_same_texts(language: str) -> None:
+    """Both have the same states, but the older sensor for the interior shows them as numbers."""
+    path = Path(REPO_ROOT, "custom_components", "mbapi2020", "translations", f"{language}.json")
+    sensors = json.loads(path.read_text(encoding="utf-8"))["entity"]["sensor"]
+    tow = sensors[TOW.lower()]["state"]
+    assert sensors["interiorprotectionsensorstatus"]["state"] == {
+        number: tow[name] for number, name in STATE_NAMES[TOW].items()
+    }

@@ -1020,8 +1020,8 @@
       "interiorprotectionsensorstatus": {
         "name": "Interior Protection",
         "state": {
-          "0": "Not active",
-          "1": "Not active",
+          "0": "Not active, but selected",
+          "1": "Not active, not selected",
           "2": "Active",
           "3": "Processing"
         },
