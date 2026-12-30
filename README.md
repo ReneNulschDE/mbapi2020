@@ -497,7 +497,7 @@ Download it under Settings → Devices & services → MercedesME 2020 → three-
 
 The events contain no positions and no response texts, VINs are masked.
 
-`services` of a car lists the Mercedes me services with their status and the end of the license, as of the last start of the integration. The names are in German. An inactive or expired service can be the reason why a value or a command is missing.
+`services` of a car lists the Mercedes me services with their status and the end of the license. The list is loaded at the start of the integration, after that only the status is updated when Mercedes reports it. The names are in German, a service that was not in the list has none. An inactive or expired service can be the reason why a value or a command is missing.
 
 ### Report New Data
 

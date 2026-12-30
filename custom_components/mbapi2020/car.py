@@ -454,6 +454,18 @@ def read_valid_float(car: Car, feature: str, attr_name: str) -> float | None:
         return None
 
 
+def new_service() -> dict[str, Any]:
+    """Return a service nothing is known about yet."""
+    return {
+        "name": None,
+        "group": None,
+        "status": None,
+        "rights": [],
+        "license_expiry": None,
+        "license_expires_soon": None,
+    }
+
+
 def parse_services(answer: Any) -> dict[int, dict[str, Any]]:
     """Return the services of the REST answer by their ID.
 
