@@ -1142,6 +1142,50 @@
           }
         }
       },
+      "sunroofstatusfrontblind": {
+        "name": "Schiebedachrollo vorne",
+        "state": {
+          "intermediate": "Zwischenposition",
+          "completely_opened": "Offen",
+          "completely_closed": "Geschlossen",
+          "opening": "Öffnet",
+          "closing": "Schließt"
+        }
+      },
+      "sunroofstatusrearblind": {
+        "name": "Schiebedachrollo hinten",
+        "state": {
+          "intermediate": "Zwischenposition",
+          "completely_opened": "Offen",
+          "completely_closed": "Geschlossen",
+          "opening": "Öffnet",
+          "closing": "Schließt"
+        }
+      },
+      "windowstatusrearblind": {
+        "name": "Fensterrollo Heckscheibe",
+        "state": {
+          "intermediate": "Zwischenposition",
+          "completely_opened": "Offen",
+          "completely_closed": "Geschlossen"
+        }
+      },
+      "windowstatusrearleftblind": {
+        "name": "Fensterrollo hinten links",
+        "state": {
+          "intermediate": "Zwischenposition",
+          "completely_opened": "Offen",
+          "completely_closed": "Geschlossen"
+        }
+      },
+      "windowstatusrearrightblind": {
+        "name": "Fensterrollo hinten rechts",
+        "state": {
+          "intermediate": "Zwischenposition",
+          "completely_opened": "Offen",
+          "completely_closed": "Geschlossen"
+        }
+      },
       "sunroofstatus": {
         "name": "Schiebedach",
         "state": {

@@ -74,6 +74,11 @@ WINDOW_OPTIONS = [
     "windowstatusfrontright",
     "windowstatusfrontleft",
     "windowStatusOverall",
+    "windowStatusRearBlind",
+    "windowStatusRearLeftBlind",
+    "windowStatusRearRightBlind",
+    "sunroofStatusFrontBlind",
+    "sunroofStatusRearBlind",
     "flipWindowStatus",
 ]
 

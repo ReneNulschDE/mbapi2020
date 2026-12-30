@@ -113,6 +113,11 @@ _STATE_NAMES = {
         ("exteriorMonitoringStatus", "EXM_"),
         ("hvBatteryPrecondAvailability", "HV_BATTERY_PRECOND_AVAILABILITY_"),
         ("interiorMonitoringStatus", "INM_"),
+        ("sunroofStatusFrontBlind", "SUNROOF_STATUS_BLIND_"),
+        ("sunroofStatusRearBlind", "SUNROOF_STATUS_BLIND_"),
+        ("windowStatusRearBlind", "WINDOW_STATUS_BLIND_"),
+        ("windowStatusRearLeftBlind", "WINDOW_STATUS_BLIND_"),
+        ("windowStatusRearRightBlind", "WINDOW_STATUS_BLIND_"),
     )
 }
 # Attribute statuses that explain a missing endofchargetime value. VEP messages carry the
@@ -770,6 +775,11 @@ class Client:
             "hvBatteryPrecondState": self._get_car_values_handle_hv_battery_precond_state,
             "interiorMonitoringLastEvent": self._get_car_values_handle_monitoring_last_event,
             "interiorMonitoringStatus": self._get_car_values_handle_state_name,
+            "sunroofStatusFrontBlind": self._get_car_values_handle_state_name,
+            "sunroofStatusRearBlind": self._get_car_values_handle_state_name,
+            "windowStatusRearBlind": self._get_car_values_handle_state_name,
+            "windowStatusRearLeftBlind": self._get_car_values_handle_state_name,
+            "windowStatusRearRightBlind": self._get_car_values_handle_state_name,
             "nextDepartureTime": self._get_car_values_handle_next_departure_time,
             "precondStatus": self._get_car_values_handle_precond_status,
             "smartChargingError": self._get_car_values_handle_smart_charging,
