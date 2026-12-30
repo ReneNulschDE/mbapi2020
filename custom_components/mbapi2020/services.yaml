@@ -708,7 +708,7 @@ preconditioning_configure_seats:
         boolean:
 
 theft_alarm_deactivate:
-  description: "End a theft alarm that is going off in a car defined by a vin. The theft alarm system is not disarmed by this command."
+  description: "Stop the active theft alarm of a car defined by a vin. This does not disarm the alarm system."
   fields:
     vin:
       description: "vin of the car"

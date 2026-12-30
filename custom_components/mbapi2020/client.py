@@ -3645,7 +3645,7 @@ class Client:
         return resolved
 
     async def theft_alarm_deactivate(self, vin: str):
-        """End a theft alarm that is going off. The alarm system itself is not disarmed."""
+        """Stop the active theft alarm. This does not disarm the alarm system."""
         LOGGER.info("Start theft_alarm_deactivate for vin %s", loghelper.Mask_VIN(vin))
 
         if not self._is_car_feature_available(vin, "THEFTALARM_STOP"):

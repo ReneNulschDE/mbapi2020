@@ -1,4 +1,4 @@
-"""Command and button that end a theft alarm that is going off."""
+"""Command and button that stop the active theft alarm."""
 
 from __future__ import annotations
 

@@ -628,10 +628,10 @@ Some services require that the security PIN is created in your mobile Android/IO
   Configure the target preconditioning/auxheat temperatures for zones in a car defined by a VIN.
 
 - theft_alarm_deactivate:
-  End a theft alarm that is going off in a car defined by a vin. No PIN required.
+  Stop the active theft alarm of a car defined by a vin. No PIN required.
 
-  - The integration does not check whether an alarm is going off, as `Theft alarm active` can lag behind while the connection to the MB-server is paused.
-  - It does not disarm the theft alarm system, `Theft system armed` shows whether it is still armed.
+  - The integration does not check whether an alarm is active, as `Theft alarm active` can lag behind while the connection to the MB-server is paused.
+  - It does not disarm the alarm system, `Theft system armed` shows whether it is still armed.
   - The car can refuse the command, for example because of the ignition or a low battery. Last Command Error Message then shows the reason.
 
 - week_profile_configure:

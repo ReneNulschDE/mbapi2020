@@ -555,7 +555,7 @@
     },
     "theft_alarm_deactivate": {
       "name": "Deactivate theft alarm",
-      "description": "End a theft alarm that is going off in a car defined by a VIN. The theft alarm system is not disarmed by this command. No PIN required.",
+      "description": "Stop the active theft alarm of a car defined by a VIN. This does not disarm the alarm system. No PIN required.",
       "fields": {
         "vin": {
           "name": "VIN",
