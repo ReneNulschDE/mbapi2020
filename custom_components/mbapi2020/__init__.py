@@ -625,12 +625,15 @@ async def async_setup_described_platform(
     descriptions: Sequence[MercedesMeEntityDescription],
     entity_cls: type[MercedesMeEntity],
     platform_name: str,
+    is_present_fn: Callable[[Car, Any], bool] | None = None,
 ) -> None:
     """Add one entity per car and description the car has the capability for.
 
-    The capability check is skipped when it is switched off in the options. An
-    entity that fails to build is logged and left out, so one bad description
-    does not abort the platform setup for the whole car.
+    The capability check is skipped when it is switched off in the options.
+    is_present_fn is asked in any case: it tells whether the car has the part
+    that the description is about. An entity that fails to build is logged and
+    left out, so one bad description does not abort the platform setup for the
+    whole car.
     """
     coordinator: MBAPI2020DataUpdateCoordinator = hass.data[DOMAIN][config_entry.entry_id]
     skip_capability_check: bool = config_entry.options.get(CONF_FT_DISABLE_CAPABILITY_CHECK, False)
@@ -642,6 +645,14 @@ async def async_setup_described_platform(
             if not skip_capability_check and not description.check_capability_fn(car):
                 LOGGER.debug(
                     "Skipping %s '%s' for VIN '%s' due to lack of required capability",
+                    platform_name,
+                    description.key,
+                    vin_masked,
+                )
+                continue
+            if is_present_fn and not is_present_fn(car, description):
+                LOGGER.debug(
+                    "Skipping %s '%s' for VIN '%s' because the car reports that it does not have it",
                     platform_name,
                     description.key,
                     vin_masked,
