@@ -300,6 +300,26 @@ preconditioning_configure:
           step: 1
           mode: slider
 
+exterior_monitoring_take_picture:
+  description: "Take a picture of the surroundings of a car defined by a vin. The picture is only available in the Mercedes-Benz app."
+  fields:
+    vin:
+      description: "vin of the car"
+      example: "Wxxxxxxxxxxxxxx"
+      required: True
+      selector:
+        text:
+
+interior_monitoring_take_picture:
+  description: "Take a picture of the interior of a car defined by a vin. The picture is only available in the Mercedes-Benz app."
+  fields:
+    vin:
+      description: "vin of the car"
+      example: "Wxxxxxxxxxxxxxx"
+      required: True
+      selector:
+        text:
+
 sigpos_start:
   description: "Start light and/or acoustic signaling of a car defined by a vin."
   fields:

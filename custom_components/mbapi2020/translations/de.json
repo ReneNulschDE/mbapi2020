@@ -418,6 +418,26 @@
         }
       }
     },
+    "exterior_monitoring_take_picture": {
+      "name": "Außenaufnahme machen",
+      "description": "Macht ein Bild der Umgebung eines Fahrzeugs (VIN). Das Bild ist nur in der Mercedes-Benz App verfügbar. Alle 5 Minuten und zweimal pro Stunde möglich.",
+      "fields": {
+        "vin": {
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
+        }
+      }
+    },
+    "interior_monitoring_take_picture": {
+      "name": "Innenaufnahme machen",
+      "description": "Macht ein Bild des Innenraums eines Fahrzeugs (VIN). Das Bild ist nur in der Mercedes-Benz App verfügbar. Alle 5 Minuten und zweimal pro Stunde möglich.",
+      "fields": {
+        "vin": {
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
+        }
+      }
+    },
     "sigpos_start": {
       "name": "Signalposition starten",
       "description": "Startet Licht- und/oder Signalhorn eines Fahrzeugs (VIN). Welche Signalarten ein Fahrzeug annimmt, meldet die Command-Capability SIGPOS_TYPE.",
@@ -1435,6 +1455,12 @@
       }
     },
     "button": {
+      "btn_exterior_monitoring_take_picture": {
+        "name": "Außenaufnahme machen"
+      },
+      "btn_interior_monitoring_take_picture": {
+        "name": "Innenaufnahme machen"
+      },
       "btn_preheat_start_now": {
         "name": "Vorklimatisierung starten"
       },
@@ -1538,6 +1564,9 @@
     },
     "command_not_available_no_reasons": {
       "message": "Das Fahrzeug {vin} akzeptiert den Befehl {command} derzeit nicht."
+    },
+    "picture_limit_reached": {
+      "message": "Die nächste Aufnahme des Fahrzeugs {vin} ist um {time} Uhr möglich. Mercedes erlaubt eine Aufnahme alle 5 Minuten und zwei pro Stunde."
     }
   }
 }

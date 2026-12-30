@@ -419,6 +419,26 @@
         }
       }
     },
+    "exterior_monitoring_take_picture": {
+      "name": "Take exterior picture",
+      "description": "Take a picture of the surroundings of a car defined by a VIN. The picture is only available in the Mercedes-Benz app. Possible every 5 minutes and twice per hour.",
+      "fields": {
+        "vin": {
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
+        }
+      }
+    },
+    "interior_monitoring_take_picture": {
+      "name": "Take interior picture",
+      "description": "Take a picture of the interior of a car defined by a VIN. The picture is only available in the Mercedes-Benz app. Possible every 5 minutes and twice per hour.",
+      "fields": {
+        "vin": {
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
+        }
+      }
+    },
     "sigpos_start": {
       "name": "Start signal position",
       "description": "Start light and/or acoustic signaling of a car defined by a VIN. Which signaling modes a car accepts is reported by the SIGPOS_TYPE command capability.",
@@ -1458,6 +1478,12 @@
       }
     },
     "button": {
+      "btn_exterior_monitoring_take_picture": {
+        "name": "Take exterior picture"
+      },
+      "btn_interior_monitoring_take_picture": {
+        "name": "Take interior picture"
+      },
       "btn_preheat_start_now": {
         "name": "Preclimate start"
       },
@@ -1539,6 +1565,9 @@
     },
     "command_not_available_no_reasons": {
       "message": "The car {vin} does not accept the command {command} at the moment."
+    },
+    "picture_limit_reached": {
+      "message": "The next picture of the car {vin} is possible at {time}. Mercedes allows one picture every 5 minutes and two per hour."
     }
   }
 }
