@@ -1232,6 +1232,29 @@
       "hvbatteryprecondduration": {
         "name": "Battery preconditioning time remaining"
       },
+      "hvbatteryprecondavailability": {
+        "name": "Battery preconditioning availability",
+        "state": {
+          "not_available": "Not available",
+          "fully_available": "Available",
+          "temporarily_not_available_low_soc": "Temporarily not available: battery level low",
+          "temporarily_not_available_mechatronics": "Temporarily not available: vehicle systems",
+          "temporarily_not_available_battery_temperature": "Temporarily not available: battery temperature",
+          "limited_available_low_soc": "Limited: battery level low",
+          "limited_available_mechatronics": "Limited: vehicle systems",
+          "limited_available_battery_temperature": "Limited: battery temperature"
+        }
+      },
+      "hvbatteryprecondrequeststate": {
+        "name": "Battery preconditioning request",
+        "state": {
+          "ok": "OK",
+          "unspecified_error": "Unspecified error",
+          "conditioning_not_necessary": "Not necessary",
+          "time_not_sufficient": "Not enough time",
+          "battery_level_low": "Battery level low"
+        }
+      },
       "hvbatterystateofhealth": {
         "name": "Battery state of health"
       },

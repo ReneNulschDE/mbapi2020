@@ -19,9 +19,13 @@ from .fixtures.build import build_vehicle_status_updates
 TIMESTAMP = 1798288384
 STATE = "hvbatteryprecondstate"
 DURATION = "hvbatteryprecondduration"
+AVAILABILITY = "hvbatteryprecondavailability"
+REQUEST = "hvbatteryprecondrequeststate"
 STATE_VALUE = vehicle_events_pb2.VehicleStatusUpdate.DESCRIPTOR.fields_by_name[
     "hv_battery_precond_state"
 ].message_type.fields_by_name["value"]
+AVAILABILITY_VALUE = vehicle_events_pb2.HvBatteryPrecondAvailabilityEnumAttribute.DESCRIPTOR.fields_by_name["value"]
+REQUEST_STATUS = vehicle_events_pb2.HvBatteryPrecondRequestState.DESCRIPTOR.fields_by_name["status"]
 
 
 def number(side: str, name: str) -> int:
@@ -61,6 +65,28 @@ class PreconditionedCar:
             )
         if minutes:
             update.hv_battery_precond_duration.value = minutes
+        self.client._process_vehicle_status_updates(message)
+
+    def receive_reason(
+        self, availability: int | None = None, request: int | None = None, status: str | None = None
+    ) -> None:
+        """Receive the availability and the answer to a request; without a number the default is left out."""
+        message = build_vehicle_status_updates()
+        update = message.vehicle_status_updates.vehicle_status_updates[SYNTH_VIN]
+        update.full_update = self.full_update
+        self.full_update = False
+        for attribute in (update.hv_battery_precond_availability, update.hv_battery_precond_request_state):
+            attribute.metadata.timestamp.seconds = TIMESTAMP
+            if status:
+                attribute.metadata.status = vehicle_events_pb2.AttributeStatus.Value(status)
+        if not status:
+            # Who asked for it, as a real car reports it for the button in the car
+            value = update.hv_battery_precond_request_state.value
+            value.main_category = 1
+            if request:
+                value.status = request
+            if availability:
+                update.hv_battery_precond_availability.value = availability
         self.client._process_vehicle_status_updates(message)
 
     def sensor(self, key: str):
@@ -110,6 +136,63 @@ def test_state_the_integration_does_not_know() -> None:
     assert int(car.sensor(DURATION).state) == 12
 
 
+@pytest.mark.parametrize("value", AVAILABILITY_VALUE.enum_type.values, ids=lambda value: value.name)
+def test_availability(value) -> None:
+    """Every availability is shown by name, also the default that is left out of the message."""
+    car = PreconditionedCar()
+    car.receive_reason(availability=value.number)
+
+    assert car.sensor(AVAILABILITY).state == value.name.removeprefix("HV_BATTERY_PRECOND_AVAILABILITY_").lower()
+
+
+@pytest.mark.parametrize("value", REQUEST_STATUS.enum_type.values, ids=lambda value: value.name)
+def test_request(value) -> None:
+    """Every answer is shown by name, also the default that is left out of the message."""
+    car = PreconditionedCar()
+    car.receive_reason(request=value.number)
+
+    assert car.sensor(REQUEST).state == value.name.removeprefix("STATE_").lower()
+
+
+def test_reason_stays_until_the_next_one() -> None:
+    """An update about something else keeps the reason, the next answer replaces it."""
+    car = PreconditionedCar()
+    car.receive_reason(availability=2, request=4)
+    car.receive(state="CHARGING_HEATING_ACTIVE", minutes=10)
+    assert (car.sensor(AVAILABILITY).state, car.sensor(REQUEST).state) == (
+        "temporarily_not_available_low_soc",
+        "battery_level_low",
+    )
+
+    car.receive_reason(availability=1)
+    assert (car.sensor(AVAILABILITY).state, car.sensor(REQUEST).state) == ("fully_available", "ok")
+
+
+def test_reason_the_integration_does_not_know() -> None:
+    """A value Mercedes adds stays a number."""
+    car = PreconditionedCar()
+    car.receive_reason(availability=99, request=98)
+
+    assert (car.sensor(AVAILABILITY).state, car.sensor(REQUEST).state) == ("99", "98")
+
+
+@pytest.mark.parametrize("key", [AVAILABILITY, REQUEST])
+def test_reason_without_a_value(key: str) -> None:
+    """An invalid value is unknown, and a car without the attribute gets no sensor."""
+    car = PreconditionedCar()
+    car.receive_reason(status="VALUE_INVALID")
+    assert car.sensor(key).state == STATE_UNKNOWN
+
+    car = PreconditionedCar()
+    car.receive_reason(status="VALUE_NOT_AVAILABLE")
+    assert car.sensor(key) is None
+
+    # Such a car can leave the attribute out as well
+    car = PreconditionedCar()
+    car.receive()
+    assert car.sensor(key) is None
+
+
 @pytest.mark.parametrize("key", [STATE, DURATION])
 def test_without_a_value(key: str) -> None:
     """An invalid value is unknown, and a car without the attributes gets no sensors."""
@@ -135,3 +218,17 @@ def test_every_state_has_a_text(language: str) -> None:
 
     # Inactive is left out of a message, its different names never arrive
     assert set(texts) == names - {"heating_inactive"} | {"inactive"}
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_every_reason_has_a_text(language: str) -> None:
+    """The texts cover every availability and every answer."""
+    path = Path(REPO_ROOT, "custom_components", "mbapi2020", "translations", f"{language}.json")
+    texts = json.loads(path.read_text(encoding="utf-8"))["entity"]["sensor"]
+
+    for key, field, prefix in (
+        (AVAILABILITY, AVAILABILITY_VALUE, "HV_BATTERY_PRECOND_AVAILABILITY_"),
+        (REQUEST, REQUEST_STATUS, "STATE_"),
+    ):
+        names = {value.name.removeprefix(prefix).lower() for value in field.enum_type.values}
+        assert set(texts[key]["state"]) == names

@@ -1231,6 +1231,29 @@
       "hvbatteryprecondduration": {
         "name": "Restzeit Batterie-Vorkonditionierung"
       },
+      "hvbatteryprecondavailability": {
+        "name": "Verfügbarkeit Batterie-Vorkonditionierung",
+        "state": {
+          "not_available": "Nicht verfügbar",
+          "fully_available": "Verfügbar",
+          "temporarily_not_available_low_soc": "Vorübergehend nicht verfügbar: Ladestand niedrig",
+          "temporarily_not_available_mechatronics": "Vorübergehend nicht verfügbar: Fahrzeugtechnik",
+          "temporarily_not_available_battery_temperature": "Vorübergehend nicht verfügbar: Batterietemperatur",
+          "limited_available_low_soc": "Eingeschränkt: Ladestand niedrig",
+          "limited_available_mechatronics": "Eingeschränkt: Fahrzeugtechnik",
+          "limited_available_battery_temperature": "Eingeschränkt: Batterietemperatur"
+        }
+      },
+      "hvbatteryprecondrequeststate": {
+        "name": "Anforderung Batterie-Vorkonditionierung",
+        "state": {
+          "ok": "OK",
+          "unspecified_error": "Unbekannter Fehler",
+          "conditioning_not_necessary": "Nicht nötig",
+          "time_not_sufficient": "Zeit reicht nicht aus",
+          "battery_level_low": "Ladestand niedrig"
+        }
+      },
       "hvbatterystateofhealth": {
         "name": "Hochvoltbatterie-Zustand"
       },
