@@ -789,6 +789,9 @@
       "preclimatestatus": {
         "name": "Preclimate Status"
       },
+      "theftalarmactive": {
+        "name": "Theft alarm active"
+      },
       "theftsystemarmed": {
         "name": "Theft system armed"
       },
@@ -959,12 +962,68 @@
       "interiormonitoringlastevent": {
         "name": "Interior monitoring last event"
       },
+      "lasttheftwarning": {
+        "name": "Last theft warning"
+      },
+      "lasttheftwarningreason": {
+        "name": "Last theft warning reason",
+        "state": {
+          "no_alarm": "No alarm",
+          "basis_alarm": "Basic alarm",
+          "door_front_left": "Door front left",
+          "door_front_right": "Door front right",
+          "door_rear_left": "Door rear left",
+          "door_rear_right": "Door rear right",
+          "hood": "Hood",
+          "decklid": "Deck lid",
+          "common_alm_in": "Common alarm input",
+          "panic": "Panic alarm",
+          "glovebox": "Glove box",
+          "centerbox": "Center box",
+          "rearbox": "Rear box",
+          "flip_window": "Flip window",
+          "sensor_vta": "VTA sensor",
+          "its": "Interior protection (ITS)",
+          "its_slv": "Interior protection (ITS_SLV)",
+          "tps": "Tow protection (TPS)",
+          "siren": "Siren",
+          "hold_com": "HOLD_COM",
+          "remote": "Remote",
+          "ext_its_1": "EXT_ITS_1",
+          "ext_its_2": "EXT_ITS_2",
+          "ext_its_3": "EXT_ITS_3",
+          "ext_its_4": "EXT_ITS_4",
+          "child_presence_1": "Child presence detection 1",
+          "child_presence_2": "Child presence detection 2",
+          "central_locking": "Central locking",
+          "ambiguous": "Ambiguous"
+        }
+      },
+      "towprotectionsensorstatus": {
+        "name": "Tow protection",
+        "state": {
+          "not_active_but_selected": "Not active, but selected",
+          "not_active_not_selected": "Not active, not selected",
+          "active": "Active",
+          "processing": "Processing"
+        }
+      },
+      "vehicletheftalarminactivereason": {
+        "name": "Theft alarm inactive reason",
+        "state": {
+          "no_error": "No error",
+          "siren_com": "No connection to the siren",
+          "siren_bat": "Siren battery",
+          "sensor": "Sensor"
+        }
+      },
       "interiorprotectionsensorstatus": {
         "name": "Interior Protection",
         "state": {
           "0": "Not active",
           "1": "Not active",
-          "2": "Active"
+          "2": "Active",
+          "3": "Processing"
         },
         "state_attributes": {}
       },
