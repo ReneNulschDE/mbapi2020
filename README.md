@@ -375,6 +375,26 @@ positionHeading
 
 - Interior monitoring last event (time, unknown until the first event)
 
+- Battery preconditioning availability (diagnostic)
+
+  ```
+  Internal Name: hvbatteryprecondavailability
+
+  Whether the car can precondition the HV battery, with the reason if it can't:
+  not_available, fully_available,
+  temporarily_not_available_low_soc, temporarily_not_available_mechatronics, temporarily_not_available_battery_temperature
+  and the same three with limited_available
+  ```
+
+- Battery preconditioning request (diagnostic)
+
+  ```
+  Internal Name: hvbatteryprecondrequeststate
+
+  The answer of the car to the last request to precondition the HV battery. It stays until the next request:
+  ok, unspecified_error, conditioning_not_necessary, time_not_sufficient, battery_level_low
+  ```
+
 - Battery state of health (%)
 
   Internal Name: hvbatterystateofhealth

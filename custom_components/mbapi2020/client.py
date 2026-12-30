@@ -100,15 +100,19 @@ _TEMPERATURE_ZONES = {
     "REAR_LEFT": "rearLeft",
     "REAR_RIGHT": "rearRight",
 }
-# The states of the interior and the exterior monitoring by number, such as recording. The same
-# number has a different meaning in each of them.
-_MONITORING_STATES = {
+# The states of some attributes by number, such as recording. The same number has a different
+# meaning in each of them.
+_STATE_NAMES = {
     option: {
         number: name.removeprefix(prefix).lower()
         for name, number in VSU_ENUM_VALUE_TO_INT.items()
         if name.startswith(prefix)
     }
-    for option, prefix in (("exteriorMonitoringStatus", "EXM_"), ("interiorMonitoringStatus", "INM_"))
+    for option, prefix in (
+        ("exteriorMonitoringStatus", "EXM_"),
+        ("hvBatteryPrecondAvailability", "HV_BATTERY_PRECOND_AVAILABILITY_"),
+        ("interiorMonitoringStatus", "INM_"),
+    )
 }
 # Attribute statuses that explain a missing endofchargetime value. VEP messages carry the
 # AttributeStatus number (1 not received, 3 invalid, 4 not available); the VSU translation in
@@ -730,10 +734,12 @@ class Client:
             "chargingPredictionMaxSocRange": self._get_car_values_handle_charging_prediction_range,
             "endofchargetime": self._get_car_values_handle_endofchargetime,
             "exteriorMonitoringLastEvent": self._get_car_values_handle_monitoring_last_event,
-            "exteriorMonitoringStatus": self._get_car_values_handle_monitoring_status,
+            "exteriorMonitoringStatus": self._get_car_values_handle_state_name,
+            "hvBatteryPrecondAvailability": self._get_car_values_handle_state_name,
+            "hvBatteryPrecondRequestState": self._get_car_values_handle_hv_battery_precond_request_state,
             "hvBatteryPrecondState": self._get_car_values_handle_hv_battery_precond_state,
             "interiorMonitoringLastEvent": self._get_car_values_handle_monitoring_last_event,
-            "interiorMonitoringStatus": self._get_car_values_handle_monitoring_status,
+            "interiorMonitoringStatus": self._get_car_values_handle_state_name,
             "nextDepartureTime": self._get_car_values_handle_next_departure_time,
             "precondStatus": self._get_car_values_handle_precond_status,
             "smartChargingError": self._get_car_values_handle_smart_charging,
@@ -1041,15 +1047,15 @@ class Client:
             unit=None,
         )
 
-    def _get_car_values_handle_monitoring_status(self, car_detail, class_instance, option, update, vin: str):
-        """Return the state of the interior or exterior monitoring by name, such as recording.
+    def _get_car_values_handle_state_name(self, car_detail, class_instance, option, update, vin: str):
+        """Return the state of an attribute in _STATE_NAMES by name, such as recording.
 
         A state that is not in the message definition stays a number.
         """
         attribute = self._get_car_values_handle_generic(car_detail, class_instance, option, update, vin)
         if attribute is not None:
             number = int(attribute.value)
-            attribute.value = _MONITORING_STATES[option].get(number, str(number))
+            attribute.value = _STATE_NAMES[option].get(number, str(number))
         return attribute
 
     def _get_car_values_handle_monitoring_last_event(self, car_detail, class_instance, option, update, vin: str):
@@ -1078,6 +1084,30 @@ class Client:
             # A state that is not in the message definition arrives as a number
             state = str(value.get("charging") or value.get("discharging") or "INACTIVE")
             value = state.removeprefix("DISCHARGING_").removeprefix("CHARGING_").lower()
+
+        return CarAttribute(
+            value=value,
+            retrievalstatus=curr.get("status", "VALID"),
+            timestamp=curr.get("timestamp", 0),
+            display_value=None,
+            unit=None,
+        )
+
+    def _get_car_values_handle_hv_battery_precond_request_state(
+        self, car_detail, class_instance, option, update, vin: str
+    ):
+        """Return the answer to the last request to precondition the HV battery, such as battery_level_low.
+
+        Proto3 leaves STATE_OK out of the message, so a request without a status was accepted.
+        """
+        curr = car_detail.get("attributes", {}).get("hvBatteryPrecondRequestState")
+        if not curr:
+            return None
+
+        value = curr.get("value")
+        if isinstance(value, dict):
+            # A status that is not in the message definition arrives as a number
+            value = str(value.get("status") or "STATE_OK").removeprefix("STATE_").lower()
 
         return CarAttribute(
             value=value,
