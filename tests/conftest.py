@@ -73,7 +73,6 @@ def make_client(
     # class body or self/cls, not on a local object. The types already
     # come from Client, so they are implied.
     client.long_running_operation_active = False
-    client.ignition_states = {}
     client.account_blocked = False
     client._ws_reconnect_delay = 0
     client._region = "Europe"

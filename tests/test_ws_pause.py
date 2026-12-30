@@ -139,7 +139,7 @@ def make_socket(monkeypatch: pytest.MonkeyPatch) -> tuple[Websocket, AsyncMock]:
     socket._watchdog = MagicMock(trigger=AsyncMock())  # noqa: SLF001
     socket._reconnectwatchdog = MagicMock(trigger=AsyncMock())  # noqa: SLF001
     socket.component_reload_watcher = MagicMock(trigger=AsyncMock())
-    socket._ignition_states = {SYNTH_VIN: True}  # noqa: SLF001
+    socket._vins_with_ignition_on = lambda: [SYNTH_VIN]  # noqa: SLF001
     socket.paused_until = UNTIL
     monkeypatch.setattr(websocket_module, "async_get_clientsession", lambda *_: MagicMock())
     return socket, handler
