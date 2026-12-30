@@ -162,6 +162,8 @@ Depends on your own car or purchased Mercedes-Benz licenses.
 
   Only for blinds the car has and can move. No PIN required. The car does not report a position in percent: a blind that is neither completely open nor completely closed shows 50 %.
 
+  Note: the car switches off the interior protection of the theft alarm while a blind is moving, and switches it on again afterwards.
+
 ### Device Tracker
 
 ```
