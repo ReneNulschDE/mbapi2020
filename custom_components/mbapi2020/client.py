@@ -3644,6 +3644,24 @@ class Client:
             )
         return resolved
 
+    async def theft_alarm_stop(self, vin: str):
+        """Stop the active theft alarm. This does not disarm the alarm system."""
+        LOGGER.info("Start theft_alarm_stop for vin %s", loghelper.Mask_VIN(vin))
+
+        if not self._is_car_feature_available(vin, "THEFTALARM_STOP"):
+            _raise_command_not_available(self.cars.get(vin), vin, "THEFTALARM_STOP")
+
+        # theftAlarmActive is not checked: it can be outdated while the websocket is closed between two connects
+        message = client_pb2.ClientMessage()
+
+        message.commandRequest.vin = vin
+        message.commandRequest.request_id = str(uuid.uuid4())
+        # The command is an empty message, it has to be marked as present
+        message.commandRequest.theftalarm_stop.SetInParent()
+
+        await self.execute_car_command(message)
+        LOGGER.info("End theft_alarm_stop for vin %s", loghelper.Mask_VIN(vin))
+
     async def windows_open(self, vin: str, pin: str = ""):
         """Send a window open command to the car."""
         LOGGER.info("Start windows_open for vin %s", loghelper.Mask_VIN(vin))

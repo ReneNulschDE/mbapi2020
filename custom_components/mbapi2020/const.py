@@ -235,6 +235,7 @@ SERVICE_WINDOWS_VENTILATE = "windows_ventilate"
 SERVICE_DOWNLOAD_IMAGES = "download_images"
 SERVICE_PRECONDITIONING_CONFIGURE_SEATS = "preconditioning_configure_seats"
 SERVICE_TEMPERATURE_CONFIGURE = "temperature_configure"
+SERVICE_THEFT_ALARM_STOP = "theft_alarm_stop"
 SERVICE_HV_BATTERY_START_CONDITIONING = "hv_battery_start_conditioning"
 SERVICE_HV_BATTERY_STOP_CONDITIONING = "hv_battery_stop_conditioning"
 SERVICE_WEEK_PROFILE_CONFIGURE = "week_profile_configure"
@@ -883,6 +884,22 @@ BUTTONS = {
         "SIGPOS_START",
         None,
         "mdi:flashlight",
+        None,
+        False,
+        None,
+        None,
+        None,
+        None,
+    ],
+    "btn_theft_alarm_stop": [
+        "Stop theft alarm",
+        None,  # Deprecated: DO NOT USE
+        None,
+        "theft_alarm_stop",
+        None,
+        "THEFTALARM_STOP",
+        None,
+        "mdi:alarm-light-off",
         None,
         False,
         None,

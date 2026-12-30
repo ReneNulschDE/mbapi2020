@@ -707,6 +707,16 @@ preconditioning_configure_seats:
       selector:
         boolean:
 
+theft_alarm_stop:
+  description: "Stop the active theft alarm of a car defined by a vin. This does not disarm the alarm system."
+  fields:
+    vin:
+      description: "vin of the car"
+      example: "Wxxxxxxxxxxxxxx"
+      required: True
+      selector:
+        text:
+
 temperature_configure:
   description: "Configure the temperature for the allowed zones in a car. "
   fields:

@@ -553,6 +553,16 @@
         }
       }
     },
+    "theft_alarm_stop": {
+      "name": "Stop theft alarm",
+      "description": "Stop the active theft alarm of a car defined by a VIN. This does not disarm the alarm system. No PIN required.",
+      "fields": {
+        "vin": {
+          "name": "VIN",
+          "description": "VIN/FIN of the car"
+        }
+      }
+    },
     "windows_ventilate": {
       "name": "Windows ventilate",
       "description": "Ventilate the windows of a car defined by a VIN. PIN setup required. See options dialog of the integration.",
@@ -1621,6 +1631,9 @@
       },
       "btn_sigpos_start_now": {
         "name": "Signal position"
+      },
+      "btn_theft_alarm_stop": {
+        "name": "Stop theft alarm"
       },
       "btn_windows_ventilate": {
         "name": "Ventilate windows"

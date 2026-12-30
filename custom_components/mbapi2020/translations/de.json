@@ -528,6 +528,16 @@
         }
       }
     },
+    "theft_alarm_stop": {
+      "name": "Diebstahlalarm stoppen",
+      "description": "Stoppt einen laufenden Diebstahlalarm eines Fahrzeugs (VIN). Die Diebstahlwarnanlage wird dadurch nicht entschärft. Keine PIN erforderlich.",
+      "fields": {
+        "vin": {
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
+        }
+      }
+    },
     "windows_ventilate": {
       "name": "Fenster lüften",
       "description": "Stellt die Fenster eines Fahrzeugs (VIN) in die Lüftungsstellung. PIN-Einrichtung erforderlich.",
@@ -1598,6 +1608,9 @@
       },
       "btn_sigpos_start_now": {
         "name": "Signallicht blinken"
+      },
+      "btn_theft_alarm_stop": {
+        "name": "Diebstahlalarm stoppen"
       },
       "btn_windows_ventilate": {
         "name": "Fenster lüften"
