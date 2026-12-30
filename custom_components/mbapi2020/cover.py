@@ -13,6 +13,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import MercedesMeEntity, MercedesMeEntityDescription, async_setup_described_platform
+from .car import Car
 from .const import CONF_FT_DISABLE_CAPABILITY_CHECK
 from .helper import LogHelper as loghelper
 
@@ -36,6 +37,17 @@ WINDOW_STATUS_OVERALL_POSITIONS: dict[int, int] = {0: 50, 1: 0, 2: 100, 3: 10}
 
 # Retrieval status values that indicate the car did not report a usable value
 WINDOW_STATUS_INVALID_RETRIEVAL_STATUS = {3, "3", 4, "4", "NOT_RECEIVED", "error"}
+
+# Retrieval status NOT_AVAILABLE: the car does not have this window, or it can't be moved
+WINDOW_STATUS_NOT_AVAILABLE = {4, "4"}
+
+# Status attribute of each window in the position arguments
+WINDOW_STATUS_ATTRIBUTES: dict[str, str] = {
+    "front_left": "windowstatusfrontleft",
+    "front_right": "windowstatusfrontright",
+    "rear_left": "windowstatusrearleft",
+    "rear_right": "windowstatusrearright",
+}
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -124,6 +136,25 @@ WINDOW_COVER_DESCRIPTIONS: list[MercedesMeCoverEntityDescription] = [
         check_capability_fn=lambda car: car.check_capabilities(["variableOpenableWindow"]),
     ),
 ]
+
+
+def _has_window(car: Car, status_attribute: str) -> bool:
+    """Return False if the car reports that it does not have this window.
+
+    variableOpenableWindow applies to the whole car: a coupé has it for the front
+    windows only. A status that is missing or invalid does not rule a window out.
+    The client stores NOT_AVAILABLE with timestamp 0 for a status that is missing in
+    a full update, so only one with a timestamp comes from the car.
+    """
+    status = getattr(getattr(car, "windows", None), status_attribute, None)
+    return not (
+        getattr(status, "retrievalstatus", None) in WINDOW_STATUS_NOT_AVAILABLE and getattr(status, "timestamp", 0)
+    )
+
+
+def _is_cover_present(car: Car, description: MercedesMeCoverEntityDescription) -> bool:
+    """Return whether the car has the window of the cover; the summary is always there."""
+    return description.key == "windows" or _has_window(car, description.status_attribute)
 
 
 def _status_to_position(status: Any, *, overall: bool = False) -> int | None:
@@ -285,7 +316,11 @@ class MercedesMeCover(MercedesMeEntity, CoverEntity):
                 f"Can't move windows for car {loghelper.Mask_VIN(self._vin)}. Feature not available for this car"
             )
 
-        position_args = self.entity_description.position_args_fn(position)
+        # Windows the car does not have are left out of the command
+        position_args = {
+            window: value if _has_window(self._car, WINDOW_STATUS_ATTRIBUTES[window]) else None
+            for window, value in self.entity_description.position_args_fn(position).items()
+        }
         await self._coordinator.client.windows_move(
             self._vin,
             position_args["front_left"],
@@ -330,5 +365,5 @@ async def async_setup_entry(
 ) -> None:
     """Set up the cover platform for Mercedes Me."""
     await async_setup_described_platform(
-        hass, config_entry, async_add_entities, WINDOW_COVER_DESCRIPTIONS, MercedesMeCover, "cover"
+        hass, config_entry, async_add_entities, WINDOW_COVER_DESCRIPTIONS, MercedesMeCover, "cover", _is_cover_present
     )
