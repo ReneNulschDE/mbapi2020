@@ -232,14 +232,10 @@ RemoteStart_OPTIONS = ["remoteEngine", "remoteStartEndtime", "remoteStartTempera
 
 CarAlarm_OPTIONS = [
     "carAlarm",
-    "carAlarmLastTime",
-    "carAlarmReason",
-    "collisionAlarmTimestamp",
     "exteriorMonitoringLastEvent",
     "exteriorMonitoringStatus",
     "interiorMonitoringLastEvent",
     "interiorMonitoringStatus",
-    "interiorSensor",
     "lastParkEvent",
     "lastTheftWarning",
     "lastTheftWarningReason",
@@ -249,7 +245,7 @@ CarAlarm_OPTIONS = [
     "theftAlarmActive",
     "theftSystemArmed",
     "towProtectionSensorStatus",
-    "towSensor",
+    "vehicleTheftAlarmInactiveReason",
     "interiorProtectionSensorStatus",
     "exteriorProtectionSensorStatus",
 ]

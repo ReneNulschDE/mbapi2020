@@ -90,11 +90,13 @@ Depends on your own car or purchased Mercedes-Benz licenses.
   preWarningBrakeLiningWear
   ```
 
+- Theft alarm active (theftalarmactive): on while the alarm goes off, which can be a few seconds only
+
 - theftsystemarmed
 
   ```
   attributes:
-  carAlarmLastTime, carAlarmReason, collisionAlarmTimestamp, interiorSensor, interiorProtectionStatus, lastParkEvent, lastTheftWarning, lastTheftWarningReason, parkEventLevel, parkEventType, theftAlarmActive, towProtectionSensorStatus, towSensor,
+  lastParkEvent, lastTheftWarning, lastTheftWarningReason, parkEventLevel, parkEventSensorStatus, parkEventType, theftAlarmActive, towProtectionSensorStatus
   ```
 
 - tirewarninglamp
@@ -358,6 +360,31 @@ positionHeading
   Internal Name: hvbatteryprecondduration
 
 - Remote start temperature (°C or °F, as set in the car)
+
+- Last theft warning (time, unknown without a warning so far)
+
+- Last theft warning reason
+
+  ```
+  Values: no_alarm, basis_alarm, door_front_left, door_front_right, door_rear_left, door_rear_right, hood, decklid, common_alm_in, panic, glovebox, centerbox, rearbox, flip_window, sensor_vta, its, its_slv, tps, siren, hold_com, remote, ext_its_1, ext_its_2, ext_its_3, ext_its_4, child_presence_1, child_presence_2, central_locking, ambiguous
+  ```
+
+- Tow protection
+
+  ```
+  Internal Name: towprotectionsensorstatus
+
+  Values: not_active_but_selected, not_active_not_selected, active, processing
+  ```
+
+- Theft alarm inactive reason (diagnostic)
+
+  ```
+  Internal Name: vehicletheftalarminactivereason
+
+  Why the theft alarm does not work, as the car reports it.
+  Values: no_error, siren_com, siren_bat, sensor
+  ```
 
 - Exterior monitoring status
 

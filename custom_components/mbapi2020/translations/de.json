@@ -788,6 +788,9 @@
       "chargeflapacstatus": {
         "name": "AC-Ladeklappe"
       },
+      "theftalarmactive": {
+        "name": "Diebstahlalarm aktiv"
+      },
       "theftsystemarmed": {
         "name": "Diebstahlwarnanlage scharf"
       },
@@ -958,12 +961,68 @@
       "interiormonitoringlastevent": {
         "name": "Letztes Ereignis Innenraumüberwachung"
       },
+      "lasttheftwarning": {
+        "name": "Letzte Diebstahlwarnung"
+      },
+      "lasttheftwarningreason": {
+        "name": "Grund letzte Diebstahlwarnung",
+        "state": {
+          "no_alarm": "Kein Alarm",
+          "basis_alarm": "Basisalarm",
+          "door_front_left": "Tür vorne links",
+          "door_front_right": "Tür vorne rechts",
+          "door_rear_left": "Tür hinten links",
+          "door_rear_right": "Tür hinten rechts",
+          "hood": "Motorhaube",
+          "decklid": "Kofferraumklappe",
+          "common_alm_in": "Gemeinsamer Alarmeingang",
+          "panic": "Panikalarm",
+          "glovebox": "Handschuhfach",
+          "centerbox": "Mittelfach",
+          "rearbox": "Fach hinten",
+          "flip_window": "Klappfenster",
+          "sensor_vta": "VTA-Sensor",
+          "its": "Innenraumschutz (ITS)",
+          "its_slv": "Innenraumschutz (ITS_SLV)",
+          "tps": "Abschleppschutz (TPS)",
+          "siren": "Sirene",
+          "hold_com": "HOLD_COM",
+          "remote": "Fernbedienung",
+          "ext_its_1": "EXT_ITS_1",
+          "ext_its_2": "EXT_ITS_2",
+          "ext_its_3": "EXT_ITS_3",
+          "ext_its_4": "EXT_ITS_4",
+          "child_presence_1": "Kindererkennung 1",
+          "child_presence_2": "Kindererkennung 2",
+          "central_locking": "Zentralverriegelung",
+          "ambiguous": "Nicht eindeutig"
+        }
+      },
+      "towprotectionsensorstatus": {
+        "name": "Abschleppschutz",
+        "state": {
+          "not_active_but_selected": "Nicht aktiv, aber ausgewählt",
+          "not_active_not_selected": "Nicht aktiv, nicht ausgewählt",
+          "active": "Aktiv",
+          "processing": "Wird verarbeitet"
+        }
+      },
+      "vehicletheftalarminactivereason": {
+        "name": "Grund Diebstahlwarnanlage inaktiv",
+        "state": {
+          "no_error": "Kein Fehler",
+          "siren_com": "Keine Verbindung zur Sirene",
+          "siren_bat": "Batterie der Sirene",
+          "sensor": "Sensor"
+        }
+      },
       "interiorprotectionsensorstatus": {
         "name": "Innenraumschutz",
         "state": {
-          "0": "Nicht aktiv",
-          "1": "Nicht aktiv",
-          "2": "Aktiv"
+          "0": "Nicht aktiv, aber ausgewählt",
+          "1": "Nicht aktiv, nicht ausgewählt",
+          "2": "Aktiv",
+          "3": "Wird verarbeitet"
         },
         "state_attributes": {}
       },
