@@ -2133,7 +2133,7 @@ SENSORS = {
         None,
     ],
     "windowstatusrearblind": [
-        "Rear window blind",
+        "Window blind rear",
         None,
         "windows",
         "windowStatusRearBlind",

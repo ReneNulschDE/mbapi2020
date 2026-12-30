@@ -1164,7 +1164,7 @@
         }
       },
       "windowstatusrearblind": {
-        "name": "Rear window blind",
+        "name": "Window blind rear",
         "state": {
           "intermediate": "Intermediate",
           "completely_opened": "Open",

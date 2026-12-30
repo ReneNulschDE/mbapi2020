@@ -367,7 +367,7 @@ positionHeading
   Values: intermediate, completely_opened, completely_closed, opening, closing
   ```
 
-- Rear window blind, Window blind rear left, Window blind rear right (windowstatusrearblind, windowstatusrearleftblind, windowstatusrearrightblind)
+- Window blind rear, Window blind rear left, Window blind rear right (windowstatusrearblind, windowstatusrearleftblind, windowstatusrearrightblind)
 
   ```
   Values: intermediate, completely_opened, completely_closed

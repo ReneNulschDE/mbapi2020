@@ -1145,7 +1145,7 @@
       "sunroofstatusfrontblind": {
         "name": "Schiebedachrollo vorne",
         "state": {
-          "intermediate": "Zwischenstellung",
+          "intermediate": "Zwischenposition",
           "completely_opened": "Offen",
           "completely_closed": "Geschlossen",
           "opening": "Öffnet",
@@ -1155,7 +1155,7 @@
       "sunroofstatusrearblind": {
         "name": "Schiebedachrollo hinten",
         "state": {
-          "intermediate": "Zwischenstellung",
+          "intermediate": "Zwischenposition",
           "completely_opened": "Offen",
           "completely_closed": "Geschlossen",
           "opening": "Öffnet",
@@ -1163,9 +1163,9 @@
         }
       },
       "windowstatusrearblind": {
-        "name": "Rollo Heckscheibe",
+        "name": "Fensterrollo Heckscheibe",
         "state": {
-          "intermediate": "Zwischenstellung",
+          "intermediate": "Zwischenposition",
           "completely_opened": "Offen",
           "completely_closed": "Geschlossen"
         }
@@ -1173,7 +1173,7 @@
       "windowstatusrearleftblind": {
         "name": "Fensterrollo hinten links",
         "state": {
-          "intermediate": "Zwischenstellung",
+          "intermediate": "Zwischenposition",
           "completely_opened": "Offen",
           "completely_closed": "Geschlossen"
         }
@@ -1181,7 +1181,7 @@
       "windowstatusrearrightblind": {
         "name": "Fensterrollo hinten rechts",
         "state": {
-          "intermediate": "Zwischenstellung",
+          "intermediate": "Zwischenposition",
           "completely_opened": "Offen",
           "completely_closed": "Geschlossen"
         }
