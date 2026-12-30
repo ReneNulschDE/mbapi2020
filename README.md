@@ -155,6 +155,15 @@ Depends on your own car or purchased Mercedes-Benz licenses.
 - Stop theft alarm (see the service `theft_alarm_stop`)
 - Take exterior picture, Take interior picture (see the services `exterior_monitoring_take_picture` and `interior_monitoring_take_picture`)
 
+### Covers
+
+- Windows, Window front left, Window front right, Window rear left, Window rear right
+- Sunroof blind front, Sunroof blind rear, Window blind rear, Window blind rear left, Window blind rear right
+
+  Only for blinds the car has and can move. No PIN required. The car does not report a position in percent: a blind that is neither completely open nor completely closed shows 50 %.
+
+  Note: the car switches off the interior protection of the theft alarm while a blind is moving, and switches it on again afterwards.
+
 ### Device Tracker
 
 ```
@@ -362,13 +371,13 @@ positionHeading
 
 - Remote start temperature (°C or °F, as set in the car)
 
-- Sunroof blind front, Sunroof blind rear (sunroofstatusfrontblind, sunroofstatusrearblind)
+- Sunroof blind status front, Sunroof blind status rear (sunroofstatusfrontblind, sunroofstatusrearblind)
 
   ```
   Values: intermediate, completely_opened, completely_closed, opening, closing
   ```
 
-- Window blind rear, Window blind rear left, Window blind rear right (windowstatusrearblind, windowstatusrearleftblind, windowstatusrearrightblind)
+- Window blind status rear, Window blind status rear left, Window blind status rear right (windowstatusrearblind, windowstatusrearleftblind, windowstatusrearrightblind)
 
   ```
   Values: intermediate, completely_opened, completely_closed

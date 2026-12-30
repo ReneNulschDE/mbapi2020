@@ -2118,7 +2118,7 @@ SENSORS = {
         None,
     ],
     "sunroofstatusfrontblind": [
-        "Sunroof blind front",
+        "Sunroof blind status front",
         None,
         "windows",
         "sunroofStatusFrontBlind",
@@ -2134,7 +2134,7 @@ SENSORS = {
         None,
     ],
     "sunroofstatusrearblind": [
-        "Sunroof blind rear",
+        "Sunroof blind status rear",
         None,
         "windows",
         "sunroofStatusRearBlind",
@@ -2150,7 +2150,7 @@ SENSORS = {
         None,
     ],
     "windowstatusrearblind": [
-        "Window blind rear",
+        "Window blind status rear",
         None,
         "windows",
         "windowStatusRearBlind",
@@ -2166,7 +2166,7 @@ SENSORS = {
         None,
     ],
     "windowstatusrearleftblind": [
-        "Window blind rear left",
+        "Window blind status rear left",
         None,
         "windows",
         "windowStatusRearLeftBlind",
@@ -2182,7 +2182,7 @@ SENSORS = {
         None,
     ],
     "windowstatusrearrightblind": [
-        "Window blind rear right",
+        "Window blind status rear right",
         None,
         "windows",
         "windowStatusRearRightBlind",

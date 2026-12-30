@@ -1154,7 +1154,7 @@
         }
       },
       "sunroofstatusfrontblind": {
-        "name": "Sunroof blind front",
+        "name": "Sunroof blind status front",
         "state": {
           "intermediate": "Intermediate",
           "completely_opened": "Open",
@@ -1164,7 +1164,7 @@
         }
       },
       "sunroofstatusrearblind": {
-        "name": "Sunroof blind rear",
+        "name": "Sunroof blind status rear",
         "state": {
           "intermediate": "Intermediate",
           "completely_opened": "Open",
@@ -1174,7 +1174,7 @@
         }
       },
       "windowstatusrearblind": {
-        "name": "Window blind rear",
+        "name": "Window blind status rear",
         "state": {
           "intermediate": "Intermediate",
           "completely_opened": "Open",
@@ -1182,7 +1182,7 @@
         }
       },
       "windowstatusrearleftblind": {
-        "name": "Window blind rear left",
+        "name": "Window blind status rear left",
         "state": {
           "intermediate": "Intermediate",
           "completely_opened": "Open",
@@ -1190,7 +1190,7 @@
         }
       },
       "windowstatusrearrightblind": {
-        "name": "Window blind rear right",
+        "name": "Window blind status rear right",
         "state": {
           "intermediate": "Intermediate",
           "completely_opened": "Open",
@@ -1611,6 +1611,21 @@
       },
       "window_rear_right": {
         "name": "Window rear right"
+      },
+      "sunroof_blind_front": {
+        "name": "Sunroof blind front"
+      },
+      "sunroof_blind_rear": {
+        "name": "Sunroof blind rear"
+      },
+      "window_blind_rear": {
+        "name": "Window blind rear"
+      },
+      "window_blind_rear_left": {
+        "name": "Window blind rear left"
+      },
+      "window_blind_rear_right": {
+        "name": "Window blind rear right"
       }
     },
     "button": {
