@@ -18,7 +18,7 @@ from aiohttp import ClientError, ClientSession
 from google.protobuf.json_format import MessageToJson
 
 from custom_components.mbapi2020.app_version import AppVersionManager
-from custom_components.mbapi2020.proto import client_pb2
+from custom_components.mbapi2020.proto import client_pb2, service_activation_pb2
 import custom_components.mbapi2020.proto.vehicle_commands_pb2 as pb2_commands
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import MAX_LENGTH_STATE_STATE, STATE_UNKNOWN
@@ -55,6 +55,7 @@ from .car import (
     Windows,
     Wipers,
     max_soc_limits,
+    new_service,
 )
 from .charging_transactions import ChargingTransactions
 from .command_errors import explain_command_error
@@ -425,10 +426,13 @@ class Client:
 
         if msg_type == "service_status_updates":
             self._write_debug_output(data, "ssu")
+            self._process_service_status_updates(data)
             sequence_number = data.service_status_updates.sequence_number
-            LOGGER.debug("service_status_update Sequence: %s", sequence_number)
+            LOGGER.debug("service_status_updates Sequence: %s", sequence_number)
             ack_command = client_pb2.ClientMessage()
-            ack_command.acknowledge_service_status_update.sequence_number = sequence_number
+            # Not acknowledge_service_status_update, which belongs to the message for a single
+            # car: with that one the server sent the same message again after 3, 7, 10 and 11 seconds
+            ack_command.acknowledge_service_status_updates_by_vin.sequence_number = sequence_number
             return ack_command
 
         if msg_type == "user_data_update":
@@ -554,6 +558,32 @@ class Client:
         LOGGER.debug("Message Type not implemented: %s", msg_type)
 
         return None
+
+    def _process_service_status_updates(self, data) -> None:
+        """Take over the status of the services of each car, see parse_services.
+
+        The message has only the ID and the status, everything else stays as the
+        REST answer had it. Only changes are logged, as the message contains the
+        VIN and the account ID.
+        """
+        status_names = service_activation_pb2.ServiceStatus.DESCRIPTOR.values_by_number
+        for vin, update in data.service_status_updates.updates.items():
+            car = self.cars.get(vin)
+            if car is None:
+                LOGGER.debug("Service status of a car that is not set up: %s", loghelper.Mask_VIN(vin))
+                continue
+
+            services = dict(car.services)
+            for service_id, number in update.updates.items():
+                name = status_names.get(number)
+                status = name.name.removeprefix("SERVICE_STATUS_") if name else str(number)
+                known = services.get(service_id) or new_service()
+                if known["status"] != status:
+                    LOGGER.debug(
+                        "Service %s of %s: %s -> %s", service_id, loghelper.Mask_VIN(vin), known["status"], status
+                    )
+                services[service_id] = {**known, "status": status}
+            car.services = dict(sorted(services.items()))
 
     async def attempt_connect(self, callback_dataload_complete, coordinator_ref=None):
         """Attempt to connect to the socket."""
