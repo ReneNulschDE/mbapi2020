@@ -198,6 +198,8 @@ SIGPOS_TYPE_DEFAULTS: dict[int, tuple[int, int, int]] = {
 CAPABILITIES_REFRESH_DELAY = 5
 # Wait a little after an auth change, so the vehicle list already shows it.
 VEHICLE_ASSIGNMENT_CHECK_DELAY = 10
+# An ignition state of a car that has sent nothing for this long no longer keeps the websocket open
+IGNITION_ON_MAX_SILENCE_SECONDS = 15 * 60
 
 # Limits of the app for the pictures of the interior and the exterior monitoring
 PICTURE_MIN_INTERVAL = dt.timedelta(minutes=5)
@@ -313,7 +315,6 @@ class Client:
         """Initialize the client instance."""
 
         self.long_running_operation_active: bool = False
-        self.ignition_states: dict[str, bool] = {}
         self.account_blocked: bool = False
 
         self._ws_reconnect_delay = DEFAULT_SOCKET_MIN_RETRY
@@ -360,7 +361,7 @@ class Client:
             oauth=self.oauth,
             region=self._region,
             session_id=self.session_id,
-            ignition_states=self.ignition_states,
+            vins_with_ignition_on=self.vins_with_ignition_on,
             app_version=self.app_version,
         )
         self.websocket.event_log = self.event_log
@@ -612,7 +613,6 @@ class Client:
             ODOMETER_OPTIONS,
             update_mode,
         )
-        self.ignition_states[car.finorvin] = self._is_ignition_on(car)
 
         car.tires = self._get_car_values(
             received_car_data,
@@ -1692,13 +1692,28 @@ class Client:
             unit=None,
         )
 
+    def vins_with_ignition_on(self) -> list[str]:
+        """Return the cars that keep the websocket open.
+
+        A car can stop sending without reporting that it was switched off, so the
+        ignition state only counts while messages of the car keep arriving.
+        """
+        oldest = time.time() - IGNITION_ON_MAX_SILENCE_SECONDS
+        return [
+            vin
+            for vin, car in self.cars.items()
+            if self._is_ignition_on(car)
+            and (last_message := car.last_message_received.value) is not None
+            and last_message.timestamp() >= oldest
+        ]
+
     @staticmethod
     def _is_ignition_on(car: Car) -> bool:
         """Return True while the ignition is on and the car is connected.
 
-        The websocket stays open as long as this is True. A car that loses its
-        connection with the ignition on, e.g. in an underground garage, never
-        reports that it was switched off, so a disconnected car counts as off.
+        A car that loses its connection with the ignition on, e.g. in an
+        underground garage, never reports that it was switched off, so a
+        disconnected car counts as off.
         """
         connection = getattr(car.odometer, "vehicleDataConnectionState", None)
         if connection and connection.retrievalstatus == "VALID" and str(connection.value) == "0":

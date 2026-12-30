@@ -72,15 +72,13 @@ class Websocket:
         oauth,
         region,
         session_id=str(uuid.uuid4()).upper(),
-        ignition_states: dict[str, bool] | None = None,
+        vins_with_ignition_on: Callable[[], list[str]] = list,
         app_version: AppVersionManager | None = None,
     ) -> None:
         """Initialize."""
         Websocket._instance_counter += 1
         self._instance_id = Websocket._instance_counter
 
-        if ignition_states is None:
-            ignition_states = {}
         self.oauth: Oauth = oauth
         self._hass: HomeAssistant = hass
         self.is_stopping: bool = False
@@ -122,7 +120,7 @@ class Websocket:
         self._queue = asyncio.Queue()
         self._queue_shutdown_sentinel = object()  # Sentinel für graceful shutdown
         self.session_id = session_id
-        self._ignition_states: dict[str, bool] = ignition_states
+        self._vins_with_ignition_on: Callable[[], list[str]] = vins_with_ignition_on
         self.ws_connect_retry_counter_reseted: bool = False
         self.ws_connect_retry_counter: int = 0
         self.account_blocked: bool = False
@@ -333,11 +331,11 @@ class Websocket:
             # must neither keep re-arming itself (ignition on) nor schedule a reconnect.
             return
 
-        if any(self._ignition_states.values()):
+        if vins := self._vins_with_ignition_on():
             self._log_event("no message received, kept open: ignition is on")
             self._LOGGER.debug(
                 "initiatiate_connection_disconnect_with_reconnect canceled - Reason: ignitions_state: %s",
-                [loghelper.Mask_VIN(key) for key, value in self._ignition_states.items() if value],
+                [loghelper.Mask_VIN(vin) for vin in vins],
             )
             await self._watchdog.trigger()
             return
