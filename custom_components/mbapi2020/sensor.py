@@ -37,6 +37,22 @@ from .const import (
     SensorConfigFields as scf,
 )
 from .coordinator import MBAPI2020DataUpdateCoordinator
+from .vsu_enums import VSU_ENUM_VALUE_TO_INT
+
+# The states of sensors by number, such as door_front_left. The name is only given to the
+# state of the sensor: the attributes of theftsystemarmed show the same values as numbers.
+STATE_NAMES: dict[str, dict[str, str]] = {
+    internal_name: {
+        str(number): name.removeprefix(prefix).lower()
+        for name, number in VSU_ENUM_VALUE_TO_INT.items()
+        if name.startswith(prefix)
+    }
+    for internal_name, prefix in (
+        ("lastTheftWarningReason", "LAST_THEFT_WARNING_REASON_"),
+        ("towProtectionSensorStatus", "PROTECTION_SENSOR_STATUS_"),
+        ("vehicleTheftAlarmInactiveReason", "VEHICLE_THEFT_ALARM_INACTIVE_REASON_"),
+    )
+}
 
 
 def _create_sensor_if_eligible(key, config, car, coordinator, should_poll=False, initial_setup=False):
@@ -168,14 +184,17 @@ class MercedesMESensor(MercedesMeEntity, RestoreSensor):
                 return STATE_UNKNOWN
             return STATE_UNKNOWN
 
-        if self._internal_name == "lastParkEvent":
-            if self._state:
-                return datetime.fromtimestamp(int(self._state))
-        elif self._internal_name == "chargingpowerecolimit":
+        if self._internal_name in STATE_NAMES:
+            # A state that is not in the message definition stays a number
+            return STATE_NAMES[self._internal_name].get(str(self._state), self._state)
+        if self._internal_name in ("lastParkEvent", "lastTheftWarning"):
+            # A car without an event so far reports 1970-01-01, which is no time to show
+            return dt_util.utc_from_timestamp(int(self._state)).isoformat() if self._state else None
+        if self._internal_name == "chargingpowerecolimit":
             if self._state and int(self._state) <= 0:
                 return None
             return self._state
-        elif self._internal_name == "chargingpowerkw":
+        if self._internal_name == "chargingpowerkw":
             if self._state and isinstance(self._state, (int, float)):
                 return round(float(self._state), 1)
             if self._state and self._state == "error":

@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from custom_components.mbapi2020.client import Client
+from custom_components.mbapi2020.car import Car
+from custom_components.mbapi2020.client import IGNITION_ON_MAX_SILENCE_SECONDS, Client
 from custom_components.mbapi2020.websocket import Websocket
 
 from .conftest import make_client
@@ -17,6 +19,7 @@ IGNITION_OFF = 1
 IGNITION_ON = 4
 DISCONNECTED = 0
 CONNECTED = 1
+OTHER_VIN = "W1NTEST0000000002"
 
 
 def send(
@@ -51,7 +54,7 @@ def test_ignition_state(ignition: int | None, connection: int | None, expected: 
 
     send(client, full_update=True, ignition=ignition, connection=connection)
 
-    assert client.ignition_states == {SYNTH_VIN: expected}
+    assert client.vins_with_ignition_on() == ([SYNTH_VIN] if expected else [])
 
 
 def test_ignition_state_of_a_vep_update() -> None:
@@ -64,7 +67,7 @@ def test_ignition_state_of_a_vep_update() -> None:
 
     client._process_vep_updates(message)
 
-    assert client.ignition_states == {SYNTH_VIN: True}
+    assert client.vins_with_ignition_on() == [SYNTH_VIN]
 
 
 def test_connection_lost_with_the_ignition_on() -> None:
@@ -73,23 +76,67 @@ def test_connection_lost_with_the_ignition_on() -> None:
     send(client, full_update=True, ignition=IGNITION_ON, connection=CONNECTED)
 
     send(client, connection=DISCONNECTED)
-    assert client.ignition_states[SYNTH_VIN] is False
+    assert client.vins_with_ignition_on() == []
 
     send(client, connection=CONNECTED)
-    assert client.ignition_states[SYNTH_VIN] is True
+    assert client.vins_with_ignition_on() == [SYNTH_VIN]
 
     send(client, ignition=IGNITION_OFF)
-    assert client.ignition_states[SYNTH_VIN] is False
+    assert client.vins_with_ignition_on() == []
 
 
-@pytest.mark.parametrize(("ignition", "kept_open"), [(IGNITION_ON, True), (IGNITION_OFF, False)])
-def test_watchdog_keeps_the_connection(ignition: int, kept_open: bool) -> None:
-    """30 seconds without a message only close the connection with the ignition off."""
+def silence(car: Car, seconds: float) -> None:
+    """Move the last message of the car back in time."""
+    car.last_message_received = round((time.time() - seconds) * 1000)
+
+
+def test_silent_car_no_longer_counts() -> None:
+    """The ignition state is ignored after a long silence, until the car sends again."""
+    client = make_client()
+    send(client, full_update=True, ignition=IGNITION_ON, connection=CONNECTED)
+
+    silence(client.cars[SYNTH_VIN], IGNITION_ON_MAX_SILENCE_SECONDS - 10)
+    assert client.vins_with_ignition_on() == [SYNTH_VIN]
+
+    silence(client.cars[SYNTH_VIN], IGNITION_ON_MAX_SILENCE_SECONDS + 10)
+    assert client.vins_with_ignition_on() == []
+
+    # A partial update without the ignition is enough, the last state still applies
+    send(client, connection=CONNECTED)
+    assert client.vins_with_ignition_on() == [SYNTH_VIN]
+
+
+def test_silent_car_next_to_a_driving_one() -> None:
+    """Each car is judged by its own messages."""
+    client = make_client()
+    send(client, full_update=True, ignition=IGNITION_ON, connection=CONNECTED)
+    silent = Car(OTHER_VIN)
+    silent.odometer = client.cars[SYNTH_VIN].odometer
+    client.cars[OTHER_VIN] = silent
+
+    silence(silent, IGNITION_ON_MAX_SILENCE_SECONDS + 10)
+    assert client.vins_with_ignition_on() == [SYNTH_VIN]
+
+    silence(silent, 0)
+    assert client.vins_with_ignition_on() == [SYNTH_VIN, OTHER_VIN]
+
+
+@pytest.mark.parametrize(
+    ("ignition", "silent_seconds", "kept_open"),
+    [
+        (IGNITION_ON, 30, True),
+        (IGNITION_ON, IGNITION_ON_MAX_SILENCE_SECONDS + 10, False),
+        (IGNITION_OFF, 30, False),
+    ],
+)
+def test_watchdog_keeps_the_connection(ignition: int, silent_seconds: int, kept_open: bool) -> None:
+    """30 seconds without a message close the connection, unless a car with the ignition on is still sending."""
     client = make_client()
     send(client, full_update=True, ignition=ignition, connection=CONNECTED)
+    silence(client.cars[SYNTH_VIN], silent_seconds)
     socket = Websocket.__new__(Websocket)
     socket._LOGGER = MagicMock()
-    socket._ignition_states = client.ignition_states
+    socket._vins_with_ignition_on = client.vins_with_ignition_on
     socket._watchdog = MagicMock(trigger=AsyncMock())
     socket._reconnectwatchdog = MagicMock()
     socket._graceful_shutdown_and_optionally_reconnect = AsyncMock()

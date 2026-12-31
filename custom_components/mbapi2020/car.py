@@ -13,7 +13,6 @@ ODOMETER_OPTIONS = [
     "distanceStart",
     "averageSpeedReset",
     "averageSpeedStart",
-    "drivenTimeZEReset",
     "drivenTimeReset",
     "drivenTimeStart",
     "ecoscoretotal",
@@ -38,6 +37,7 @@ ODOMETER_OPTIONS = [
     "tankReserveLamp",
     "batteryState",
     "tankLevelAdBlue",
+    "rangeAdBlue",
     "vehicleDataConnectionState",
     "tcuConnectionStateLowChannel",
     "ignitionstate",
@@ -74,6 +74,11 @@ WINDOW_OPTIONS = [
     "windowstatusfrontright",
     "windowstatusfrontleft",
     "windowStatusOverall",
+    "windowStatusRearBlind",
+    "windowStatusRearLeftBlind",
+    "windowStatusRearRightBlind",
+    "sunroofStatusFrontBlind",
+    "sunroofStatusRearBlind",
     "flipWindowStatus",
 ]
 
@@ -120,6 +125,8 @@ ELECTRIC_OPTIONS = [
     "distanceElectricalStart",
     "distanceZEReset",
     "distanceZEStart",
+    "drivenTimeZEReset",
+    "drivenTimeZEStart",
     "ecoElectricBatteryTemperature",
     "electricconsumptionstart",
     "electricconsumptionreset",
@@ -131,6 +138,10 @@ ELECTRIC_OPTIONS = [
     "chargingPredictionMaxSocRange",
     "chargingErrorDetails",
     "gainedRangeSinceStartOfCharging",
+    "hvBatteryPrecondAvailability",
+    "hvBatteryPrecondDuration",
+    "hvBatteryPrecondRequestState",
+    "hvBatteryPrecondState",
     "hvBatteryStateOfHealth",
     "selectedChargeProgram",
     "maxrange",
@@ -226,10 +237,10 @@ RemoteStart_OPTIONS = ["remoteEngine", "remoteStartEndtime", "remoteStartTempera
 
 CarAlarm_OPTIONS = [
     "carAlarm",
-    "carAlarmLastTime",
-    "carAlarmReason",
-    "collisionAlarmTimestamp",
-    "interiorSensor",
+    "exteriorMonitoringLastEvent",
+    "exteriorMonitoringStatus",
+    "interiorMonitoringLastEvent",
+    "interiorMonitoringStatus",
     "lastParkEvent",
     "lastTheftWarning",
     "lastTheftWarningReason",
@@ -239,7 +250,7 @@ CarAlarm_OPTIONS = [
     "theftAlarmActive",
     "theftSystemArmed",
     "towProtectionSensorStatus",
-    "towSensor",
+    "vehicleTheftAlarmInactiveReason",
     "interiorProtectionSensorStatus",
     "exteriorProtectionSensorStatus",
 ]
@@ -255,16 +266,17 @@ class Car:
         self.finorvin = vin
         self.vehicle_information: dict = {}
         self.capabilities: dict[str, Any] = {}
+        # The services by their ID, see parse_services. Empty when the server did not answer
+        self.services: dict[int, dict[str, Any]] = {}
 
         self.licenseplate = ""
         self._is_owner = False
         self.messages_received = collections.Counter(f=0, p=0)
         self._last_message_received = 0
-        self._last_command_type = ""
-        self._last_command_state = ""
-        self._last_command_error_code = ""
-        self._last_command_error_message = ""
-        self.last_command_time_stamp = 0
+        self._last_command_type: str | None = None
+        self._last_command_state: str | None = None
+        self._last_command_error_code: str | None = None
+        self._last_command_error_message: str | None = None
 
         self.binarysensors = None
         self.tires = None
@@ -289,8 +301,9 @@ class Car:
         self.baumuster_description: str = ""
         self.features: dict[str, bool]
         self.geofence_events: GeofenceEvents
-        self.geo_fencing_retry_counter: int = 0
-        self.has_geofencing: bool = True
+        # Answers in a row without a geofencing event, and when to ask again (None: on the next poll)
+        self.geofencing_retry_counter: int = 0
+        self.geofencing_next_request: datetime | None = None
         self._data_collection_mode: str = "push"
         self._data_collection_mode_ts: float = 0
         self._ws_pause_until: datetime | None = None
@@ -345,10 +358,14 @@ class Car:
     def ws_pause_until(self, value: datetime | None):
         self._ws_pause_until = value
 
+    def _last_command_attribute(self, value: str | None) -> CarAttribute:
+        """Return a detail of the last command, NOT_RECEIVED until the first command since the start."""
+        return CarAttribute(value or None, "VALID" if self._last_command_state else "NOT_RECEIVED", None)
+
     @property
     def last_command_type(self):
         """Get/Set last command type."""
-        return CarAttribute(self._last_command_type, "VALID", self.last_command_time_stamp)
+        return self._last_command_attribute(self._last_command_type)
 
     @last_command_type.setter
     def last_command_type(self, value):
@@ -357,7 +374,7 @@ class Car:
     @property
     def last_command_state(self):
         """Get/Set last command state."""
-        return CarAttribute(self._last_command_state, "VALID", self.last_command_time_stamp)
+        return self._last_command_attribute(self._last_command_state)
 
     @last_command_state.setter
     def last_command_state(self, value):
@@ -366,7 +383,7 @@ class Car:
     @property
     def last_command_error_code(self):
         """Get/Set last command error code."""
-        return CarAttribute(self._last_command_error_code, "VALID", self.last_command_time_stamp)
+        return self._last_command_attribute(self._last_command_error_code)
 
     @last_command_error_code.setter
     def last_command_error_code(self, value):
@@ -375,7 +392,7 @@ class Car:
     @property
     def last_command_error_message(self):
         """Get/Set last command error message."""
-        return CarAttribute(self._last_command_error_message, "VALID", self.last_command_time_stamp)
+        return self._last_command_attribute(self._last_command_error_message)
 
     @last_command_error_message.setter
     def last_command_error_message(self, value):
@@ -440,6 +457,42 @@ def read_valid_float(car: Car, feature: str, attr_name: str) -> float | None:
         return float(raw)
     except (TypeError, ValueError):
         return None
+
+
+def new_service() -> dict[str, Any]:
+    """Return a service nothing is known about yet."""
+    return {
+        "name": None,
+        "group": None,
+        "status": None,
+        "rights": [],
+        "license_expiry": None,
+        "license_expires_soon": None,
+    }
+
+
+def parse_services(answer: Any) -> dict[int, dict[str, Any]]:
+    """Return the services of the REST answer by their ID.
+
+    The websocket reports changes of the status with the same IDs, but without
+    a name. Texts, images and links for the app are left out.
+    """
+    services: dict[int, dict[str, Any]] = {}
+    groups = answer.get("groups") if isinstance(answer, dict) else None
+    for group in groups or []:
+        for service in group.get("services") or []:
+            if (service_id := service.get("id")) is None:
+                continue
+            license_information = service.get("licenseInformation") or {}
+            services[int(service_id)] = {
+                "name": service.get("name"),
+                "group": group.get("group"),
+                "status": service.get("activationStatus"),
+                "rights": service.get("rights") or [],
+                "license_expiry": license_information.get("expiryDate"),
+                "license_expires_soon": license_information.get("expiresSoon"),
+            }
+    return dict(sorted(services.items()))
 
 
 def max_soc_limits(car: Car) -> tuple[float, float, float]:

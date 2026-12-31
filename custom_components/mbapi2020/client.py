@@ -18,10 +18,10 @@ from aiohttp import ClientError, ClientSession
 from google.protobuf.json_format import MessageToJson
 
 from custom_components.mbapi2020.app_version import AppVersionManager
-from custom_components.mbapi2020.proto import client_pb2
+from custom_components.mbapi2020.proto import client_pb2, service_activation_pb2
 import custom_components.mbapi2020.proto.vehicle_commands_pb2 as pb2_commands
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import STATE_UNKNOWN
+from homeassistant.const import MAX_LENGTH_STATE_STATE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import system_info
@@ -55,8 +55,10 @@ from .car import (
     Windows,
     Wipers,
     max_soc_limits,
+    new_service,
 )
 from .charging_transactions import ChargingTransactions
+from .command_errors import explain_command_error
 from .const import (
     CONF_DEBUG_FILE_SAVE,
     CONF_EXCLUDED_CARS,
@@ -66,6 +68,9 @@ from .const import (
     DEFAULT_DOWNLOAD_PATH,
     DEFAULT_SOCKET_MIN_RETRY,
     DOMAIN,
+    GEOFENCING_ANSWERS_BEFORE_BACKOFF,
+    GEOFENCING_EMPTY_INTERVAL,
+    GEOFENCING_REFUSED_INTERVAL,
     SIGPOS_HORN_TYPES,
 )
 from .errors import MbapiError, MBAuthError
@@ -73,7 +78,9 @@ from .event_log import COMMANDS, CONNECTION, EventLog, async_get_event_log
 from .helper import LogHelper as loghelper
 from .oauth import Oauth
 from .repairs import assigned_vins, async_manage_vehicle_unassigned_issues
+from .unknown_data import async_check_message
 from .vehicle_refresh import REFRESH_STATE_FAILURE, VehicleStatusRefresh, refresh_eligible, refresh_state_name
+from .vsu_enums import VSU_ENUM_VALUE_TO_INT
 from .vsu_helper import normalize_vsu_car
 from .webapi import WebApi
 from .websocket import Websocket
@@ -81,7 +88,6 @@ from .websocket import Websocket
 LOGGER = logging.getLogger(__name__)
 
 DEBUG_SIMULATE_PARTIAL_UPDATES_ONLY = False
-GEOFENCING_MAX_RETRIES = 1
 
 # Head units for which the vendor app always starts and stops the climate
 # control with the "now" type, whatever the car reports.
@@ -96,10 +102,32 @@ _TEMPERATURE_ZONES = {
     "REAR_LEFT": "rearLeft",
     "REAR_RIGHT": "rearRight",
 }
+# The states of some attributes by number, such as recording. The same number has a different
+# meaning in each of them.
+_STATE_NAMES = {
+    option: {
+        number: name.removeprefix(prefix).lower()
+        for name, number in VSU_ENUM_VALUE_TO_INT.items()
+        if name.startswith(prefix)
+    }
+    for option, prefix in (
+        ("exteriorMonitoringStatus", "EXM_"),
+        ("hvBatteryPrecondAvailability", "HV_BATTERY_PRECOND_AVAILABILITY_"),
+        ("interiorMonitoringStatus", "INM_"),
+        ("sunroofStatusFrontBlind", "SUNROOF_STATUS_BLIND_"),
+        ("sunroofStatusRearBlind", "SUNROOF_STATUS_BLIND_"),
+        ("windowStatusRearBlind", "WINDOW_STATUS_BLIND_"),
+        ("windowStatusRearLeftBlind", "WINDOW_STATUS_BLIND_"),
+        ("windowStatusRearRightBlind", "WINDOW_STATUS_BLIND_"),
+    )
+}
 # Attribute statuses that explain a missing endofchargetime value. VEP messages carry the
 # AttributeStatus number (1 not received, 3 invalid, 4 not available); the VSU translation in
 # vsu_helper turns "not received" into the legacy string instead.
 _ENDOFCHARGETIME_NO_VALUE_STATUSES = frozenset({1, 3, 4, "NOT_RECEIVED"})
+# Every car that can be charged reports these. A car with a combustion engine only leaves them out
+# or marks them as not available
+_CHARGEABLE_CAR_ATTRIBUTES = ("soc", "chargingstatus")
 # On the other head units the app starts a car without a precondNow state by
 # setting a departure time this far ahead.
 PRECOND_DEPARTURE_LEAD_MINUTES = 15
@@ -184,6 +212,13 @@ SIGPOS_TYPE_DEFAULTS: dict[int, tuple[int, int, int]] = {
 CAPABILITIES_REFRESH_DELAY = 5
 # Wait a little after an auth change, so the vehicle list already shows it.
 VEHICLE_ASSIGNMENT_CHECK_DELAY = 10
+# An ignition state of a car that has sent nothing for this long no longer keeps the websocket open
+IGNITION_ON_MAX_SILENCE_SECONDS = 15 * 60
+
+# Limits of the app for the pictures of the interior and the exterior monitoring
+PICTURE_MIN_INTERVAL = dt.timedelta(minutes=5)
+PICTURE_LIMIT_COUNT = 2
+PICTURE_LIMIT_PERIOD = dt.timedelta(hours=1)
 
 
 def command_capability_features(capabilities: dict[str, Any] | None) -> dict[str, bool]:
@@ -294,7 +329,6 @@ class Client:
         """Initialize the client instance."""
 
         self.long_running_operation_active: bool = False
-        self.ignition_states: dict[str, bool] = {}
         self.account_blocked: bool = False
 
         self._ws_reconnect_delay = DEFAULT_SOCKET_MIN_RETRY
@@ -341,7 +375,7 @@ class Client:
             oauth=self.oauth,
             region=self._region,
             session_id=self.session_id,
-            ignition_states=self.ignition_states,
+            vins_with_ignition_on=self.vins_with_ignition_on,
             app_version=self.app_version,
         )
         self.websocket.event_log = self.event_log
@@ -350,6 +384,8 @@ class Client:
         # VINs with a capabilities refresh scheduled but not yet run
         self._capabilities_refresh_pending: set[str] = set()
         self._vehicle_assignment_check_pending: bool = False
+        # Times of the sent picture commands by VIN and command, see _check_picture_limit
+        self._picture_requests: dict[tuple[str, str], list[datetime]] = {}
         self._vehicle_refresh = VehicleStatusRefresh()
 
     @property
@@ -375,6 +411,9 @@ class Client:
             self.websocket.ws_connect_retry_counter = 0
             self.websocket.ws_connect_retry_counter_reseted = True
 
+        if msg_type in (None, "vehicle_status_updates"):
+            async_check_message(self._hass, self, data)
+
         if msg_type == "vepUpdate":  # VEPUpdate
             LOGGER.debug("vepUpdate")
             return None
@@ -397,10 +436,13 @@ class Client:
 
         if msg_type == "service_status_updates":
             self._write_debug_output(data, "ssu")
+            self._process_service_status_updates(data)
             sequence_number = data.service_status_updates.sequence_number
-            LOGGER.debug("service_status_update Sequence: %s", sequence_number)
+            LOGGER.debug("service_status_updates Sequence: %s", sequence_number)
             ack_command = client_pb2.ClientMessage()
-            ack_command.acknowledge_service_status_update.sequence_number = sequence_number
+            # Not acknowledge_service_status_update, which belongs to the message for a single
+            # car: with that one the server sent the same message again after 3, 7, 10 and 11 seconds
+            ack_command.acknowledge_service_status_updates_by_vin.sequence_number = sequence_number
             return ack_command
 
         if msg_type == "user_data_update":
@@ -533,6 +575,32 @@ class Client:
 
         return None
 
+    def _process_service_status_updates(self, data) -> None:
+        """Take over the status of the services of each car, see parse_services.
+
+        The message has only the ID and the status, everything else stays as the
+        REST answer had it. Only changes are logged, as the message contains the
+        VIN and the account ID.
+        """
+        status_names = service_activation_pb2.ServiceStatus.DESCRIPTOR.values_by_number
+        for vin, update in data.service_status_updates.updates.items():
+            car = self.cars.get(vin)
+            if car is None:
+                LOGGER.debug("Service status of a car that is not set up: %s", loghelper.Mask_VIN(vin))
+                continue
+
+            services = dict(car.services)
+            for service_id, number in update.updates.items():
+                name = status_names.get(number)
+                status = name.name.removeprefix("SERVICE_STATUS_") if name else str(number)
+                known = services.get(service_id) or new_service()
+                if known["status"] != status:
+                    LOGGER.debug(
+                        "Service %s of %s: %s -> %s", service_id, loghelper.Mask_VIN(vin), known["status"], status
+                    )
+                services[service_id] = {**known, "status": status}
+            car.services = dict(sorted(services.items()))
+
     async def attempt_connect(self, callback_dataload_complete, coordinator_ref=None):
         """Attempt to connect to the socket."""
         LOGGER.debug("attempt_connect")
@@ -595,7 +663,6 @@ class Client:
             ODOMETER_OPTIONS,
             update_mode,
         )
-        self.ignition_states[car.finorvin] = self._is_ignition_on(car)
 
         car.tires = self._get_car_values(
             received_car_data,
@@ -712,6 +779,18 @@ class Client:
             "chargingPowerRestriction": self._get_car_values_handle_charging_power_restriction,
             "chargingPredictionMaxSocRange": self._get_car_values_handle_charging_prediction_range,
             "endofchargetime": self._get_car_values_handle_endofchargetime,
+            "exteriorMonitoringLastEvent": self._get_car_values_handle_monitoring_last_event,
+            "exteriorMonitoringStatus": self._get_car_values_handle_state_name,
+            "hvBatteryPrecondAvailability": self._get_car_values_handle_state_name,
+            "hvBatteryPrecondRequestState": self._get_car_values_handle_hv_battery_precond_request_state,
+            "hvBatteryPrecondState": self._get_car_values_handle_hv_battery_precond_state,
+            "interiorMonitoringLastEvent": self._get_car_values_handle_monitoring_last_event,
+            "interiorMonitoringStatus": self._get_car_values_handle_state_name,
+            "sunroofStatusFrontBlind": self._get_car_values_handle_state_name,
+            "sunroofStatusRearBlind": self._get_car_values_handle_state_name,
+            "windowStatusRearBlind": self._get_car_values_handle_state_name,
+            "windowStatusRearLeftBlind": self._get_car_values_handle_state_name,
+            "windowStatusRearRightBlind": self._get_car_values_handle_state_name,
             "nextDepartureTime": self._get_car_values_handle_next_departure_time,
             "precondStatus": self._get_car_values_handle_precond_status,
             "smartChargingError": self._get_car_values_handle_smart_charging,
@@ -780,6 +859,7 @@ class Client:
                 "electricity_consumption_unit",
                 "combustion_consumption_unit",
                 "speed_unit",
+                "temperature_unit",
             ]
             unit = next((curr[key] for key in unit_keys if key in curr), None)
 
@@ -906,9 +986,9 @@ class Client:
         if value == "CHARGE_INLETS_COUPLER_STATE_PLUGGED":
             value = "plugged"
         elif value == "CHARGE_INLETS_COUPLER_STATE_VEHICLE_PLUGGED":
-            value = "vehicle plugged"
+            value = "vehicle_plugged"
         elif value == "CHARGE_INLETS_COUPLER_STATE_VEHICLE_NOT_PLUGGED":
-            value = "vehicle not plugged"
+            value = "vehicle_not_plugged"
         elif value == "CHARGE_INLETS_COUPLER_STATE_DEFECT":
             value = "defect"
         elif value == "CHARGE_INLETS_COUPLER_STATE_UNKNOWN":
@@ -949,9 +1029,9 @@ class Client:
         elif value == "CHARGE_INLETS_LOCK_STATE_LOCKED":
             value = "locked"
         elif value == "CHARGE_INLETS_LOCK_STATE_LOCK_STATE_NOT_CLEAR":
-            value = "state not clear"
+            value = "state_not_clear"
         elif value == "CHARGE_INLETS_LOCK_STATE_NOT_AVAILABLE":
-            value = "state not available"
+            value = "state_not_available"
         elif value == "CHARGE_INLETS_LOCK_STATE_UNKNOWN":
             value = STATE_UNKNOWN
         else:
@@ -1007,12 +1087,83 @@ class Client:
         if len(values) == 0:
             return None
 
-        value = ", ".join(item.replace("CHARGING_POWER_RESTRICTION_", "") for item in values)
+        # A reason that is not in the message definition arrives as a number
+        value = ", ".join(str(item).replace("CHARGING_POWER_RESTRICTION_", "") for item in values)
 
         return CarAttribute(
             value=value,
             retrievalstatus=status,
             timestamp=time_stamp,
+            display_value=None,
+            unit=None,
+        )
+
+    def _get_car_values_handle_state_name(self, car_detail, class_instance, option, update, vin: str):
+        """Return the state of an attribute in _STATE_NAMES by name, such as recording.
+
+        A state that is not in the message definition stays a number.
+        """
+        attribute = self._get_car_values_handle_generic(car_detail, class_instance, option, update, vin)
+        if attribute is not None:
+            number = int(attribute.value)
+            attribute.value = _STATE_NAMES[option].get(number, str(number))
+        return attribute
+
+    def _get_car_values_handle_monitoring_last_event(self, car_detail, class_instance, option, update, vin: str):
+        """Return the time of the last event of the interior or exterior monitoring.
+
+        A car without an event so far reports 1970-01-01, which is no time to show.
+        """
+        attribute = self._get_car_values_handle_generic(car_detail, class_instance, option, update, vin)
+        if attribute is not None:
+            seconds = int(attribute.value)
+            attribute.value = dt_util.utc_from_timestamp(seconds).isoformat() if seconds > 0 else None
+        return attribute
+
+    def _get_car_values_handle_hv_battery_precond_state(self, car_detail, class_instance, option, update, vin: str):
+        """Return what the preconditioning of the HV battery does, such as heating_active.
+
+        The car reports it separately for charging and for discharging. Proto3
+        leaves an inactive one out of the message, so none of them means inactive.
+        """
+        curr = car_detail.get("attributes", {}).get("hvBatteryPrecondState")
+        if not curr:
+            return None
+
+        value = curr.get("value")
+        if isinstance(value, dict):
+            # A state that is not in the message definition arrives as a number
+            state = str(value.get("charging") or value.get("discharging") or "INACTIVE")
+            value = state.removeprefix("DISCHARGING_").removeprefix("CHARGING_").lower()
+
+        return CarAttribute(
+            value=value,
+            retrievalstatus=curr.get("status", "VALID"),
+            timestamp=curr.get("timestamp", 0),
+            display_value=None,
+            unit=None,
+        )
+
+    def _get_car_values_handle_hv_battery_precond_request_state(
+        self, car_detail, class_instance, option, update, vin: str
+    ):
+        """Return the answer to the last request to precondition the HV battery, such as battery_level_low.
+
+        Proto3 leaves STATE_OK out of the message, so a request without a status was accepted.
+        """
+        curr = car_detail.get("attributes", {}).get("hvBatteryPrecondRequestState")
+        if not curr:
+            return None
+
+        value = curr.get("value")
+        if isinstance(value, dict):
+            # A status that is not in the message definition arrives as a number
+            value = str(value.get("status") or "STATE_OK").removeprefix("STATE_").lower()
+
+        return CarAttribute(
+            value=value,
+            retrievalstatus=curr.get("status", "VALID"),
+            timestamp=curr.get("timestamp", 0),
             display_value=None,
             unit=None,
         )
@@ -1133,12 +1284,18 @@ class Client:
         # - The attribute is not in this message at all. A partial update then
         #   says nothing about it and must not reset anything, so only a full
         #   update may conclude from its absence that the car is a CLA 2025 or
-        #   newer and the entity should exist with value unknown.
+        #   newer and the entity should exist with value unknown. A car with a
+        #   combustion engine only never sends the attribute either, so the car
+        #   also has to report something that shows it can be charged.
         #
         # Cars that report endofchargetime are excluded by the guard below: the
         # older models send an empty chargingPredictionMaxSoc next to a real
         # endofchargetime, and their value comes from the legacy branch.
-        if (chargingPredictionMaxSoc or not update) and not predicted_end_time:
+        if (
+            (chargingPredictionMaxSoc or not update)
+            and not predicted_end_time
+            and (hasattr(class_instance, option) or self._is_chargeable(attributes, class_instance))
+        ):
             current_car = self.cars.get(vin)
             if not attributes.get("endofchargetime") and not (
                 current_car
@@ -1248,6 +1405,18 @@ class Client:
                 traceback.format_exc(),
             )
             return None
+
+    @staticmethod
+    def _is_chargeable(attributes: dict[str, Any], class_instance) -> bool:
+        """Return whether the car reports, in this message or before, that it has a battery to charge."""
+        for name in _CHARGEABLE_CAR_ATTRIBUTES:
+            if received := attributes.get(name):
+                status = received.get("status", "VALID")
+            else:
+                status = getattr(getattr(class_instance, name, None), "retrievalstatus", None)
+            if status is not None and str(status) != "4":
+                return True
+        return False
 
     @staticmethod
     def _valid_endofchargetime_weekday(weekday_attr: dict[str, Any] | None) -> int | None:
@@ -1622,13 +1791,28 @@ class Client:
             unit=None,
         )
 
+    def vins_with_ignition_on(self) -> list[str]:
+        """Return the cars that keep the websocket open.
+
+        A car can stop sending without reporting that it was switched off, so the
+        ignition state only counts while messages of the car keep arriving.
+        """
+        oldest = time.time() - IGNITION_ON_MAX_SILENCE_SECONDS
+        return [
+            vin
+            for vin, car in self.cars.items()
+            if self._is_ignition_on(car)
+            and (last_message := car.last_message_received.value) is not None
+            and last_message.timestamp() >= oldest
+        ]
+
     @staticmethod
     def _is_ignition_on(car: Car) -> bool:
         """Return True while the ignition is on and the car is connected.
 
-        The websocket stays open as long as this is True. A car that loses its
-        connection with the ignition on, e.g. in an underground garage, never
-        reports that it was switched off, so a disconnected car counts as off.
+        A car that loses its connection with the ignition on, e.g. in an
+        underground garage, never reports that it was switched off, so a
+        disconnected car counts as off.
         """
         connection = getattr(car.odometer, "vehicleDataConnectionState", None)
         if connection and connection.retrievalstatus == "VALID" and str(connection.value) == "0":
@@ -1730,7 +1914,8 @@ class Client:
             # The zone arrives either as the legacy camelCase string ("frontRight")
             # or as the VSU Zone enum ("FRONT_RIGHT"). FRONT_LEFT is the enum default
             # (0) and is omitted by MessageToJson, so a missing zone means front left.
-            point_zone = point.get("zone") or "FRONT_LEFT"
+            # A zone that is not in the message definition arrives as a number.
+            point_zone = str(point.get("zone") or "FRONT_LEFT")
             if point_zone.replace("_", "").lower() != curr_zone.lower():
                 continue
 
@@ -2118,7 +2303,9 @@ class Client:
                             if command.get("errors"):
                                 for err in command["errors"]:
                                     command_error_code = err.get("code")
-                                    command_error_message = err.get("message")
+                                    command_error_message = err.get("message") or explain_command_error(
+                                        command_error_code
+                                    )
                                     LOGGER.warning(
                                         "Car action: %s failed. error_code: %s, error_message: %s",
                                         command_type,
@@ -2137,11 +2324,15 @@ class Client:
                             current_car = self.cars.get(vin)
 
                             if current_car:
-                                current_car.last_command_type = command_type
-                                current_car.last_command_state = command_state
+                                # Lowercase, as the values are translation keys. A type or state that
+                                # is not in the message definition arrives as a number, 0 is left out.
+                                current_car.last_command_type = str(command_type or "unknown").lower()
+                                current_car.last_command_state = str(command_state or "unknown").lower()
                                 current_car.last_command_error_code = command_error_code
-                                current_car.last_command_error_message = command_error_message
-                                current_car.last_command_time_stamp = command.get("timestamp_in_ms", 0)
+                                # Home Assistant refuses a longer state
+                                current_car.last_command_error_message = (command_error_message or "")[
+                                    :MAX_LENGTH_STATE_STATE
+                                ]
 
                                 current_car.publish_updates()
 
@@ -2956,6 +3147,69 @@ class Client:
         await self.execute_car_command(message)
         LOGGER.info("End hv_battery_stop_conditioning for vin %s", loghelper.Mask_VIN(vin))
 
+    async def exterior_monitoring_take_picture(self, vin: str):
+        """Let the car take a picture of its surroundings."""
+        await self._monitoring_take_picture(vin, "exterior_monitoring_take_picture")
+
+    async def interior_monitoring_take_picture(self, vin: str):
+        """Let the car take a picture of its interior."""
+        await self._monitoring_take_picture(vin, "interior_monitoring_take_picture")
+
+    async def _monitoring_take_picture(self, vin: str, command: str) -> None:
+        """Send one of the picture commands. They have no parameters and need no PIN."""
+        LOGGER.info("Start %s for vin %s", command, loghelper.Mask_VIN(vin))
+
+        capability = command.upper()
+        if not self._is_car_feature_available(vin, capability):
+            _raise_command_not_available(self.cars.get(vin), vin, capability)
+
+        message = client_pb2.ClientMessage()
+
+        message.commandRequest.vin = vin
+        message.commandRequest.request_id = str(uuid.uuid4())
+        # The command is an empty message, it has to be marked as present
+        getattr(message.commandRequest, command).SetInParent()
+
+        requests = self._picture_requests.setdefault((vin, command), [])
+        now = dt_util.utcnow()
+        self._check_picture_limit(vin, requests, now)
+
+        # Counted before it is sent, so a second call can't slip through in the meantime
+        requests.append(now)
+        try:
+            await self.execute_car_command(message)
+        except HomeAssistantError:
+            requests.remove(now)
+            raise
+        LOGGER.info("End %s for vin %s", command, loghelper.Mask_VIN(vin))
+
+    def _check_picture_limit(self, vin: str, requests: list[datetime], now: datetime) -> None:
+        """Refuse a picture the app would not request yet.
+
+        Requests older than the period are dropped from the list. Only requests
+        of this integration since its start are known, not those of the app.
+        """
+        requests[:] = [request for request in requests if now - request < PICTURE_LIMIT_PERIOD]
+        if not requests:
+            return
+
+        next_request = requests[-1] + PICTURE_MIN_INTERVAL
+        if len(requests) >= PICTURE_LIMIT_COUNT:
+            next_request = max(next_request, requests[-PICTURE_LIMIT_COUNT] + PICTURE_LIMIT_PERIOD)
+        if now >= next_request:
+            return
+
+        # Rounded up to the minute, as the time is shown without seconds
+        next_time = dt_util.as_local(next_request + dt.timedelta(seconds=59)).strftime("%H:%M")
+        masked_vin = loghelper.Mask_VIN(vin)
+        raise ServiceValidationError(
+            f"The next picture of the car {masked_vin} is possible at {next_time}. "
+            "Mercedes allows one picture every 5 minutes and two per hour.",
+            translation_domain=DOMAIN,
+            translation_key="picture_limit_reached",
+            translation_placeholders={"vin": masked_vin, "time": next_time},
+        )
+
     async def send_route_to_car(
         self,
         vin: str,
@@ -3428,6 +3682,24 @@ class Client:
             )
         return resolved
 
+    async def theft_alarm_stop(self, vin: str):
+        """Stop the active theft alarm. This does not disarm the alarm system."""
+        LOGGER.info("Start theft_alarm_stop for vin %s", loghelper.Mask_VIN(vin))
+
+        if not self._is_car_feature_available(vin, "THEFTALARM_STOP"):
+            _raise_command_not_available(self.cars.get(vin), vin, "THEFTALARM_STOP")
+
+        # theftAlarmActive is not checked: it can be outdated while the websocket is closed between two connects
+        message = client_pb2.ClientMessage()
+
+        message.commandRequest.vin = vin
+        message.commandRequest.request_id = str(uuid.uuid4())
+        # The command is an empty message, it has to be marked as present
+        message.commandRequest.theftalarm_stop.SetInParent()
+
+        await self.execute_car_command(message)
+        LOGGER.info("End theft_alarm_stop for vin %s", loghelper.Mask_VIN(vin))
+
     async def windows_open(self, vin: str, pin: str = ""):
         """Send a window open command to the car."""
         LOGGER.info("Start windows_open for vin %s", loghelper.Mask_VIN(vin))
@@ -3526,6 +3798,50 @@ class Client:
 
         await self.execute_car_command(message)
         LOGGER.info("End windows_move for vin %s", loghelper.Mask_VIN(vin))
+
+    async def sunroof_blinds_move(self, vin: str, front: int | None = None, rear: int | None = None) -> None:
+        """Move the blinds of the sunroof. A blind without a position is left out of the command."""
+        await self._blinds_move(
+            vin,
+            "SUNROOF_BLIND_MOVE",
+            "sunroof_blinds_move",
+            {"sunroof_blind_front": front, "sunroof_blind_rear": rear},
+        )
+
+    async def window_blinds_move(
+        self, vin: str, rear: int | None = None, rear_left: int | None = None, rear_right: int | None = None
+    ) -> None:
+        """Move the blinds of the windows. A blind without a position is left out of the command."""
+        await self._blinds_move(
+            vin,
+            "WINDOWS_BLIND_MOVE",
+            "window_blinds_move",
+            {"rear_blind": rear, "rear_left_blind": rear_left, "rear_right_blind": rear_right},
+        )
+
+    async def _blinds_move(self, vin: str, capability: str, command: str, positions: dict[str, int | None]) -> None:
+        """Send one of the blind commands. They need no PIN.
+
+        The positions are those of the windows, 0 is closed and 100 is open.
+        """
+        LOGGER.info("Start %s for vin %s, %s", command, loghelper.Mask_VIN(vin), positions)
+
+        if not self._is_car_feature_available(vin, capability):
+            _raise_command_not_available(self.cars.get(vin), vin, capability)
+
+        message = client_pb2.ClientMessage()
+
+        message.commandRequest.vin = vin
+        message.commandRequest.request_id = str(uuid.uuid4())
+        request = getattr(message.commandRequest, command)
+        for field, position in positions.items():
+            if position is not None:
+                # 0 is the default of protobuf, the field has to be marked as present
+                getattr(request, field).SetInParent()
+                getattr(request, field).value = position
+
+        await self.execute_car_command(message)
+        LOGGER.info("End %s for vin %s", command, loghelper.Mask_VIN(vin))
 
     async def refresh_vehicle_status(self, vin: str) -> None:
         """Request an on-demand vehicle status refresh over the websocket (debug service)."""
@@ -3711,36 +4027,50 @@ class Client:
                 if p2b_data is not None:
                     self._process_rest_vep_update(p2b_data)
 
-            if not car.has_geofencing:
-                return
+            await self._update_geofencing_events(car)
 
-            if car.geofence_events is None:
-                car.geofence_events = GeofenceEvents()
+    async def _update_geofencing_events(self, car: Car) -> None:
+        """Ask for the geofencing events of a car and store the latest one.
 
-            LOGGER.debug("start get_car_geofencing_violations: %s", loghelper.Mask_VIN(vin))
-            geofencing_violotions = await self.webapi.get_car_geofencing_violations(car.finorvin)
-            if geofencing_violotions and len(geofencing_violotions) > 0:
-                car.geofence_events.last_event_type = CarAttribute(
-                    geofencing_violotions[-1].get("type"),
-                    "VALID",
-                    geofencing_violotions[-1].get("time"),
-                )
-                car.geofence_events.last_event_timestamp = CarAttribute(
-                    geofencing_violotions[-1].get("time"),
-                    "VALID",
-                    geofencing_violotions[-1].get("time"),
-                )
-                car.geofence_events.last_event_zone = CarAttribute(
-                    geofencing_violotions[-1].get("snapshot").get("name"),
-                    "VALID",
-                    geofencing_violotions[-1].get("time"),
-                )
-                car.has_geofencing = True
-                car.geo_fencing_retry_counter = 0
-            else:
-                if car.geo_fencing_retry_counter >= GEOFENCING_MAX_RETRIES:
-                    car.has_geofencing = False
-                car.geo_fencing_retry_counter = car.geo_fencing_retry_counter + 1
+        A car without an event is asked again later: hourly when the list is
+        empty or the server is not reachable, daily when the server refuses the
+        request. A car with a known event is only slowed down by a refusal, and
+        then asked hourly.
+        """
+        now = dt_util.utcnow()
+        if car.geofencing_next_request is not None and now < car.geofencing_next_request:
+            return
+
+        if car.geofence_events is None:
+            car.geofence_events = GeofenceEvents()
+
+        LOGGER.debug("start get_car_geofencing_violations: %s", loghelper.Mask_VIN(car.finorvin))
+        violations = await self.webapi.get_car_geofencing_violations(car.finorvin)
+
+        if isinstance(violations, list) and violations:
+            latest = violations[-1]
+            event_time = latest.get("time")
+            car.geofence_events.last_event_type = CarAttribute(latest.get("type"), "VALID", event_time)
+            car.geofence_events.last_event_timestamp = CarAttribute(event_time, "VALID", event_time)
+            car.geofence_events.last_event_zone = CarAttribute(latest.get("snapshot").get("name"), "VALID", event_time)
+            car.geofencing_retry_counter = 0
+            car.geofencing_next_request = None
+            return
+
+        # An error response is None or its JSON body, a connection error is an empty list. A timeout is
+        # None as well, so a refusal of a car with a known event may be a short problem only.
+        refused = not isinstance(violations, list)
+        has_event = car.geofence_events.last_event_type is not None
+        if has_event and not refused:
+            car.geofencing_retry_counter = 0
+            car.geofencing_next_request = None
+            return
+
+        car.geofencing_retry_counter += 1
+        if car.geofencing_retry_counter >= GEOFENCING_ANSWERS_BEFORE_BACKOFF:
+            interval = GEOFENCING_REFUSED_INTERVAL if refused and not has_event else GEOFENCING_EMPTY_INTERVAL
+            car.geofencing_next_request = now + interval
+            LOGGER.debug("No geofencing events for %s, next request in %s", loghelper.Mask_VIN(car.finorvin), interval)
 
     @callback
     def _arm_dataload_complete_fallback(self) -> None:

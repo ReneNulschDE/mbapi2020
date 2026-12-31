@@ -139,7 +139,7 @@ def make_socket(monkeypatch: pytest.MonkeyPatch) -> tuple[Websocket, AsyncMock]:
     socket._watchdog = MagicMock(trigger=AsyncMock())  # noqa: SLF001
     socket._reconnectwatchdog = MagicMock(trigger=AsyncMock())  # noqa: SLF001
     socket.component_reload_watcher = MagicMock(trigger=AsyncMock())
-    socket._ignition_states = {SYNTH_VIN: True}  # noqa: SLF001
+    socket._vins_with_ignition_on = lambda: [SYNTH_VIN]  # noqa: SLF001
     socket.paused_until = UNTIL
     monkeypatch.setattr(websocket_module, "async_get_clientsession", lambda *_: MagicMock())
     return socket, handler
@@ -290,7 +290,7 @@ def test_stop_cancels_the_pending_switch(monkeypatch: pytest.MonkeyPatch) -> Non
 def _client_with_car(paused: bool, *, dataload_complete: bool = True):
     client = make_client(dataload_complete=dataload_complete)
     client.cars[SYNTH_VIN] = Car(SYNTH_VIN)
-    client.cars[SYNTH_VIN].has_geofencing = False
+    client._update_geofencing_events = AsyncMock()  # noqa: SLF001
     client.websocket = SimpleNamespace(
         account_blocked=False, is_paused=paused, paused_until=UNTIL if paused else None, async_connect=AsyncMock()
     )

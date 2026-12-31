@@ -47,6 +47,7 @@ See Options dialog in the Integration under Home-Assistant/Configuration/Integra
 Excluded Cars: comma-separated list of VINs.
 PIN: Security PIN to execute special services. Please use your MB mobile app to setup
 Disable Capability Check: By default the component checks the capabilities of a car. Active this option to disable the capability check. (For North America)
+Report new data of the car: Show a repair message when a car sends data this integration does not know yet (off by default, see "Report New Data" below)
 Debug Save Messages: Enable this option to save all relevant received message into the messages folder of the component
 Daily websocket pause: Pause the websocket once a day for 7 h 05 min (on by default for China, see below)
 Start of the daily websocket pause: Local hour the pause is built around; it starts one minute earlier (default 00:00)
@@ -89,11 +90,13 @@ Depends on your own car or purchased Mercedes-Benz licenses.
   preWarningBrakeLiningWear
   ```
 
+- Theft alarm active (theftalarmactive): on while the alarm goes off, which can be a few seconds only
+
 - theftsystemarmed
 
   ```
   attributes:
-  carAlarmLastTime, carAlarmReason, collisionAlarmTimestamp, interiorSensor, interiorProtectionStatus, interiorMonitoringLastEvent, interiorMonitoringStatus, exteriorMonitoringLastEvent, exteriorMonitoringStatus, lastParkEvent, lastTheftWarning, lastTheftWarningReason, parkEventLevel, parkEventType, theftAlarmActive, towProtectionSensorStatus, towSensor,
+  lastParkEvent, lastTheftWarning, lastTheftWarningReason, parkEventLevel, parkEventSensorStatus, parkEventType, theftAlarmActive, towProtectionSensorStatus
   ```
 
 - tirewarninglamp
@@ -112,11 +115,6 @@ Depends on your own car or purchased Mercedes-Benz licenses.
   ```
 
 - remoteStartActive
-
-  ```
-  attributes:
-  remoteStartTemperature
-  ```
 
 - engineState
 
@@ -154,6 +152,17 @@ Depends on your own car or purchased Mercedes-Benz licenses.
 - Sound horn
 - Preclimate start
 - Preclimate stop
+- Stop theft alarm (see the service `theft_alarm_stop`)
+- Take exterior picture, Take interior picture (see the services `exterior_monitoring_take_picture` and `interior_monitoring_take_picture`)
+
+### Covers
+
+- Windows, Window front left, Window front right, Window rear left, Window rear right
+- Sunroof blind front, Sunroof blind rear, Window blind rear, Window blind rear left, Window blind rear right
+
+  Only for blinds the car has and can move. No PIN required. The car does not report a position in percent: a blind that is neither completely open nor completely closed shows 50 %.
+
+  Note: the car switches off the interior protection of the theft alarm while a blind is moving, and switches it on again afterwards.
 
 ### Device Tracker
 
@@ -207,7 +216,7 @@ positionHeading
 
   ```
   attributes:
-  distanceReset, distanceStart, averageSpeedReset, averageSpeedStart, distanceZEReset, drivenTimeZEReset, drivenTimeReset, drivenTimeStart, ecoscoretotal, ecoscorefreewhl, ecoscorebonusrange, ecoscoreconst, ecoscoreaccel, gasconsumptionstart, gasconsumptionreset, gasTankRange, gasTankLevel, liquidconsumptionstart, liquidconsumptionreset, liquidRangeSkipIndication, rangeliquid, serviceintervaldays, tanklevelpercent, tankReserveLamp, batteryState, tankLevelAdBlue
+  distanceReset, distanceStart, averageSpeedReset, averageSpeedStart, distanceZEReset, drivenTimeReset, drivenTimeStart, ecoscoretotal, ecoscorefreewhl, ecoscorebonusrange, ecoscoreconst, ecoscoreaccel, gasconsumptionstart, gasconsumptionreset, gasTankRange, gasTankLevel, liquidconsumptionstart, liquidconsumptionreset, liquidRangeSkipIndication, rangeliquid, serviceintervaldays, tanklevelpercent, tankReserveLamp, batteryState, tankLevelAdBlue
   ```
 
 - Oil Level (%)
@@ -223,6 +232,8 @@ positionHeading
 - Electric consumption start
 
 - Electric consumption reset
+
+- Driven time zero-emission start, Driven time zero-emission reset (minutes, only cars that report it, such as plug-in hybrids)
 
 - Charging power
 
@@ -344,6 +355,95 @@ positionHeading
     list that only covers home charging of roughly the last 30 days. A session that cannot
     be assigned is not counted. This case is untested, feedback is welcome.
 
+- Battery preconditioning
+
+  ```
+  Internal Name: hvbatteryprecondstate
+
+  What the car does to bring the HV battery to the temperature for fast charging:
+  inactive, heating_active, heating_successful, heating_not_sufficient, heating_recommendation
+  and the same for cooling
+  ```
+
+- Battery preconditioning time remaining (minutes)
+
+  Internal Name: hvbatteryprecondduration
+
+- Remote start temperature (°C or °F, as set in the car)
+
+- Sunroof blind status front, Sunroof blind status rear (sunroofstatusfrontblind, sunroofstatusrearblind)
+
+  ```
+  Values: intermediate, completely_opened, completely_closed, opening, closing
+  ```
+
+- Window blind status rear, Window blind status rear left, Window blind status rear right (windowstatusrearblind, windowstatusrearleftblind, windowstatusrearrightblind)
+
+  ```
+  Values: intermediate, completely_opened, completely_closed
+  ```
+
+- Last theft warning (time, unknown without a warning so far)
+
+- Last theft warning reason
+
+  ```
+  Values: no_alarm, basis_alarm, door_front_left, door_front_right, door_rear_left, door_rear_right, hood, decklid, common_alm_in, panic, glovebox, centerbox, rearbox, flip_window, sensor_vta, its, its_slv, tps, siren, hold_com, remote, ext_its_1, ext_its_2, ext_its_3, ext_its_4, child_presence_1, child_presence_2, central_locking, ambiguous
+  ```
+
+- Tow protection
+
+  ```
+  Internal Name: towprotectionsensorstatus
+
+  Values: not_active_but_selected, not_active_not_selected, active, processing
+  ```
+
+- Theft alarm inactive reason (diagnostic)
+
+  ```
+  Internal Name: vehicletheftalarminactivereason
+
+  Why the theft alarm does not work, as the car reports it.
+  Values: no_error, siren_com, siren_bat, sensor
+  ```
+
+- Exterior monitoring status
+
+  ```
+  Values: idle, wake_up, request_submitted, recording, announce, uploading, completed, ae_request_denied, ae_incapable, ae_overruled, ae_play_protection_active, ae_precondition_missing
+  ```
+
+- Exterior monitoring last event (time, unknown until the first event)
+
+- Interior monitoring status
+
+  ```
+  Values: idle, wake_up, recording, picture_taken, announce, uploading, completed, camera_broken, pipeline_error, memory_full, privacy_mode_active, picture_taking_disabled, active_burstmode, picture_taking_interrupted
+  ```
+
+- Interior monitoring last event (time, unknown until the first event)
+
+- Battery preconditioning availability (diagnostic)
+
+  ```
+  Internal Name: hvbatteryprecondavailability
+
+  Whether the car can precondition the HV battery, with the reason if it can't:
+  not_available, fully_available,
+  temporarily_not_available_low_soc, temporarily_not_available_mechatronics, temporarily_not_available_battery_temperature
+  and the same three with limited_available
+  ```
+
+- Battery preconditioning request (diagnostic)
+
+  ```
+  Internal Name: hvbatteryprecondrequeststate
+
+  The answer of the car to the last request to precondition the HV battery. It stays until the next request:
+  ok, unspecified_error, conditioning_not_necessary, time_not_sufficient, battery_level_low
+  ```
+
 - Battery state of health (%)
 
   Internal Name: hvbatterystateofhealth
@@ -410,7 +510,7 @@ positionHeading
 
 ### Diagnostics Report
 
-Download it under Settings → Devices & services → MercedesME 2020 → three-dot menu → Download diagnostics. Besides the data of the cars, `events` holds the last 100 events of each kind since the last start of Home Assistant:
+Download it under Settings → Devices & services → MercedesME 2020 → three-dot menu → Download diagnostics. Besides the data of the cars, `events` holds the last 100 events of each kind since the last start of Home Assistant. Repeated events are listed once, with their number and last time:
 
 - `connection`: websocket connected or closed with the reason, ignition and online state of the car
 - `rest`: failed requests with the status code
@@ -418,6 +518,12 @@ Download it under Settings → Devices & services → MercedesME 2020 → three-
 - `commands`: commands sent and the state the car reported
 
 The events contain no positions and no response texts, VINs are masked.
+
+`services` of a car lists the Mercedes me services with their status and the end of the license. The list is loaded at the start of the integration, after that only the status is updated when Mercedes reports it. The names are in German, a service that was not in the list has none. An inactive or expired service can be the reason why a value or a command is missing.
+
+### Report New Data
+
+Off by default, switch on the option "Report new data of the car". When a car then sends a field or a value this integration does not know yet, a message appears under Settings → System → Repairs. It shows a report with the new data, the type and the software of the car, and a link that opens it as a pre-filled GitHub issue. Nothing is sent automatically. VIN, license plate, location, times and long numbers are hidden as far as they can be recognized, but check the content before you submit it: GitHub issues are public. Reported or ignored data does not come back.
 
 ### Diagnostic Sensors
 
@@ -427,8 +533,12 @@ The events contain no positions and no response texts, VINs are masked.
 
   ```
   attributes:
-  full_update_messages_received, partital_update_messages_received, last_message_received, last_command_type, last_command_state, last_command_error_code, last_command_error_message
+  full_update_messages_received, partital_update_messages_received, last_message_received
   ```
+
+- Last Command Type, Last Command State, Last Command Error Code, Last Command Error Message
+
+  The last command that was sent to the car, e.g. `doorslock`, and how far it got: `finished` or `failed` at the end. Code and message are only set if the command failed. The message explains the code in English, it is unknown for a code without an explanation. All four are unknown until the first command after a start of Home Assistant.
 
 - RCP_Features
 
@@ -479,6 +589,14 @@ Some services require that the security PIN is created in your mobile Android/IO
 - engine_stop:
   Stop the engine of a car defined by a vin.
 
+- exterior_monitoring_take_picture, interior_monitoring_take_picture:
+  Take a picture of the surroundings or of the interior of a car defined by a vin. No PIN required.
+
+  - The picture itself is only available in the Mercedes-Benz app. The sensors Exterior/Interior monitoring status and last event show the progress.
+  - The digital package Mercedes-Benz GUARD 360° (name in Germany) has to be booked. It contains the Mercedes me services 882 (interior) and 883 (exterior), the diagnostics report lists them under `services`. Without them there are no buttons and the command is refused.
+  - Mercedes allows one picture every 5 minutes and two per hour. The integration refuses an earlier one and names the next possible time. It counts exterior and interior pictures separately, and does not know about pictures requested in the app or before the last start.
+  - The app only allows a picture while the ignition is off, the car is locked with all doors closed, and the 12 V battery is not low. The integration does not check this. If the car refuses the command, Last Command Error Message shows the reason, for an interior picture possibly only Interior monitoring status.
+
 - preconditioning_configure_seats:
   Configure which seats should be preconditioned of a car defined by a vin.
 
@@ -517,6 +635,13 @@ Some services require that the security PIN is created in your mobile Android/IO
 
 - temperature_configure:
   Configure the target preconditioning/auxheat temperatures for zones in a car defined by a VIN.
+
+- theft_alarm_stop:
+  Stop the active theft alarm of a car defined by a vin. No PIN required.
+
+  - The integration does not check whether an alarm is active, as `Theft alarm active` can lag behind while the connection to the MB-server is paused.
+  - It does not disarm the alarm system, `Theft system armed` shows whether it is still armed.
+  - The car can refuse the command, for example because of the ignition or a low battery. Last Command Error Message then shows the reason.
 
 - week_profile_configure:
   Add, change or delete one entry of the weekly departure profile of a car defined by a vin. `operation` is

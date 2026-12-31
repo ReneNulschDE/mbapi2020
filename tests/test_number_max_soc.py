@@ -57,6 +57,8 @@ def _attach_test_hooks(entity: MercedesMeNumber) -> tuple[MagicMock, list[object
         domain="number",
         default_language_platform_translations={},
     )
+    # The oldest supported Home Assistant reads the translations from here
+    entity.platform = entity.platform_data
     cancel = MagicMock()
     scheduled: list[object] = []
 

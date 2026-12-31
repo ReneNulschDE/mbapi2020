@@ -45,6 +45,8 @@ STATE_CONNECTED = "connected"
 STATE_RECONNECTING = "reconnecting"
 INITIATE_RELOGIN_AFTER_429 = True
 MAX_RELOGIN_ATTEMPTS = 3
+# After a longer block the car data can be outdated, so the component is reloaded
+MAX_BLOCK_SECONDS_WITHOUT_RELOAD = 300
 
 LOGGER = logging.getLogger(__name__)
 
@@ -70,15 +72,13 @@ class Websocket:
         oauth,
         region,
         session_id=str(uuid.uuid4()).upper(),
-        ignition_states: dict[str, bool] | None = None,
+        vins_with_ignition_on: Callable[[], list[str]] = list,
         app_version: AppVersionManager | None = None,
     ) -> None:
         """Initialize."""
         Websocket._instance_counter += 1
         self._instance_id = Websocket._instance_counter
 
-        if ignition_states is None:
-            ignition_states = {}
         self.oauth: Oauth = oauth
         self._hass: HomeAssistant = hass
         self.is_stopping: bool = False
@@ -120,7 +120,7 @@ class Websocket:
         self._queue = asyncio.Queue()
         self._queue_shutdown_sentinel = object()  # Sentinel für graceful shutdown
         self.session_id = session_id
-        self._ignition_states: dict[str, bool] = ignition_states
+        self._vins_with_ignition_on: Callable[[], list[str]] = vins_with_ignition_on
         self.ws_connect_retry_counter_reseted: bool = False
         self.ws_connect_retry_counter: int = 0
         self.account_blocked: bool = False
@@ -136,6 +136,9 @@ class Websocket:
         self._connect_internal_active_count: int = 0
         self._blocked_since_time: float | None = None
         self._last_backup_reload_time: float | None = None
+        self._block_started_time: float | None = None
+        self._vehicle_data_received: bool = False
+        self._vehicle_data_before_block: bool = False
         # Set by async_unload_entry to prevent dangling tasks (e.g. _graceful_shutdown_and_optionally_reconnect)
         # from re-arming watchdogs after the integration has been unloaded.
         self._unloaded: bool = False
@@ -328,11 +331,11 @@ class Websocket:
             # must neither keep re-arming itself (ignition on) nor schedule a reconnect.
             return
 
-        if any(self._ignition_states.values()):
+        if vins := self._vins_with_ignition_on():
             self._log_event("no message received, kept open: ignition is on")
             self._LOGGER.debug(
                 "initiatiate_connection_disconnect_with_reconnect canceled - Reason: ignitions_state: %s",
-                [loghelper.Mask_VIN(key) for key, value in self._ignition_states.items() if value],
+                [loghelper.Mask_VIN(vin) for vin in vins],
             )
             await self._watchdog.trigger()
             return
@@ -448,6 +451,8 @@ class Websocket:
 
                 msg_type = message.WhichOneof("msg")
                 self._LOGGER.debug("Got notification: %s", msg_type)
+                if msg_type in ("vehicle_status_updates", "vepUpdates"):
+                    self._vehicle_data_received = True
 
                 if msg_type == "vehicle_status_updates":
                     diagnose_proto_message(message, data, message.DESCRIPTOR, label=msg_type)
@@ -497,10 +502,15 @@ class Websocket:
             try:
                 await self.component_reload_watcher.trigger()
                 await self._websocket_handler(session)
-            except client_exceptions.ClientConnectionError as cce:  # noqa: PERF203
-                self._LOGGER.error("Could not connect: %s, retry in %s seconds...", cce, retry_in)
+            except (client_exceptions.ClientConnectionError, TimeoutError) as cce:  # noqa: PERF203
+                # A single failure is common and solved by the next attempt, only repeated ones are an error
+                self._LOGGER.log(
+                    logging.ERROR if self.ws_connect_retry_counter > 0 else logging.DEBUG,
+                    "Could not connect: %s, retry in %s seconds...",
+                    str(cce) or type(cce).__name__,  # a TimeoutError has no text
+                    retry_in,
+                )
                 self._log_event("connect failed", error=type(cce).__name__, retry_in=retry_in)
-                self._LOGGER.debug(cce)
                 self.connection_state = STATE_RECONNECTING
                 await asyncio.sleep(retry_in)
                 retry_in = retry_in * 2 if retry_in < 120 else 120
@@ -525,7 +535,7 @@ class Websocket:
                     self._LOGGER.warning("WSS Connection blocked: %s, retry in %s seconds...", error, retry_in)
 
                 if "429" in str(error.code):
-                    self.account_blocked = True
+                    self._note_block()
                     # Setze Zeitstempel für Backup-Reload
                     if self._blocked_since_time is None:
                         self._blocked_since_time = time.time()
@@ -640,6 +650,21 @@ class Websocket:
     def _get_region_header(self, header) -> list:
         return self._app_version.apply_websocket_headers(header)
 
+    def _note_block(self) -> None:
+        """Remember that the server refused the connection with a 429."""
+        if not self.account_blocked:
+            self._block_started_time = time.time()
+            self._vehicle_data_before_block = self._vehicle_data_received
+        self.account_blocked = True
+        # Can still be set from an earlier connection problem, only a message from now on ends the block
+        self.ws_connect_retry_counter_reseted = False
+
+    def _reload_needed_after_block(self) -> bool:
+        """Return whether entities can be missing or outdated after the block."""
+        if self._block_started_time is None or not self._vehicle_data_before_block:
+            return True
+        return time.time() - self._block_started_time > MAX_BLOCK_SECONDS_WITHOUT_RELOAD
+
     async def _blocked_account_reload_check(self):
         if self.is_paused:
             # A reload would connect at once; check again after the pause.
@@ -652,6 +677,14 @@ class Websocket:
             self._blocked_since_time = None
             self._last_backup_reload_time = None
 
+            if not self._reload_needed_after_block():
+                # A reload would close the working connection and open another one with a new session ID
+                self.ws_blocked_connection_error_logged = False
+                self._LOGGER.info("Account got unblocked, the connection stays open")
+                self._log_event("unblocked", reload=False)
+                return
+
+            self._log_event("unblocked", reload=True)
             self._LOGGER.info("Initiating component reload after account got unblocked...")
             self._hass.config_entries.async_schedule_reload(self.oauth._config_entry.entry_id)
 

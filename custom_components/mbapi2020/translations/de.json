@@ -2,12 +2,17 @@
   "config": {
     "abort": {
       "already_configured": "Komponente ist bereits konfiguriert.",
+      "captcha_url_unavailable": "Die Adresse der Captcha-Seite konnte nicht ermittelt werden, weil Home Assistant für diese Sitzung keine URL gemeldet hat. Öffne den Dialog in der Oberfläche von Home Assistant und versuche es erneut.",
       "reauth_successful": "Neuanmeldung erfolgreich! Komponente wird neu geladen."
     },
     "error": {
-      "cannot_connect": "cannot_connect",
-      "invalid_auth": "invalid_auth",
+      "cannot_connect": "Keine Verbindung zum Mercedes-Benz Server. Bitte versuche es später erneut.",
+      "invalid_auth": "Die Anmeldung ist fehlgeschlagen. Bitte prüfe Benutzername und Passwort.",
       "unknown": "Unbekannter Fehler. Bitte prüfe das Home Assistant Log für weitere Informationen.",
+      "token_with_pin_request_failed": "Der Bestätigungscode ist falsch oder abgelaufen.",
+      "invalid_username": "Mercedes-Benz hat diesen Benutzernamen nicht akzeptiert. Gib die E-Mail-Adresse oder die Handynummer deines Mercedes me Kontos ein.",
+      "login_rate_limited": "Der Mercedes-Benz Server begrenzt die Anmeldungen (HTTP 429). Bitte warte einige Stunden, bevor du es erneut versuchst. Weitere Versuche können die Sperre verlängern.",
+      "rate_limited": "Der Mercedes-Benz Server begrenzt die Anmeldungen (HTTP 429). Das Kontingent wird um 00:00 UTC (08:00 Uhr in Peking) zurückgesetzt. Frühere Versuche helfen nicht und verlängern nur die Sperre.",
       "2fa_required": "Zwei-Faktor-Authentifizierung (2FA) Konten werden nicht unterstützt.",
       "legal_terms": "Du musst die rechtlichen Bedingungen auf der Mercedes-Website zuerst akzeptieren"
     },
@@ -21,11 +26,15 @@
       },
       "credentials": {
         "data": {
-          "username": "MB Benutzername (E-Mail)",
+          "username": "MB Benutzername (E-Mail-Adresse oder Telefonnummer)",
           "password": "Passwort"
         },
         "description": "Gib deine Kontodaten ein.",
         "title": "Mercedes ME 2020 - Anmeldung"
+      },
+      "china_captcha": {
+        "title": "Mercedes ME 2020 - Captcha",
+        "description": "Anmeldungen in China sind durch ein Captcha geschützt. Die Captcha-Seite wird in einem neuen Tab geöffnet, löse es dort. Das Ergebnis wird automatisch übernommen und dieser Dialog geht weiter.\n\nFalls sich der Tab nicht geöffnet hat, [öffne die Captcha-Seite hier]({url})."
       },
       "pin": {
         "data": {
@@ -69,6 +78,29 @@
           "issue_ignored": "Die Meldung wird ignoriert. Das Gerät bleibt in Home Assistant."
         }
       }
+    },
+    "unknown_data": {
+      "title": "Dein Auto sendet neue Daten",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Dein Auto sendet neue Daten",
+            "description": "Dein Auto hat Daten gesendet, die diese Integration noch nicht kennt ({count}). Das passiert, wenn Mercedes-Benz etwas Neues einführt. Deine Integration funktioniert weiterhin.\n\nEin Bericht hilft, die neuen Daten zu unterstützen. Es wird nichts automatisch gesendet: Der nächste Schritt zeigt genau, was der Bericht enthält.\n\nDu siehst diese Meldung, weil die Option **Neue Daten des Autos melden** aktiviert ist.",
+            "menu_options": {
+              "report": "Bericht anzeigen",
+              "ignore": "Diese Daten dauerhaft ignorieren"
+            }
+          },
+          "report": {
+            "title": "Bericht prüfen",
+            "description": "Das ist der vollständige Bericht:\n\n{data}\n\n{vehicle}\n\nFIN, Kennzeichen, Standort, Zeiten und lange Nummern werden automatisch ausgeblendet, soweit sie erkennbar sind. **Bitte prüfe den Inhalt selbst: Der Bericht ist öffentlich.** Die Daten gehen an GitHub, sobald du den Link öffnest, veröffentlicht werden sie aber erst, wenn du sie dort absendest. Bis dahin kannst du alles ändern oder löschen.\n\n1. Sieh dir die [vorhandenen Berichte]({existing_url}) an. Sind deine Daten schon dabei, braucht es keinen neuen Bericht.\n2. [Öffne den vorausgefüllten Bericht auf GitHub]({report_url}) und sende ihn dort ab. Dafür brauchst du ein GitHub-Konto.\n3. Schließe danach hier die Meldung. Sie kommt nur bei anderen neuen Daten wieder.",
+            "submit": "Meldung schließen"
+          }
+        },
+        "abort": {
+          "unknown_data_ignored": "Diese Daten werden ab jetzt ignoriert. Die Meldung kommt nur bei anderen neuen Daten wieder."
+        }
+      }
     }
   },
   "options": {
@@ -87,13 +119,22 @@
           "save_files": "NUR DEBUG: Servernachrichten in den Messages-Ordner speichern",
           "overwrite_cap_precondnow": "Exp: Capability precondnow überschreiben (auf true setzen)",
           "ws_pause_enabled": "Tägliche Websocket-Pause (in China standardmäßig an)",
-          "ws_pause_start_hour": "Beginn der täglichen Websocket-Pause (Ortszeit)"
+          "ws_pause_start_hour": "Beginn der täglichen Websocket-Pause (Ortszeit)",
+          "report_unknown_data": "Neue Daten des Autos melden"
         },
         "description": "Konfiguriere deine Optionen. Einige Änderungen erfordern einen Neustart von Home Assistant.",
         "title": "Mercedes ME 2020 Optionen",
         "data_description": {
+          "excluded_cars": "Die Autos mit diesen VINs werden nicht eingerichtet. Mehrere VINs mit einem Komma trennen.",
+          "pin": "Wird zum Beispiel gebraucht, um das Auto zu entriegeln, den Motor zu starten und die Fenster oder das Schiebedach zu öffnen. Lege sie zuerst in der Mercedes-Benz App fest. Bleibt das Feld leer, fragt das Schloss danach, die Aktionen brauchen sie als Eingabe, und die Fenster-Entitäten können die Fenster nicht öffnen.",
+          "cap_check_disabled": "Normalerweise bekommst du nur die Entitäten und Befehle, die dein Auto laut Mercedes-Benz unterstützt. Schalte dies ein, wenn etwas fehlt, obwohl dein Auto es hat, zum Beispiel in Nordamerika. Dann können auch Entitäten ohne Funktion erscheinen.",
+          "save_files": "Speichert jede Nachricht des Servers als Datei im Ordner custom_components/mbapi2020/messages. Die Dateien enthalten die VIN und den Standort deines Autos und werden nicht automatisch gelöscht. Nur einschalten, solange du ein Problem suchst.",
+          "delete_auth_file": "Hilft bei Problemen mit der Anmeldung. Danach musst du dich neu bei deinem Mercedes me Konto anmelden.",
+          "enable_china_gcj_02": "Rechnet die Position des Autos vom chinesischen Koordinatensystem GCJ-02 in WGS-84 um, das Home Assistant verwendet. Nur für Autos in China, die auf der Karte am falschen Ort erscheinen.",
+          "overwrite_cap_precondnow": "Startet die Vorklimatisierung sofort statt über eine Abfahrtszeit in 15 Minuten. Nur einschalten, wenn dein Auto nicht auf den Start der Vorklimatisierung reagiert. Viele Autos starten bereits sofort, dort ändert sich nichts.",
           "ws_pause_enabled": "MB sperrt den Websocket einer Sitzung (HTTP 429), nachdem er in 18 verschiedenen Stunden genutzt wurde. Eine tägliche Pause von 7 h 05 min setzt diesen Zähler ohne neuen Login zurück. Die Pause beginnt eine Minute vor der gewählten Stunde. Während der Pause gibt es keine Live-Updates und keine Befehle; die Daten werden alle 3 Minuten per REST aktualisiert.",
-          "ws_pause_start_hour": "Stunde, zu der die tägliche Pause von 7 h 05 min beginnt (eine Minute früher)."
+          "ws_pause_start_hour": "Stunde, zu der die tägliche Pause von 7 h 05 min beginnt (eine Minute früher).",
+          "report_unknown_data": "Zeigt unter Einstellungen → System → Reparaturen eine Meldung, wenn dein Auto Daten sendet, die diese Integration noch nicht kennt. Sie enthält einen Bericht, den du prüfen und über GitHub an die Entwickler senden kannst. Es wird nichts automatisch gesendet."
         }
       }
     }
@@ -116,8 +157,8 @@
       "description": "Befehl zum Konfigurieren der Standheizung. Es ist möglich, drei Tageszeiten zu definieren und eine aktive Zeit auszuwählen.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "time_selection": {
           "name": "Zeit Auswahl",
@@ -142,8 +183,8 @@
       "description": "Startet die Standheizung eines Fahrzeugs (VIN)",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         }
       }
     },
@@ -152,8 +193,8 @@
       "description": "Stoppt die Standheizung eines Fahrzeugs (VIN)",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         }
       }
     },
@@ -162,8 +203,8 @@
       "description": "Konfiguriert den maximalen Ladezustand der HV-Batterie für ein Fahrzeug (VIN).",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "max_soc": {
           "name": "Max Soc",
@@ -180,11 +221,11 @@
       "description": "Beendet den laufenden Ladevorgang und entriegelt die Ladekupplung eines Fahrzeugs (VIN). PIN-Einrichtung erforderlich.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "pin": {
-          "name": "Pin",
+          "name": "PIN",
           "description": "Sicherheits-PIN, erforderlich wenn nicht in den Einstellungen gespeichert"
         }
       }
@@ -194,8 +235,8 @@
       "description": "Befehl zum Auswählen des Ladeprogramms.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "charge_program": {
           "name": "Ladeprogramm",
@@ -212,11 +253,11 @@
       "description": "Entriegelt ein Fahrzeug (VIN). PIN-Einrichtung erforderlich.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "pin": {
-          "name": "Pin",
+          "name": "PIN",
           "description": "Sicherheits-PIN, erforderlich wenn nicht in den Einstellungen gespeichert"
         }
       }
@@ -226,8 +267,8 @@
       "description": "Verriegelt ein Fahrzeug (VIN)",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         }
       }
     },
@@ -236,8 +277,8 @@
       "description": "Lädt App-Bilder in den Ressourcenordner des Components herunter.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         }
       }
     },
@@ -246,11 +287,11 @@
       "description": "Startet den Motor eines Fahrzeugs (VIN). PIN-Einrichtung erforderlich.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "pin": {
-          "name": "Pin",
+          "name": "PIN",
           "description": "Sicherheits-PIN, erforderlich wenn nicht in den Einstellungen gespeichert"
         }
       }
@@ -260,8 +301,8 @@
       "description": "Stoppt den Motor eines Fahrzeugs (VIN). PIN-Einrichtung erforderlich.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         }
       }
     },
@@ -270,8 +311,8 @@
       "description": "Startet die HV-Batterie-Konditionierung eines Fahrzeugs (VIN).",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         }
       }
     },
@@ -280,8 +321,8 @@
       "description": "Stoppt die HV-Batterie-Konditionierung eines Fahrzeugs (VIN).",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         }
       }
     },
@@ -290,8 +331,8 @@
       "description": "Sendet Sitzkonfigurationsbefehl für Vorklimatisierung an ein Fahrzeug (VIN).",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "front_left": {
           "name": "Vorne links",
@@ -316,8 +357,8 @@
       "description": "Startet die Vorklimatisierung eines Fahrzeugs (VIN).",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "type": {
           "name": "Typ",
@@ -330,8 +371,8 @@
       "description": "Startet die Vorklimatisierung mit gegebener Abfahrtszeit.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "time": {
           "name": "Zeit",
@@ -344,8 +385,8 @@
       "description": "Stoppt die Vorklimatisierung eines Fahrzeugs (VIN).",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         }
       }
     },
@@ -354,8 +395,8 @@
       "description": "Stoppt konfigurierte Vorklimatisierung mit Abfahrtszeit.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         }
       }
     },
@@ -364,8 +405,8 @@
       "description": "Konfiguriert den Abfahrtszeit-Modus der Vorklimatisierung. Verwende Modus 0 (Deaktiviert) um die geplante Abfahrts-Vorklimatisierung abzubrechen.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "departure_time_mode": {
           "name": "Abfahrtszeit-Modus",
@@ -377,13 +418,33 @@
         }
       }
     },
+    "exterior_monitoring_take_picture": {
+      "name": "Außenaufnahme machen",
+      "description": "Macht ein Bild der Umgebung eines Fahrzeugs (VIN). Das Bild ist nur in der Mercedes-Benz App verfügbar. Alle 5 Minuten und zweimal pro Stunde möglich.",
+      "fields": {
+        "vin": {
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
+        }
+      }
+    },
+    "interior_monitoring_take_picture": {
+      "name": "Innenaufnahme machen",
+      "description": "Macht ein Bild des Innenraums eines Fahrzeugs (VIN). Das Bild ist nur in der Mercedes-Benz App verfügbar. Alle 5 Minuten und zweimal pro Stunde möglich.",
+      "fields": {
+        "vin": {
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
+        }
+      }
+    },
     "sigpos_start": {
       "name": "Signalposition starten",
       "description": "Startet Licht- und/oder Signalhorn eines Fahrzeugs (VIN). Welche Signalarten ein Fahrzeug annimmt, meldet die Command-Capability SIGPOS_TYPE.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "sigpos_type": {
           "name": "Signalart",
@@ -404,11 +465,11 @@
       "description": "Öffnet das Schiebedach eines Fahrzeugs (VIN). PIN-Einrichtung erforderlich.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "pin": {
-          "name": "Pin",
+          "name": "PIN",
           "description": "Sicherheits-PIN, erforderlich wenn nicht in den Einstellungen gespeichert"
         }
       }
@@ -418,11 +479,11 @@
       "description": "Kippt das Schiebedach eines Fahrzeugs (VIN). PIN-Einrichtung erforderlich.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "pin": {
-          "name": "Pin",
+          "name": "PIN",
           "description": "Sicherheits-PIN, erforderlich wenn nicht in den Einstellungen gespeichert"
         }
       }
@@ -432,8 +493,8 @@
       "description": "Schließt das Schiebedach eines Fahrzeugs (VIN).",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         }
       }
     },
@@ -442,12 +503,16 @@
       "description": "Konfiguriert Zieltemperaturen für Zonen in einem Fahrzeug (VIN).",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "front_left": {
           "name": "Vorne links",
           "description": "Zieltemperatur für Zone vorne links in CELSIUS."
+        },
+        "front_center": {
+          "name": "Vorne Mitte",
+          "description": "Zieltemperatur für Zone vorne Mitte in CELSIUS. (Autos mit nur einer vorderen Zone)"
         },
         "front_right": {
           "name": "Vorne rechts",
@@ -463,16 +528,40 @@
         }
       }
     },
+    "theft_alarm_stop": {
+      "name": "Diebstahlalarm stoppen",
+      "description": "Stoppt einen laufenden Diebstahlalarm eines Fahrzeugs (VIN). Die Diebstahlwarnanlage wird dadurch nicht entschärft. Keine PIN erforderlich.",
+      "fields": {
+        "vin": {
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
+        }
+      }
+    },
+    "windows_ventilate": {
+      "name": "Fenster lüften",
+      "description": "Stellt die Fenster eines Fahrzeugs (VIN) in die Lüftungsstellung. PIN-Einrichtung erforderlich.",
+      "fields": {
+        "vin": {
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
+        },
+        "pin": {
+          "name": "PIN",
+          "description": "Sicherheits-PIN, erforderlich wenn nicht in den Einstellungen gespeichert"
+        }
+      }
+    },
     "windows_open": {
       "name": "Fenster öffnen",
       "description": "Öffnet die Fenster eines Fahrzeugs (VIN). PIN-Einrichtung erforderlich.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "pin": {
-          "name": "Pin",
+          "name": "PIN",
           "description": "Sicherheits-PIN, erforderlich wenn nicht in den Einstellungen gespeichert"
         }
       }
@@ -482,8 +571,8 @@
       "description": "Schließt die Fenster eines Fahrzeugs (VIN). PIN-Einrichtung erforderlich.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         }
       }
     },
@@ -492,11 +581,11 @@
       "description": "Bewegt die Fenster eines Fahrzeugs (VIN) auf eine neue Position. PIN-Einrichtung erforderlich.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "pin": {
-          "name": "Pin",
+          "name": "PIN",
           "description": "Sicherheits-PIN, erforderlich wenn nicht in den Einstellungen gespeichert"
         },
         "front_left": {
@@ -522,8 +611,8 @@
       "description": "Sendet eine Route an das Fahrzeug. (Nur ein Standort)",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "title": {
           "name": "Titel",
@@ -556,8 +645,8 @@
       "description": "Konfiguriert Ladepausen (nur AC). Überschreibt die komplette Konfiguration für alle Slots im Fahrzeug.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "status_timer_1": {
           "name": "Status (Timer 1)",
@@ -614,8 +703,8 @@
       "description": "Legt einen Eintrag des Wochenprofils an, ändert oder löscht ihn. Das Fahrzeug ersetzt bei jedem Aufruf sein komplettes Profil, nicht genannte Einträge werden daher unverändert mitgesendet. Welche Optionen ein Fahrzeug annimmt, hängt vom Modell ab; ein nicht unterstützter Aufruf wird mit Begründung abgewiesen.",
       "fields": {
         "vin": {
-          "name": "Vin",
-          "description": "Vin/Fin des Fahrzeugs"
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
         },
         "operation": {
           "name": "Aktion",
@@ -662,23 +751,69 @@
         "name": "Ladevorgang aktiv"
       },
       "decklidstatus": {
-        "name": "Kofferraumklappe"
+        "name": "Kofferraum"
       },
       "doorlockstatusdecklid": {
-        "name": "Kofferraumklappenschloss"
+        "name": "Kofferraumverriegelung"
       },
       "vehicleonline": {
         "name": "Fahrzeug online"
       },
       "hvbatterythermalwarning": {
         "name": "Warnung Überhitzung Hochvoltbatterie"
+      },
+      "warningbrakefluid": {
+        "name": "Warnung Bremsflüssigkeit"
+      },
+      "warningwashwater": {
+        "name": "Warnung Wischwasser"
+      },
+      "parkbrakestatus": {
+        "name": "Parkbremse"
+      },
+      "preclimatestatus": {
+        "name": "Status Vorklimatisierung"
+      },
+      "windowstatusoverall": {
+        "name": "Fenster geschlossen"
+      },
+      "tirewarninglamp": {
+        "name": "Reifenwarnung"
+      },
+      "liquidrangecritical": {
+        "name": "Kraftstoffreichweite kritisch"
+      },
+      "warningcoolantlevellow": {
+        "name": "Warnung Kühlmittelstand"
+      },
+      "warningenginelight": {
+        "name": "Warnung Motorkontrollleuchte"
+      },
+      "remotestartactive": {
+        "name": "Fernstart aktiv"
+      },
+      "enginestate": {
+        "name": "Motorstatus"
+      },
+      "chargeflapacstatus": {
+        "name": "AC-Ladeklappe"
+      },
+      "theftalarmactive": {
+        "name": "Diebstahlalarm aktiv"
+      },
+      "theftsystemarmed": {
+        "name": "Diebstahlwarnanlage scharf"
+      },
+      "warningbrakeliningwear": {
+        "name": "Warnung Bremsbelagverschleiß"
       }
     },
     "sensor": {
       "chargingpowerecolimit": {
-        "name": "Ladeleistungsbegrenzung"
+        "name": "Maximale Ladeleistung"
       },
       "auxheatstatus": {
+        "name": "Status Standheizung",
         "state": {
           "0": "Inaktiv",
           "1": "Normal heizen",
@@ -690,6 +825,7 @@
         }
       },
       "chargecoupleracstatus": {
+        "name": "AC-Ladestecker",
         "state": {
           "0": "Beidseitig eingesteckt",
           "1": "Nur fahrzeugseitig eingesteckt",
@@ -699,6 +835,7 @@
         }
       },
       "chargecouplerdcstatus": {
+        "name": "DC-Ladestecker",
         "state": {
           "0": "Beidseitig eingesteckt",
           "1": "Nur fahrzeugseitig eingesteckt",
@@ -708,6 +845,7 @@
         }
       },
       "chargecoupleraclockstatus": {
+        "name": "AC-Ladesteckerverriegelung",
         "state": {
           "0": "Verriegelt",
           "1": "Entriegelt",
@@ -715,6 +853,7 @@
         }
       },
       "chargecouplerdclockstatus": {
+        "name": "DC-Ladesteckerverriegelung",
         "state": {
           "0": "Verriegelt",
           "1": "Entriegelt",
@@ -730,6 +869,7 @@
         }
       },
       "chargeflapdcstatus": {
+        "name": "DC-Ladeklappe",
         "state": {
           "0": "Offen",
           "1": "Geschlossen",
@@ -738,6 +878,7 @@
         }
       },
       "chargeflapstate": {
+        "name": "Ladeklappe",
         "state": {
           "open": "Offen",
           "closed": "Geschlossen",
@@ -746,6 +887,7 @@
         }
       },
       "chargingstatus": {
+        "name": "Ladestatus",
         "state": {
           "0": "Lädt",
           "1": "Ladevorgang beendet",
@@ -767,6 +909,7 @@
         }
       },
       "departuretimemode": {
+        "name": "Abfahrtszeitmodus",
         "state": {
           "0": "Deaktiviert",
           "1": "Täglich",
@@ -774,6 +917,7 @@
         }
       },
       "ignitionstate": {
+        "name": "Zündung",
         "state": {
           "0": "Verriegelt",
           "1": "Aus",
@@ -782,15 +926,118 @@
           "5": "Start"
         }
       },
-      "interiorprotectionsensorstatus": {
+      "remotestarttemperature": {
+        "name": "Fernstart-Temperatur"
+      },
+      "exteriormonitoringstatus": {
+        "name": "Status Außenüberwachung",
         "state": {
-          "0": "Nicht aktiv",
-          "1": "Nicht aktiv",
-          "2": "Aktiv"
+          "idle": "Bereit",
+          "wake_up": "Wacht auf",
+          "request_submitted": "Anfrage gesendet",
+          "recording": "Aufnahme läuft",
+          "announce": "Angekündigt",
+          "uploading": "Wird hochgeladen",
+          "completed": "Abgeschlossen",
+          "ae_request_denied": "Anfrage abgelehnt",
+          "ae_incapable": "Nicht möglich",
+          "ae_overruled": "Von anderer Funktion verdrängt",
+          "ae_play_protection_active": "Play Protection aktiv",
+          "ae_precondition_missing": "Voraussetzung fehlt"
+        }
+      },
+      "exteriormonitoringlastevent": {
+        "name": "Letztes Ereignis Außenüberwachung"
+      },
+      "interiormonitoringstatus": {
+        "name": "Status Innenraumüberwachung",
+        "state": {
+          "idle": "Bereit",
+          "wake_up": "Wacht auf",
+          "recording": "Aufnahme läuft",
+          "picture_taken": "Bild aufgenommen",
+          "announce": "Angekündigt",
+          "uploading": "Wird hochgeladen",
+          "completed": "Abgeschlossen",
+          "camera_broken": "Kamera defekt",
+          "pipeline_error": "Verarbeitungsfehler",
+          "memory_full": "Speicher voll",
+          "privacy_mode_active": "Privatsphäre-Modus aktiv",
+          "picture_taking_disabled": "Bildaufnahme deaktiviert",
+          "active_burstmode": "Serienaufnahme aktiv",
+          "picture_taking_interrupted": "Bildaufnahme unterbrochen"
+        }
+      },
+      "interiormonitoringlastevent": {
+        "name": "Letztes Ereignis Innenraumüberwachung"
+      },
+      "lasttheftwarning": {
+        "name": "Letzte Diebstahlwarnung"
+      },
+      "lasttheftwarningreason": {
+        "name": "Grund letzte Diebstahlwarnung",
+        "state": {
+          "no_alarm": "Kein Alarm",
+          "basis_alarm": "Basisalarm",
+          "door_front_left": "Tür vorne links",
+          "door_front_right": "Tür vorne rechts",
+          "door_rear_left": "Tür hinten links",
+          "door_rear_right": "Tür hinten rechts",
+          "hood": "Motorhaube",
+          "decklid": "Kofferraumklappe",
+          "common_alm_in": "Gemeinsamer Alarmeingang",
+          "panic": "Panikalarm",
+          "glovebox": "Handschuhfach",
+          "centerbox": "Mittelfach",
+          "rearbox": "Fach hinten",
+          "flip_window": "Klappfenster",
+          "sensor_vta": "VTA-Sensor",
+          "its": "Innenraumschutz (ITS)",
+          "its_slv": "Innenraumschutz (ITS_SLV)",
+          "tps": "Abschleppschutz (TPS)",
+          "siren": "Sirene",
+          "hold_com": "HOLD_COM",
+          "remote": "Fernbedienung",
+          "ext_its_1": "EXT_ITS_1",
+          "ext_its_2": "EXT_ITS_2",
+          "ext_its_3": "EXT_ITS_3",
+          "ext_its_4": "EXT_ITS_4",
+          "child_presence_1": "Kindererkennung 1",
+          "child_presence_2": "Kindererkennung 2",
+          "central_locking": "Zentralverriegelung",
+          "ambiguous": "Nicht eindeutig"
+        }
+      },
+      "towprotectionsensorstatus": {
+        "name": "Abschleppschutz",
+        "state": {
+          "not_active_but_selected": "Nicht aktiv, aber ausgewählt",
+          "not_active_not_selected": "Nicht aktiv, nicht ausgewählt",
+          "active": "Aktiv",
+          "processing": "Wird verarbeitet"
+        }
+      },
+      "vehicletheftalarminactivereason": {
+        "name": "Grund Diebstahlwarnanlage inaktiv",
+        "state": {
+          "no_error": "Kein Fehler",
+          "siren_com": "Keine Verbindung zur Sirene",
+          "siren_bat": "Batterie der Sirene",
+          "sensor": "Sensor"
+        }
+      },
+      "interiorprotectionsensorstatus": {
+        "name": "Innenraumschutz",
+        "state": {
+          "0": "Nicht aktiv, aber ausgewählt",
+          "1": "Nicht aktiv, nicht ausgewählt",
+          "2": "Aktiv",
+          "3": "Wird verarbeitet"
         },
         "state_attributes": {}
       },
       "lock": {
+        "name": "Status Fahrzeugverriegelung",
         "state": {
           "0": "Entriegelt",
           "1": "Intern verriegelt",
@@ -905,7 +1152,52 @@
           }
         }
       },
+      "sunroofstatusfrontblind": {
+        "name": "Status Schiebedachrollo vorne",
+        "state": {
+          "intermediate": "Zwischenposition",
+          "completely_opened": "Offen",
+          "completely_closed": "Geschlossen",
+          "opening": "Öffnet",
+          "closing": "Schließt"
+        }
+      },
+      "sunroofstatusrearblind": {
+        "name": "Status Schiebedachrollo hinten",
+        "state": {
+          "intermediate": "Zwischenposition",
+          "completely_opened": "Offen",
+          "completely_closed": "Geschlossen",
+          "opening": "Öffnet",
+          "closing": "Schließt"
+        }
+      },
+      "windowstatusrearblind": {
+        "name": "Status Fensterrollo Heckscheibe",
+        "state": {
+          "intermediate": "Zwischenposition",
+          "completely_opened": "Offen",
+          "completely_closed": "Geschlossen"
+        }
+      },
+      "windowstatusrearleftblind": {
+        "name": "Status Fensterrollo hinten links",
+        "state": {
+          "intermediate": "Zwischenposition",
+          "completely_opened": "Offen",
+          "completely_closed": "Geschlossen"
+        }
+      },
+      "windowstatusrearrightblind": {
+        "name": "Status Fensterrollo hinten rechts",
+        "state": {
+          "intermediate": "Zwischenposition",
+          "completely_opened": "Offen",
+          "completely_closed": "Geschlossen"
+        }
+      },
       "sunroofstatus": {
+        "name": "Schiebedach",
         "state": {
           "0": "Geschlossen",
           "1": "Offen",
@@ -924,6 +1216,7 @@
         "state_attributes": {}
       },
       "starterbatterystate": {
+        "name": "12 V Batterie",
         "state": {
           "0": "Grün",
           "1": "Gelb",
@@ -933,6 +1226,7 @@
         }
       },
       "tcuconnectionstatelowchannel": {
+        "name": "Fahrzeugverbindung",
         "state": {
           "0": "Unbekannt",
           "1": "Verbunden",
@@ -942,6 +1236,7 @@
         }
       },
       "tirewarningsrdk": {
+        "name": "Reifendruckkontrolle",
         "state": {
           "0": "Keine Warnung",
           "1": "Leichte Warnung",
@@ -950,14 +1245,26 @@
         }
       },
       "selectedchargeprogram": {
+        "name": "Ladeprogramm",
         "state": {
           "0": "Standard",
+          "1": "Sofort",
           "2": "Zuhause",
           "3": "Arbeit",
-          "4": "Nicht unterstützt"
+          "4": "AC/DC Standard",
+          "5": "AC/DC Standard mit Reichweitenassistent",
+          "6": "V2X CHAdeMO",
+          "7": "V2X ISO 15118-20 dynamisch",
+          "8": "V2X ISO 15118-20 geplant",
+          "9": "AC/DC Gelegenheitsladen",
+          "10": "AC-Timer",
+          "11": "AC/DC ISO 15118-2 geplant",
+          "12": "AC Fernplanung",
+          "13": "Batteriekalibrierung"
         }
       },
       "windowstatusrearleft": {
+        "name": "Fensterstatus hinten links",
         "state": {
           "0": "Zwischenposition",
           "1": "Offen",
@@ -968,6 +1275,7 @@
         }
       },
       "windowstatusrearright": {
+        "name": "Fensterstatus hinten rechts",
         "state": {
           "0": "Zwischenposition",
           "1": "Offen",
@@ -978,6 +1286,7 @@
         }
       },
       "windowstatusfrontright": {
+        "name": "Fensterstatus vorne rechts",
         "state": {
           "0": "Zwischenposition",
           "1": "Offen",
@@ -988,6 +1297,7 @@
         }
       },
       "windowstatusfrontleft": {
+        "name": "Fensterstatus vorne links",
         "state": {
           "0": "Zwischenposition",
           "1": "Offen",
@@ -1037,14 +1347,239 @@
       "gainedrange": {
         "name": "Gewonnene Reichweite seit Ladebeginn"
       },
+      "hvbatteryprecondstate": {
+        "name": "Batterie-Vorkonditionierung",
+        "state": {
+          "inactive": "Inaktiv",
+          "heating_active": "Heizen",
+          "heating_successful": "Heizen abgeschlossen",
+          "heating_not_sufficient": "Heizen nicht ausreichend",
+          "heating_recommendation": "Heizen empfohlen",
+          "cooling_active": "Kühlen",
+          "cooling_successful": "Kühlen abgeschlossen",
+          "cooling_not_sufficient": "Kühlen nicht ausreichend",
+          "cooling_recommendation": "Kühlen empfohlen"
+        }
+      },
+      "hvbatteryprecondduration": {
+        "name": "Restzeit Batterie-Vorkonditionierung"
+      },
+      "hvbatteryprecondavailability": {
+        "name": "Verfügbarkeit Batterie-Vorkonditionierung",
+        "state": {
+          "not_available": "Nicht verfügbar",
+          "fully_available": "Verfügbar",
+          "temporarily_not_available_low_soc": "Vorübergehend nicht verfügbar: Ladestand niedrig",
+          "temporarily_not_available_mechatronics": "Vorübergehend nicht verfügbar: Fahrzeugtechnik",
+          "temporarily_not_available_battery_temperature": "Vorübergehend nicht verfügbar: Batterietemperatur",
+          "limited_available_low_soc": "Eingeschränkt: Ladestand niedrig",
+          "limited_available_mechatronics": "Eingeschränkt: Fahrzeugtechnik",
+          "limited_available_battery_temperature": "Eingeschränkt: Batterietemperatur"
+        }
+      },
+      "hvbatteryprecondrequeststate": {
+        "name": "Anforderung Batterie-Vorkonditionierung",
+        "state": {
+          "ok": "OK",
+          "unspecified_error": "Unbekannter Fehler",
+          "conditioning_not_necessary": "Nicht nötig",
+          "time_not_sufficient": "Zeit reicht nicht aus",
+          "battery_level_low": "Ladestand niedrig"
+        }
+      },
       "hvbatterystateofhealth": {
-        "name": "Batteriegesundheit"
+        "name": "Hochvoltbatterie-Zustand"
       },
       "serviceintervaldays": {
         "name": "Tage bis zum Service"
       },
       "serviceintervaldistance": {
         "name": "Strecke bis zum Service"
+      },
+      "soc": {
+        "name": "Ladezustand"
+      },
+      "rangeelectrickm": {
+        "name": "Elektrische Reichweite"
+      },
+      "chargingpredictionmaxsocrange": {
+        "name": "Reichweite bei maximalem Ladezustand"
+      },
+      "chargingpowerkw": {
+        "name": "Ladeleistung"
+      },
+      "endofchargetime": {
+        "name": "Ladeende"
+      },
+      "chargeinletcoupler": {
+        "name": "Ladekabel",
+        "state": {
+          "plugged": "Eingesteckt",
+          "vehicle_plugged": "Fahrzeug eingesteckt",
+          "vehicle_not_plugged": "Fahrzeug nicht eingesteckt",
+          "defect": "Defekt"
+        }
+      },
+      "chargeinletlock": {
+        "name": "Ladekabelverriegelung",
+        "state": {
+          "locked": "Verriegelt",
+          "unlocked": "Entriegelt",
+          "state_not_clear": "Zustand unklar",
+          "state_not_available": "Zustand nicht verfügbar"
+        }
+      },
+      "smartcharginglocation": {
+        "name": "Standort für intelligentes Laden"
+      },
+      "smartchargingstation": {
+        "name": "Ladestation für intelligentes Laden"
+      },
+      "smartchargingstrategy": {
+        "name": "Strategie für intelligentes Laden"
+      },
+      "odometer": {
+        "name": "Kilometerstand"
+      },
+      "distancestart": {
+        "name": "Gefahrene Strecke ab Start"
+      },
+      "distancereset": {
+        "name": "Gefahrene Strecke ab Reset"
+      },
+      "averagespeedstart": {
+        "name": "Durchschnittsgeschwindigkeit ab Start"
+      },
+      "averagespeedreset": {
+        "name": "Durchschnittsgeschwindigkeit ab Reset"
+      },
+      "electricconsumptionstart": {
+        "name": "Durchschnittsverbrauch Strom ab Start"
+      },
+      "electricconsumptionreset": {
+        "name": "Durchschnittsverbrauch Strom ab Reset"
+      },
+      "ecoscoreaccel": {
+        "name": "ECO-Bewertung Beschleunigung"
+      },
+      "ecoscoreconst": {
+        "name": "ECO-Bewertung konstante Fahrt"
+      },
+      "ecoscorefreewhl": {
+        "name": "ECO-Bewertung Ausrollen"
+      },
+      "ecoscorebonusrange": {
+        "name": "Bonusreichweite durch ECO-Fahrweise"
+      },
+      "tirepressurefrontleft": {
+        "name": "Reifendruck vorne links"
+      },
+      "tirepressurefrontright": {
+        "name": "Reifendruck vorne rechts"
+      },
+      "tirepressurerearleft": {
+        "name": "Reifendruck hinten links"
+      },
+      "tirepressurerearright": {
+        "name": "Reifendruck hinten rechts"
+      },
+      "car": {
+        "name": "Fahrzeug"
+      },
+      "last_command_type": {
+        "name": "Letzter Befehl"
+      },
+      "last_command_state": {
+        "name": "Letzter Befehl: Status",
+        "state": {
+          "initiation": "Gestartet",
+          "enqueued": "In der Warteschlange",
+          "processing": "In Bearbeitung",
+          "waiting": "Wartet",
+          "finished": "Abgeschlossen",
+          "failed": "Fehlgeschlagen",
+          "acked_by_apptwin": "Vom Server angenommen",
+          "pin_valid": "PIN gültig",
+          "wakeup_sent": "Wecksignal gesendet",
+          "waiting_wakeup": "Wartet auf das Aufwachen",
+          "waiting_sync": "Wartet auf Synchronisierung",
+          "command_sent": "Befehl gesendet"
+        }
+      },
+      "last_command_error_code": {
+        "name": "Letzter Befehl: Fehlercode"
+      },
+      "last_command_error_message": {
+        "name": "Letzter Befehl: Fehlermeldung"
+      },
+      "data_mode": {
+        "name": "Datenmodus"
+      },
+      "rcp_features": {
+        "name": "RCP-Funktionen"
+      },
+      "departuretime": {
+        "name": "Abfahrtszeit"
+      },
+      "max_soc": {
+        "name": "Maximaler Ladezustand"
+      },
+      "tanklevelpercent": {
+        "name": "Kraftstofffüllstand"
+      },
+      "gastanklevelpercent": {
+        "name": "Gasfüllstand"
+      },
+      "tankleveladblue": {
+        "name": "AdBlue-Füllstand"
+      },
+      "distancezereset": {
+        "name": "Emissionsfreie Strecke ab Reset"
+      },
+      "distancezestart": {
+        "name": "Emissionsfreie Strecke ab Start"
+      },
+      "driventimezereset": {
+        "name": "Emissionsfreie Fahrzeit ab Reset"
+      },
+      "driventimezestart": {
+        "name": "Emissionsfreie Fahrzeit ab Start"
+      },
+      "ecoscoretotal": {
+        "name": "ECO-Bewertung gesamt"
+      },
+      "liquidconsumptionstart": {
+        "name": "Durchschnittsverbrauch Kraftstoff ab Start"
+      },
+      "liquidconsumptionreset": {
+        "name": "Durchschnittsverbrauch Kraftstoff ab Reset"
+      },
+      "rangeliquid": {
+        "name": "Kraftstoffreichweite"
+      },
+      "oillevel": {
+        "name": "Ölstand"
+      },
+      "lastparkevent": {
+        "name": "Letztes Parkereignis"
+      },
+      "nextdeparturetime": {
+        "name": "Nächste Abfahrtszeit"
+      },
+      "wiperhealthpercent": {
+        "name": "Zustand Scheibenwischer"
+      },
+      "smartchargingerror": {
+        "name": "Fehler intelligentes Laden"
+      },
+      "activeweeklyprofile": {
+        "name": "Aktives Wochenprofil"
+      },
+      "geofencing_violation": {
+        "name": "Geofencing-Verletzung"
+      },
+      "rangeadblue": {
+        "name": "AdBlue-Reichweite"
       }
     },
     "switch": {
@@ -1056,6 +1591,12 @@
       }
     },
     "button": {
+      "btn_exterior_monitoring_take_picture": {
+        "name": "Außenaufnahme machen"
+      },
+      "btn_interior_monitoring_take_picture": {
+        "name": "Innenaufnahme machen"
+      },
       "btn_preheat_start_now": {
         "name": "Vorklimatisierung starten"
       },
@@ -1067,6 +1608,59 @@
       },
       "btn_sigpos_start_now": {
         "name": "Signallicht blinken"
+      },
+      "btn_theft_alarm_stop": {
+        "name": "Diebstahlalarm stoppen"
+      },
+      "btn_windows_ventilate": {
+        "name": "Fenster lüften"
+      }
+    },
+    "lock": {
+      "lock": {
+        "name": "Fahrzeugverriegelung"
+      }
+    },
+    "device_tracker": {
+      "tracker": {
+        "name": "Standort"
+      }
+    },
+    "number": {
+      "max_soc": {
+        "name": "Max. Ziel-Ladezustand"
+      }
+    },
+    "cover": {
+      "windows": {
+        "name": "Fenster"
+      },
+      "window_front_left": {
+        "name": "Fenster vorne links"
+      },
+      "window_front_right": {
+        "name": "Fenster vorne rechts"
+      },
+      "window_rear_left": {
+        "name": "Fenster hinten links"
+      },
+      "window_rear_right": {
+        "name": "Fenster hinten rechts"
+      },
+      "sunroof_blind_front": {
+        "name": "Schiebedachrollo vorne"
+      },
+      "sunroof_blind_rear": {
+        "name": "Schiebedachrollo hinten"
+      },
+      "window_blind_rear": {
+        "name": "Fensterrollo Heckscheibe"
+      },
+      "window_blind_rear_left": {
+        "name": "Fensterrollo hinten links"
+      },
+      "window_blind_rear_right": {
+        "name": "Fensterrollo hinten rechts"
       }
     }
   },
@@ -1124,6 +1718,9 @@
     },
     "command_not_available_no_reasons": {
       "message": "Das Fahrzeug {vin} akzeptiert den Befehl {command} derzeit nicht."
+    },
+    "picture_limit_reached": {
+      "message": "Die nächste Aufnahme des Fahrzeugs {vin} ist um {time} Uhr möglich. Mercedes erlaubt eine Aufnahme alle 5 Minuten und zwei pro Stunde."
     }
   }
 }

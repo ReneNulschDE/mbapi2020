@@ -15,6 +15,28 @@ from .event_log import async_get_event_log
 from .helper import LogHelper as loghelper, MBJSONEncoder
 from .ws_pause import pause_enabled, pause_start_hour
 
+# Names the user or the charging provider gave a place, as a sensor and in the raw message
+LOCATION_NAMES = (
+    "last_event_zone",
+    "smartChargingLocation",
+    "smartChargingStation",
+    "location_name",
+    "charging_station_name",
+)
+# Of no use to find an error
+NOT_NEEDED = (
+    # The look of the car, helps to recognize it
+    "line",
+    "paint",
+    "upholstery",
+    # Links to the manual, with the country and the language of the user, and to a picture
+    "userManual",
+    "indicatorImageUrl",
+    # Unreadable text for each command that is not available, different in every answer
+    "reasonDetails",
+)
+TO_REDACT = (*JSON_EXPORT_IGNORED_KEYS, *LOCATION_NAMES, *NOT_NEEDED)
+
 
 def _mask_vin_serial(vin: str) -> str:
     """Mask the serial number (positions 12-17) of a VIN or FIN.
@@ -107,4 +129,4 @@ async def async_get_config_entry_diagnostics(
                 )
         data["cars"].append({masked_vin: _round_latitudes(json.loads(car_json))})
 
-    return async_redact_data(data, JSON_EXPORT_IGNORED_KEYS)
+    return async_redact_data(data, TO_REDACT)

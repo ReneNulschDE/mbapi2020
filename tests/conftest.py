@@ -73,7 +73,6 @@ def make_client(
     # class body or self/cls, not on a local object. The types already
     # come from Client, so they are implied.
     client.long_running_operation_active = False
-    client.ignition_states = {}
     client.account_blocked = False
     client._ws_reconnect_delay = 0
     client._region = "Europe"
@@ -99,6 +98,7 @@ def make_client(
     client.event_log = EventLog()
     client._capabilities_refresh_pending = set()
     client._vehicle_assignment_check_pending = False
+    client._picture_requests = {}
 
     # --- I/O that the parsers call but the tests do not exercise ---
     client._write_debug_output = lambda data, datatype: None  # type: ignore[method-assign]

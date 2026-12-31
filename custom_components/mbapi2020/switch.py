@@ -6,6 +6,7 @@ https://github.com/ReneNulschDE/mbapi2020/
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
 from typing import Any
@@ -19,6 +20,10 @@ from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import MercedesMeEntity, MercedesMeEntityDescription, async_setup_described_platform
 from .const import LOGGER
+
+# Home Assistant runs the commands of this platform one after another. The optimistic
+# state relies on that: it only ever belongs to a single running command
+PARALLEL_UPDATES = 1
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -34,6 +39,7 @@ SWITCH_DESCRIPTIONS: list[MercedesMeSwitchEntityDescription] = [
     MercedesMeSwitchEntityDescription(
         key="precond",
         translation_key="precond",
+        name="Pre-entry climate control",
         icon="mdi:hvac",
         is_on_fn=lambda self: self._get_car_value("precond", "precondStatus", "value", default_value=False),
         turn_on_fn=lambda self, **kwargs: self._coordinator.client.preheat_start_universal(self._vin),
@@ -45,6 +51,7 @@ SWITCH_DESCRIPTIONS: list[MercedesMeSwitchEntityDescription] = [
     MercedesMeSwitchEntityDescription(
         key="auxheat",
         translation_key="auxheat",
+        name="Auxiliary Heating",
         icon="mdi:hvac",
         is_on_fn=lambda self: self._get_car_value("auxheat", "auxheatActive", "value", default_value=False),
         turn_on_fn=lambda self, **kwargs: self._coordinator.client.auxheat_start(self._vin),
@@ -61,7 +68,7 @@ class MercedesMeSwitch(MercedesMeEntity, SwitchEntity, RestoreEntity):
         """Initialize the switch with methods for handling on/off commands."""
 
         # Initialize command tracking variables
-        self._expected_state = None  # True for on, False for off, or None
+        self._expected_state: bool | None = None
 
         super().__init__(description.key, description, vin, coordinator)
 
@@ -77,7 +84,8 @@ class MercedesMeSwitch(MercedesMeEntity, SwitchEntity, RestoreEntity):
 
     async def _async_handle_state_change(self, state: bool, **kwargs) -> None:
         """Handle changing the device state and manage confirmation duration."""
-        # Set the expected state based on the desired state
+        # The timer of the previous command must not reset the state of this one
+        self._cancel_confirmation()
         self._expected_state = state
 
         try:
@@ -87,26 +95,34 @@ class MercedesMeSwitch(MercedesMeEntity, SwitchEntity, RestoreEntity):
             else:
                 await self.entity_description.turn_off_fn(self, **kwargs)
 
-            # Reset the optimistic state unless the car confirms it in time
-            self._schedule_confirmation(self._reset_expected_state)
+            # Publish the optimistic state unless the car has already confirmed it
+            if self._expected_state is not None:
+                self._attr_is_on = state
+                self._schedule_confirmation(self._reset_expected_state)
+                self.async_write_ha_state()
 
+        except asyncio.CancelledError:
+            # A stopped script or automation cancels its running command
+            self._expected_state = None
+            self._cancel_confirmation()
+            self._mercedes_me_update()
+            raise
         except Exception as err:
             # Catches everything, so that no error leaves the switch in the expected state
             self._expected_state = None
             self._cancel_confirmation()
-            self.async_write_ha_state()
+            self._mercedes_me_update()
             if isinstance(err, HomeAssistantError):
                 raise
             raise HomeAssistantError(
                 f"Error turning {'on' if state else 'off'} '{self.entity_description.translation_key}': {err}"
             ) from err
 
-    async def _reset_expected_state(self, _):
+    async def _reset_expected_state(self, _) -> None:
         """Reset the expected state after confirmation duration and update the state."""
-        self._attr_is_on = not self._expected_state
         self._expected_state = None
         self._confirmation_handle = None
-        self.async_write_ha_state()
+        self._mercedes_me_update()
 
     def _mercedes_me_update(self) -> None:
         """Update Mercedes Me entity."""
@@ -123,6 +139,7 @@ class MercedesMeSwitch(MercedesMeEntity, SwitchEntity, RestoreEntity):
                 # Expected state reached, cancel confirmation duration
                 self._cancel_confirmation()
                 self._expected_state = None
+                self._attr_is_on = actual_state
             else:
                 # Return expected state during the confirmation duration
                 self._attr_is_on = self._expected_state

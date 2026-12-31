@@ -14,16 +14,21 @@ timestamp and the attribute not arriving at all: only the first says anything.
 from __future__ import annotations
 
 import logging
+from types import SimpleNamespace
 
 import pytest
 
 from custom_components.mbapi2020.client import Client
+from custom_components.mbapi2020.const import SENSORS
+from custom_components.mbapi2020.proto import vehicle_events_pb2
+from custom_components.mbapi2020.sensor import _create_sensor_if_eligible
 from homeassistant.const import STATE_UNKNOWN
 
 from .conftest import make_client
 from .fixtures.build import (
     SYNTH_VIN,
     build_charging_prediction_status_updates,
+    build_vep_combustion_updates,
     build_vep_endofchargetime_updates,
     roundtrip,
 )
@@ -82,14 +87,15 @@ def test_a_partial_update_without_the_attribute_keeps_the_state() -> None:
 def test_a_full_update_without_the_attribute_still_creates_the_entity() -> None:
     """A full update that mentions neither attribute means the car reports no charge end time.
 
-    The entity has to exist all the same, so a car that never sends either
-    attribute does not silently lack the sensor.
+    The entity has to exist all the same, so a car that can be charged but
+    never sends either attribute does not silently lack the sensor.
     """
     client = _client_with(
         build_charging_prediction_status_updates(full_update=True, with_prediction=False),
     )
 
     assert _end_of_charge(client).display_value == STATE_UNKNOWN
+    assert _create_sensor(client) is not None
 
 
 def test_the_legacy_attribute_wins_over_an_empty_prediction() -> None:
@@ -162,3 +168,55 @@ def test_a_valid_legacy_attribute_without_value_keeps_the_state(caplog: pytest.L
     assert (_end_of_charge(client).value.hour, _end_of_charge(client).value.minute) == (18, 30)
     assert not [record for record in caplog.records if record.levelno >= logging.WARNING]
     assert any("endofChargeTime value is None" in record.getMessage() for record in caplog.records)
+
+
+# Cars that can't be charged (issue #600)
+
+
+def _create_sensor(client: Client, key: str = "endofchargetime"):
+    """Return the sensor the integration creates for the car, None without one."""
+    coordinator = SimpleNamespace(
+        hass=None, client=client, config_entry=SimpleNamespace(options={}), last_update_success=True
+    )
+    return _create_sensor_if_eligible(key, SENSORS[key], client.cars[SYNTH_VIN], coordinator)
+
+
+def test_a_combustion_car_gets_no_sensor() -> None:
+    """A car without a battery to charge sends no charge end time, and never will."""
+    client = _vep_client_with(build_vep_combustion_updates())
+
+    assert _create_sensor(client) is None
+    assert _create_sensor(client, "soc") is None
+    assert _create_sensor(client, "tanklevelpercent") is not None
+
+
+def test_a_combustion_car_sending_vsu_gets_no_sensor() -> None:
+    """The newer message type names the status instead of numbering it."""
+    message = build_charging_prediction_status_updates(full_update=True, with_prediction=False)
+    update = message.vehicle_status_updates.vehicle_status_updates[SYNTH_VIN]
+    for attribute in (update.soc, update.rangeelectric):
+        attribute.ClearField("value")
+        attribute.metadata.status = vehicle_events_pb2.AttributeStatus.Value("VALUE_NOT_AVAILABLE")
+
+    assert _create_sensor(_client_with(message)) is None
+
+
+@pytest.mark.parametrize("attribute", ["soc", "chargingstatus"])
+@pytest.mark.parametrize("status", [0, 1, 3])
+def test_one_charging_attribute_is_enough(attribute: str, status: int) -> None:
+    """Only not available rules a car out, a value that is missing right now does not."""
+    message = build_vep_combustion_updates()
+    received = message.vepUpdates.updates[SYNTH_VIN].attributes[attribute]
+    received.timestamp = 1798313086
+    received.status = status
+
+    assert _end_of_charge(_vep_client_with(message)).display_value == STATE_UNKNOWN
+
+
+def test_the_state_of_charge_of_an_earlier_message_counts() -> None:
+    """A partial update with an empty prediction rarely repeats the state of charge."""
+    first = build_charging_prediction_status_updates(full_update=False, with_prediction=False)
+    second = build_charging_prediction_status_updates(full_update=False, predicted_end_time_seconds=None)
+    second.vehicle_status_updates.vehicle_status_updates[SYNTH_VIN].ClearField("soc")
+
+    assert _end_of_charge(_client_with(first, second)).display_value == STATE_UNKNOWN

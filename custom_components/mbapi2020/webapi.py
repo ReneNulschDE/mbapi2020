@@ -137,7 +137,7 @@ class WebApi:
 
         except ClientError as err:
             self._log_failure(kwargs.get("url", url), status=getattr(err, "status", None), error=type(err).__name__)
-            LOGGER.debug(traceback.format_exc())
+            LOGGER.debug(loghelper.Mask_VINs_in_text(traceback.format_exc()))
             if not ignore_errors:
                 raise ClientError from err
 
@@ -147,7 +147,7 @@ class WebApi:
             # malformed payload degrades to a None return rather than tearing
             # down setup. Kept broad for that reason.
             self._log_failure(kwargs.get("url", url), error=type(err).__name__)
-            LOGGER.debug(traceback.format_exc())
+            LOGGER.debug(loghelper.Mask_VINs_in_text(traceback.format_exc()))
 
     def _log_failure(self, url: str, **details: Any) -> None:
         """Add a failed request for the diagnostics report."""
@@ -170,6 +170,7 @@ class WebApi:
             error_message = f"Error requesting: {url} - {resp.status} - 0 - {error}"
 
         self._log_failure(url, status=resp.status, error_code=error_code(error_json), empty_response=not error.strip())
+        error_message = loghelper.Mask_VINs_in_text(error_message)
         LOGGER.error(error_message) if not ignore_errors else LOGGER.info(error_message)
 
     async def get_config(self):
@@ -192,18 +193,22 @@ class WebApi:
         """Get all car capabilities associated with an vin."""
         return await self._request("get", f"/v1/vehicle/{vin}/capabilities/commands")
 
+    async def get_car_services(self, vin: str):
+        """Get the services of a car with their activation status and license."""
+        return await self._request("get", f"/v1/vehicle/{vin}/services", ignore_errors=True)
+
     async def get_car_rcp_supported_settings(self, vin: str):
         """Get all supported car rcp options associated."""
         url = f"{helper.RCP_url(self._region)}/api/v1/vehicles/{vin}/settings"
 
-        LOGGER.debug("get_car_rcp_supported_settings: %s", url)
+        LOGGER.debug("get_car_rcp_supported_settings: %s", loghelper.Mask_VINs_in_text(url))
         return await self._request("get", "", url=url, rcp_headers=True)
 
     async def get_car_rcp_settings(self, vin: str, setting: str):
         """Get all rcp setting for a car."""
         url = f"{helper.RCP_url(self._region)}/api/v1/vehicles/{vin}/settings/{setting}"
 
-        LOGGER.debug("get_car_rcp_settings: %s", url)
+        LOGGER.debug("get_car_rcp_settings: %s", loghelper.Mask_VINs_in_text(url))
         return await self._request("get", "", url=url, rcp_headers=True)
 
     async def send_route_to_car(

@@ -12,7 +12,7 @@ from typing import Any
 import aiohttp
 import voluptuous as vol
 
-from custom_components.mbapi2020.car import Car, CarAttribute, RcpOptions
+from custom_components.mbapi2020.car import Car, CarAttribute, RcpOptions, parse_services
 from custom_components.mbapi2020.client import command_capability_features
 from custom_components.mbapi2020.const import (
     ATTR_MB_MANUFACTURER,
@@ -37,6 +37,7 @@ from custom_components.mbapi2020.repairs import (
     registered_vins,
 )
 from custom_components.mbapi2020.services import setup_services
+from custom_components.mbapi2020.unknown_data import async_get_unknown_data
 from custom_components.mbapi2020.ws_pause import WsPauseScheduler, pause_enabled, pause_start_hour
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
@@ -137,6 +138,19 @@ async def _setup_car(
             loghelper.Mask_VIN(vin),
         )
 
+    services = None
+    try:
+        services = await coordinator.client.webapi.get_car_services(vin)
+        hass.async_add_executor_job(
+            coordinator.client.write_debug_json_output,
+            services,
+            f"svc-{loghelper.Mask_VIN(vin)}-",
+            True,
+        )
+    except aiohttp.ClientError:
+        # Only used for the diagnostics report, the car works without them
+        LOGGER.debug("Services not available for the car with VIN %s", loghelper.Mask_VIN(vin))
+
     rcp_options = RcpOptions()
     rcp_supported = False  # await coordinator.client.webapi.is_car_rcp_supported(vin)
     LOGGER.debug("RCP supported for car %s: %s", loghelper.Mask_VIN(vin), rcp_supported)
@@ -157,6 +171,7 @@ async def _setup_car(
     current_car.app_configuration = bff_app_config
     current_car.rcp_options = rcp_options
     current_car.capabilities = capabilities
+    current_car.services = parse_services(services)
     current_car.last_message_received = int(round(time.time() * 1000))
     current_car.is_owner = car.get("isOwner")
 
@@ -239,6 +254,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry):
             coordinator.ws_pause = WsPauseScheduler(hass, coordinator, pause_start_hour(config_entry))
             coordinator.ws_pause.async_start()
 
+        await async_get_unknown_data(hass).async_load()
         hass.loop.create_task(coordinator.ws_connect())
 
     except aiohttp.ClientError as err:
@@ -280,6 +296,7 @@ async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry):
     """Unload mbapi2020 Home config entry."""
     LOGGER.debug("Start unload component.")
     unload_ok = False
+    async_get_unknown_data(hass).async_forget(config_entry.entry_id)
 
     if hass.data[DOMAIN][config_entry.entry_id].ws_pause is not None:
         hass.data[DOMAIN][config_entry.entry_id].ws_pause.async_stop()
@@ -387,7 +404,6 @@ class MercedesMeEntity(CoordinatorEntity[MBAPI2020DataUpdateCoordinator], Entity
                 CONF_ENABLE_CHINA_GCJ_02, False
             )
             self._attr_translation_key = self._internal_name.lower()
-            self._attr_name = config[scf.DISPLAY_NAME.value]
             self._name = f"{self._car.licenseplate} {config[scf.DISPLAY_NAME.value]}"
 
         self._attr_device_info = {"identifiers": {(DOMAIN, self._vin)}}
@@ -395,6 +411,13 @@ class MercedesMeEntity(CoordinatorEntity[MBAPI2020DataUpdateCoordinator], Entity
         self._attr_unique_id = slugify(f"{self._vin}_{self._internal_name}")
 
         super().__init__(coordinator)
+
+    @property
+    def suggested_object_id(self) -> str | None:
+        """Return the English name, so the entity ID does not depend on the language of Home Assistant."""
+        if isinstance(self._sensor_config, EntityDescription):
+            return self._sensor_config.name
+        return self._sensor_config[scf.DISPLAY_NAME.value]
 
     def device_retrieval_status(self):
         """Return the retrieval_status of the sensor."""
@@ -590,6 +613,7 @@ class MercedesMeEntity(CoordinatorEntity[MBAPI2020DataUpdateCoordinator], Entity
 
     async def async_will_remove_from_hass(self):
         """Entity being removed from hass."""
+        self._cancel_confirmation()
         await super().async_will_remove_from_hass()
         self._car.remove_update_callback(self.pushdata_update_callback)
 
@@ -601,12 +625,15 @@ async def async_setup_described_platform(
     descriptions: Sequence[MercedesMeEntityDescription],
     entity_cls: type[MercedesMeEntity],
     platform_name: str,
+    is_present_fn: Callable[[Car, Any], bool] | None = None,
 ) -> None:
     """Add one entity per car and description the car has the capability for.
 
-    The capability check is skipped when it is switched off in the options. An
-    entity that fails to build is logged and left out, so one bad description
-    does not abort the platform setup for the whole car.
+    The capability check is skipped when it is switched off in the options.
+    is_present_fn is asked in any case: it tells whether the car has the part
+    that the description is about. An entity that fails to build is logged and
+    left out, so one bad description does not abort the platform setup for the
+    whole car.
     """
     coordinator: MBAPI2020DataUpdateCoordinator = hass.data[DOMAIN][config_entry.entry_id]
     skip_capability_check: bool = config_entry.options.get(CONF_FT_DISABLE_CAPABILITY_CHECK, False)
@@ -618,6 +645,14 @@ async def async_setup_described_platform(
             if not skip_capability_check and not description.check_capability_fn(car):
                 LOGGER.debug(
                     "Skipping %s '%s' for VIN '%s' due to lack of required capability",
+                    platform_name,
+                    description.key,
+                    vin_masked,
+                )
+                continue
+            if is_present_fn and not is_present_fn(car, description):
+                LOGGER.debug(
+                    "Skipping %s '%s' for VIN '%s' because the car reports that it does not have it",
                     platform_name,
                     description.key,
                     vin_masked,
