@@ -502,10 +502,15 @@ class Websocket:
             try:
                 await self.component_reload_watcher.trigger()
                 await self._websocket_handler(session)
-            except client_exceptions.ClientConnectionError as cce:  # noqa: PERF203
-                self._LOGGER.error("Could not connect: %s, retry in %s seconds...", cce, retry_in)
+            except (client_exceptions.ClientConnectionError, TimeoutError) as cce:  # noqa: PERF203
+                # A single failure is common and solved by the next attempt, only repeated ones are an error
+                self._LOGGER.log(
+                    logging.ERROR if self.ws_connect_retry_counter > 0 else logging.DEBUG,
+                    "Could not connect: %s, retry in %s seconds...",
+                    str(cce) or type(cce).__name__,  # a TimeoutError has no text
+                    retry_in,
+                )
                 self._log_event("connect failed", error=type(cce).__name__, retry_in=retry_in)
-                self._LOGGER.debug(cce)
                 self.connection_state = STATE_RECONNECTING
                 await asyncio.sleep(retry_in)
                 retry_in = retry_in * 2 if retry_in < 120 else 120
