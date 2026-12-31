@@ -111,6 +111,29 @@ def build_vep_endofchargetime_updates(
     return message
 
 
+def build_vep_combustion_updates(vin: str = SYNTH_VIN, *, sequence_number: int = 1) -> vehicle_events_pb2.PushMessage:
+    """Build a full vepUpdates message of a car with a combustion engine only.
+
+    The attributes and statuses follow the recorded messages of a GLA (X156):
+    soc and rangeelectric are sent as not available, while chargingstatus,
+    endofchargetime and chargingPredictionMaxSoc are not sent at all.
+    """
+    message = vehicle_events_pb2.PushMessage()
+    message.vepUpdates.sequence_number = sequence_number
+
+    update = message.vepUpdates.updates[vin]
+    update.vin = vin
+    update.full_update = True
+    update.emit_timestamp_in_ms = _EMIT_TIMESTAMP_MS
+
+    for name, value, status in (("tanklevelpercent", 54, 0), ("soc", 0, 4), ("rangeelectric", 0, 4)):
+        attribute = update.attributes[name]
+        attribute.timestamp = _EMIT_TIMESTAMP_MS // 1000
+        attribute.int_value = value
+        attribute.status = status
+    return message
+
+
 def build_vehicle_status_updates(
     vin: str = SYNTH_VIN,
     *,
@@ -288,10 +311,11 @@ def build_charging_prediction_status_updates(
     update.fin_or_vin = vin
     update.full_update = full_update
 
-    # An unrelated attribute, so the message is never attribute-empty: the
+    # Unrelated attributes, so the message is never attribute-empty: the
     # parser discards those before any handler runs, and no real update looks
-    # like that.
+    # like that. Every car that can be charged reports its state of charge.
     update.rangeelectric.value = 263
+    update.soc.value = 69
 
     if with_prediction:
         prediction = update.charging_prediction_max_soc.value

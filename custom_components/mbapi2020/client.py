@@ -124,6 +124,9 @@ _STATE_NAMES = {
 # AttributeStatus number (1 not received, 3 invalid, 4 not available); the VSU translation in
 # vsu_helper turns "not received" into the legacy string instead.
 _ENDOFCHARGETIME_NO_VALUE_STATUSES = frozenset({1, 3, 4, "NOT_RECEIVED"})
+# Every car that can be charged reports these. A car with a combustion engine only leaves them out
+# or marks them as not available
+_CHARGEABLE_CAR_ATTRIBUTES = ("soc", "chargingstatus")
 # On the other head units the app starts a car without a precondNow state by
 # setting a departure time this far ahead.
 PRECOND_DEPARTURE_LEAD_MINUTES = 15
@@ -1273,12 +1276,18 @@ class Client:
         # - The attribute is not in this message at all. A partial update then
         #   says nothing about it and must not reset anything, so only a full
         #   update may conclude from its absence that the car is a CLA 2025 or
-        #   newer and the entity should exist with value unknown.
+        #   newer and the entity should exist with value unknown. A car with a
+        #   combustion engine only never sends the attribute either, so the car
+        #   also has to report something that shows it can be charged.
         #
         # Cars that report endofchargetime are excluded by the guard below: the
         # older models send an empty chargingPredictionMaxSoc next to a real
         # endofchargetime, and their value comes from the legacy branch.
-        if (chargingPredictionMaxSoc or not update) and not predicted_end_time:
+        if (
+            (chargingPredictionMaxSoc or not update)
+            and not predicted_end_time
+            and (hasattr(class_instance, option) or self._is_chargeable(attributes, class_instance))
+        ):
             current_car = self.cars.get(vin)
             if not attributes.get("endofchargetime") and not (
                 current_car
@@ -1388,6 +1397,18 @@ class Client:
                 traceback.format_exc(),
             )
             return None
+
+    @staticmethod
+    def _is_chargeable(attributes: dict[str, Any], class_instance) -> bool:
+        """Return whether the car reports, in this message or before, that it has a battery to charge."""
+        for name in _CHARGEABLE_CAR_ATTRIBUTES:
+            if received := attributes.get(name):
+                status = received.get("status", "VALID")
+            else:
+                status = getattr(getattr(class_instance, name, None), "retrievalstatus", None)
+            if status is not None and str(status) != "4":
+                return True
+        return False
 
     @staticmethod
     def _valid_endofchargetime_weekday(weekday_attr: dict[str, Any] | None) -> int | None:
