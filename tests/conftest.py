@@ -28,6 +28,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from custom_components.mbapi2020.client import Client  # noqa: E402
 from custom_components.mbapi2020.event_log import EventLog  # noqa: E402
+from custom_components.mbapi2020.vehicle_refresh import VehicleStatusRefresh  # noqa: E402
 
 from .fixtures.build import SYNTH_FIN, SYNTH_PLATE, SYNTH_VIN  # noqa: E402
 
@@ -99,6 +100,7 @@ def make_client(
     client._capabilities_refresh_pending = set()
     client._vehicle_assignment_check_pending = False
     client._picture_requests = {}
+    client._vehicle_refresh = VehicleStatusRefresh()
 
     # --- I/O that the parsers call but the tests do not exercise ---
     client._write_debug_output = lambda data, datatype: None  # type: ignore[method-assign]

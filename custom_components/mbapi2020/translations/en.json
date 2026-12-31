@@ -283,6 +283,16 @@
         }
       }
     },
+    "refresh_vehicle_status": {
+      "name": "Refresh vehicle status (debug)",
+      "description": "Asks the MB-server for the current vehicle status and logs the result, the duration and which values are newer than before.",
+      "fields": {
+        "vin": {
+          "name": "Vin",
+          "description": "Vin/Fin of the car"
+        }
+      }
+    },
     "engine_start": {
       "name": "Engine start",
       "description": "Start the engine of a car defined by a VIN. PIN setup required. See options dialog of the integration.",

@@ -595,6 +595,16 @@ download_images:
       selector:
         text:
 
+refresh_vehicle_status:
+  description: "Debug service: ask the MB-server for the current vehicle status and log the result."
+  fields:
+    vin:
+      description: "vin of the car"
+      example: "Wxxxxxxxxxxxxxx"
+      required: True
+      selector:
+        text:
+
 charging_break_clocktimer_configure:
   description: "Configure charging breaks (AC only)"
   fields:

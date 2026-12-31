@@ -233,6 +233,11 @@ SERVICE_WINDOWS_CLOSE = "windows_close"
 SERVICE_WINDOWS_MOVE = "windows_move"
 SERVICE_WINDOWS_VENTILATE = "windows_ventilate"
 SERVICE_DOWNLOAD_IMAGES = "download_images"
+SERVICE_REFRESH_VEHICLE_STATUS = "refresh_vehicle_status"
+REFRESH_VEHICLE_STATUS_TIMEOUT = 10
+REFRESH_VEHICLE_STATUS_COOLDOWN = 60
+# Time for the status update to arrive after the backend has reported success
+REFRESH_VEHICLE_STATUS_DATA_WAIT = 5
 SERVICE_PRECONDITIONING_CONFIGURE_SEATS = "preconditioning_configure_seats"
 SERVICE_TEMPERATURE_CONFIGURE = "temperature_configure"
 SERVICE_THEFT_ALARM_STOP = "theft_alarm_stop"

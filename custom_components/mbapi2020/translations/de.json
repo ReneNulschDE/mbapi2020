@@ -282,6 +282,16 @@
         }
       }
     },
+    "refresh_vehicle_status": {
+      "name": "Fahrzeugstatus aktualisieren (Debug)",
+      "description": "Fragt beim MB-Server den aktuellen Fahrzeugstatus an und schreibt Ergebnis, Dauer und neuere Werte ins Log.",
+      "fields": {
+        "vin": {
+          "name": "VIN",
+          "description": "VIN/FIN des Fahrzeugs"
+        }
+      }
+    },
     "engine_start": {
       "name": "Motor starten",
       "description": "Startet den Motor eines Fahrzeugs (VIN). PIN-Einrichtung erforderlich.",
