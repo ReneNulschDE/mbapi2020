@@ -21,6 +21,7 @@
     "preheat_start_departure_time": "mdi:car-seat-heater",
     "preheat_stop": "mdi:car-seat-heater",
     "preheat_stop_departure_time": "mdi:car-seat-heater",
+    "refresh_vehicle_status": "mdi:refresh",
     "sigpos_start": "mdi:bugle",
     "sunroof_open": "mdi:car-door",
     "sunroof_tilt": "mdi:car-door",

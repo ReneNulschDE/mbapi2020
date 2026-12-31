@@ -596,7 +596,7 @@ download_images:
         text:
 
 refresh_vehicle_status:
-  description: "Debug service: request an on-demand vehicle status refresh over the websocket and log state and latency."
+  description: "Debug service: ask the MB-server for the current vehicle status and log the result."
   fields:
     vin:
       description: "vin of the car"

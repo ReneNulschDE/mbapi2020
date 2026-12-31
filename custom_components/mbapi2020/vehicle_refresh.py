@@ -3,8 +3,9 @@
 The backend answers a refresh_vehicle_status request with a
 refresh_vehicle_status_update whose state walks from ACKED to SUCCESS or
 FAILURE, and pushes the fresh data as a normal vehicle_status_updates
-message afterwards. The answer carries no VIN, so an account can only
-have one refresh in flight. This module keeps that one request, the
+message. The answer carries no VIN, so an account can only have one
+refresh in flight. The app does the same: only SUCCESS, FAILURE or a
+timeout end the request, a status update of the car does not. This module keeps that one request, the
 cooldown after it, and the eligibility of a car.
 
 Lives apart from client.py so the timing decisions can be tested without
@@ -13,13 +14,14 @@ a websocket and without waiting for real seconds to pass.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 import time
 from typing import Any
 
 from homeassistant.exceptions import ServiceValidationError
 
-from .const import REFRESH_VEHICLE_STATUS_COOLDOWN, REFRESH_VEHICLE_STATUS_TIMEOUT
+from .const import REFRESH_VEHICLE_STATUS_COOLDOWN
 
 # Only a car with built-in connectivity in the master data answers a refresh
 ELIGIBLE_CONNECTIVITY = "BUILTIN"
@@ -59,18 +61,15 @@ class VehicleStatusRefresh:
         self._vin: str | None = None
         self._started: float | None = None
         self._last_request: float | None = None
+        self._result: asyncio.Future[int] | None = None
 
     def pending_vin(self) -> str | None:
-        """Return the VIN of the open request, None when there is none or it timed out."""
-        if self._vin is None or self._started is None:
-            return None
-        if self._clock() - self._started >= REFRESH_VEHICLE_STATUS_TIMEOUT:
-            return None
+        """Return the VIN of the open request, None when there is none."""
         return self._vin
 
     def elapsed(self) -> float | None:
         """Return the seconds since the open request was sent, None when there is none."""
-        if self.pending_vin() is None:
+        if self._started is None:
             return None
         return self._clock() - self._started
 
@@ -88,42 +87,27 @@ class VehicleStatusRefresh:
                     f"Another refresh is possible {REFRESH_VEHICLE_STATUS_COOLDOWN} seconds after the last one"
                 )
 
-    def start(self, vin: str) -> None:
-        """Record a request that is about to be sent."""
+    def start(self, vin: str) -> asyncio.Future[int]:
+        """Record a request that is about to be sent and return the future of its final state."""
         now = self._clock()
         self._vin = vin
         self._started = now
         self._last_request = now
+        self._result = asyncio.get_running_loop().create_future()
+        return self._result
+
+    def state_received(self, state: int) -> None:
+        """Pass a final state on to the open request. ACKED only means that the backend has accepted it."""
+        if state in (REFRESH_STATE_SUCCESS, REFRESH_STATE_FAILURE) and self._result and not self._result.done():
+            self._result.set_result(state)
 
     def abort(self) -> None:
         """Forget a request that never reached the backend, so it holds no cooldown."""
-        self._vin = None
-        self._started = None
+        self.finish()
         self._last_request = None
 
-    def finish(self) -> tuple[str, float] | None:
-        """Drop the open request and return its VIN with the seconds it took.
-
-        Returns None when there was no request, or when it already timed out.
-        """
-        vin = self.pending_vin()
-        if vin is None:
-            self._vin = None
-            self._started = None
-            return None
-        elapsed = self._clock() - self._started
+    def finish(self) -> None:
+        """Drop the open request. The cooldown goes on."""
         self._vin = None
         self._started = None
-        return vin, elapsed
-
-    def data_received(self, vin: str) -> float | None:
-        """Drop the open request when data arrives for its car and return the seconds it took.
-
-        A vehicle_status_updates message for another car leaves the request open:
-        the backend sends those for many reasons and only the one for the
-        requested car is the answer here.
-        """
-        if self.pending_vin() != vin:
-            return None
-        finished = self.finish()
-        return None if finished is None else finished[1]
+        self._result = None

@@ -71,6 +71,8 @@ from .const import (
     GEOFENCING_ANSWERS_BEFORE_BACKOFF,
     GEOFENCING_EMPTY_INTERVAL,
     GEOFENCING_REFUSED_INTERVAL,
+    REFRESH_VEHICLE_STATUS_DATA_WAIT,
+    REFRESH_VEHICLE_STATUS_TIMEOUT,
     SIGPOS_HORN_TYPES,
 )
 from .errors import MbapiError, MBAuthError
@@ -79,7 +81,7 @@ from .helper import LogHelper as loghelper
 from .oauth import Oauth
 from .repairs import assigned_vins, async_manage_vehicle_unassigned_issues
 from .unknown_data import async_check_message
-from .vehicle_refresh import REFRESH_STATE_FAILURE, VehicleStatusRefresh, refresh_eligible, refresh_state_name
+from .vehicle_refresh import REFRESH_STATE_SUCCESS, VehicleStatusRefresh, refresh_eligible, refresh_state_name
 from .vsu_enums import VSU_ENUM_VALUE_TO_INT
 from .vsu_helper import normalize_vsu_car
 from .webapi import WebApi
@@ -559,13 +561,14 @@ class Client:
             elapsed = refresh.elapsed() if refresh is not None else None
             state_name = refresh_state_name(update.state)
             LOGGER.info(
-                "refresh_vehicle_status_update state: %s, Sequence: %s, elapsed: %s",
+                "refresh_vehicle_status_update state: %s, Sequence: %s, sequence of the status update: %s, elapsed: %s",
                 state_name,
                 update.sequence_number,
+                update.sequence_number_of_vep_update,
                 f"{elapsed:.2f}s" if elapsed is not None else "n/a",
             )
-            if update.state == REFRESH_STATE_FAILURE and refresh is not None:
-                refresh.finish()
+            if refresh is not None:
+                refresh.state_received(update.state)
             ack_command = client_pb2.ClientMessage()
             ack_command.acknowledge_refresh_vehicle_status_updates.sequence_number = update.sequence_number
             return ack_command
@@ -2179,12 +2182,13 @@ class Client:
                 continue
 
             refresh = getattr(self, "_vehicle_refresh", None)
-            refresh_elapsed = refresh.data_received(vin) if refresh is not None else None
-            if refresh_elapsed is not None:
+            if refresh is not None and refresh.pending_vin() == vin:
+                # Not necessarily the answer: the car also sends updates on its own
                 LOGGER.info(
-                    "refresh_vehicle_status data received for %s after %.2fs",
+                    "Status update for %s %.2fs after the refresh request, Sequence: %s",
                     loghelper.Mask_VIN(vin),
-                    refresh_elapsed,
+                    refresh.elapsed(),
+                    data.vehicle_status_updates.sequence_number,
                 )
 
             current_car = normalize_vsu_car(vsu_car)
@@ -3844,24 +3848,65 @@ class Client:
         LOGGER.info("End %s for vin %s", command, loghelper.Mask_VIN(vin))
 
     async def refresh_vehicle_status(self, vin: str) -> None:
-        """Request an on-demand vehicle status refresh over the websocket (debug service)."""
+        """Request an on-demand vehicle status refresh over the websocket (debug service).
+
+        Waits for the result like the app does and logs which values are newer than before.
+        """
         car = self.cars.get(vin)
         if car is None:
             raise ServiceValidationError(f"Unknown vehicle VIN: {loghelper.Mask_VIN(vin)}")
         if not refresh_eligible(car.masterdata):
-            raise ServiceValidationError(
-                "On-demand vehicle status refresh requires vehicleConnectivity == 'BUILTIN'"
-            )
+            raise ServiceValidationError("On-demand vehicle status refresh requires vehicleConnectivity == 'BUILTIN'")
         self._vehicle_refresh.check()
+
         message = client_pb2.ClientMessage()
         message.refresh_vehicle_status.fin_or_vin = vin
-        self._vehicle_refresh.start(vin)
+        before = self._refresh_timestamps(car)
+        result = self._vehicle_refresh.start(vin)
         try:
-            await self.websocket.call(message.SerializeToString(), car_command=True)
-        except Exception:
-            self._vehicle_refresh.abort()
-            raise
-        LOGGER.info("Sent refresh_vehicle_status for vin %s", loghelper.Mask_VIN(vin))
+            try:
+                await self.websocket.call(message.SerializeToString(), car_command=True)
+            except Exception:
+                self._vehicle_refresh.abort()
+                raise
+            LOGGER.info("Sent refresh_vehicle_status for vin %s", loghelper.Mask_VIN(vin))
+
+            try:
+                async with asyncio.timeout(REFRESH_VEHICLE_STATUS_TIMEOUT):
+                    outcome = refresh_state_name(state := await result)
+            except TimeoutError:
+                state, outcome = None, "TIMEOUT"
+            if state == REFRESH_STATE_SUCCESS:
+                # The answer has no values, they arrive as a normal status update
+                await asyncio.sleep(REFRESH_VEHICLE_STATUS_DATA_WAIT)
+        finally:
+            self._vehicle_refresh.finish()
+
+        after = self._refresh_timestamps(car)
+        LOGGER.info(
+            "refresh_vehicle_status result for vin %s: %s, time of the values: %s",
+            loghelper.Mask_VIN(vin),
+            outcome,
+            ", ".join(
+                f"{name} {before[name]} -> {after[name]}" if before[name] != after[name] else f"{name} {after[name]}"
+                for name in after
+            ),
+        )
+        if state != REFRESH_STATE_SUCCESS:
+            raise HomeAssistantError(f"The vehicle status could not be refreshed: {outcome}")
+
+    @staticmethod
+    def _refresh_timestamps(car: Car) -> dict[str, str | None]:
+        """Return when the car measured a few values, to see whether a refresh brought newer ones."""
+        times: dict[str, str | None] = {}
+        for name, group, attribute in (
+            ("position", "location", "positionLat"),
+            ("odometer", "odometer", "odo"),
+            ("state of charge", "electric", "soc"),
+        ):
+            timestamp = getattr(getattr(getattr(car, group, None), attribute, None), "timestamp", None)
+            times[name] = dt_util.utc_from_timestamp(int(timestamp)).isoformat() if timestamp else None
+        return times
 
     async def execute_car_command(self, message):
         """Execute a car command."""

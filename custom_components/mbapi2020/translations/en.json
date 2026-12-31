@@ -285,7 +285,7 @@
     },
     "refresh_vehicle_status": {
       "name": "Refresh vehicle status (debug)",
-      "description": "Requests an on-demand vehicle status refresh over the websocket and logs the returned state and response latency.",
+      "description": "Asks the MB-server for the current vehicle status and logs the result, the duration and which values are newer than before.",
       "fields": {
         "vin": {
           "name": "Vin",
