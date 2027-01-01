@@ -79,6 +79,7 @@ from .errors import MbapiError, MBAuthError
 from .event_log import COMMANDS, CONNECTION, EventLog, async_get_event_log
 from .helper import LogHelper as loghelper
 from .oauth import Oauth
+from .pictures import PictureFetcher, PictureType
 from .repairs import assigned_vins, async_manage_vehicle_unassigned_issues
 from .unknown_data import async_check_message
 from .vehicle_refresh import REFRESH_STATE_SUCCESS, VehicleStatusRefresh, refresh_eligible, refresh_state_name
@@ -235,6 +236,11 @@ IGNITION_ON_MAX_SILENCE_SECONDS = 15 * 60
 PICTURE_MIN_INTERVAL = dt.timedelta(minutes=5)
 PICTURE_LIMIT_COUNT = 2
 PICTURE_LIMIT_PERIOD = dt.timedelta(hours=1)
+
+PICTURE_TYPES = {
+    "exterior_monitoring_take_picture": PictureType.EXTERIOR,
+    "interior_monitoring_take_picture": PictureType.INTERIOR,
+}
 
 
 def command_capability_features(capabilities: dict[str, Any] | None) -> dict[str, bool]:
@@ -400,6 +406,8 @@ class Client:
         # VINs with a capabilities refresh scheduled but not yet run
         self._capabilities_refresh_pending: set[str] = set()
         self._vehicle_assignment_check_pending: bool = False
+        # Fetches the pictures, None while the option for it is off
+        self.pictures: PictureFetcher | None = None
         # Times of the sent picture commands by VIN and command, see _check_picture_limit
         self._picture_requests: dict[tuple[str, str], list[datetime]] = {}
         self._vehicle_refresh = VehicleStatusRefresh()
@@ -3201,7 +3209,12 @@ class Client:
         # Counted before it is sent, so a second call can't slip through in the meantime
         requests.append(now)
         try:
-            await self.execute_car_command(message)
+            if self.pictures is None:
+                await self.execute_car_command(message)
+            else:
+                await self.pictures.async_take_picture(
+                    vin, PICTURE_TYPES[command], lambda: self.execute_car_command(message)
+                )
         except HomeAssistantError:
             requests.remove(now)
             raise

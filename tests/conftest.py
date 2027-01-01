@@ -99,6 +99,7 @@ def make_client(
     client.event_log = EventLog()
     client._capabilities_refresh_pending = set()
     client._vehicle_assignment_check_pending = False
+    client.pictures = None
     client._picture_requests = {}
     client._vehicle_refresh = VehicleStatusRefresh()
 

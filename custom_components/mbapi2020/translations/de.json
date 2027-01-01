@@ -120,7 +120,8 @@
           "overwrite_cap_precondnow": "Exp: Capability precondnow überschreiben (auf true setzen)",
           "ws_pause_enabled": "Tägliche Websocket-Pause (in China standardmäßig an)",
           "ws_pause_start_hour": "Beginn der täglichen Websocket-Pause (Ortszeit)",
-          "report_unknown_data": "Neue Daten des Autos melden"
+          "report_unknown_data": "Neue Daten des Autos melden",
+          "fetch_pictures": "Bilder des Autos anzeigen"
         },
         "description": "Konfiguriere deine Optionen. Einige Änderungen erfordern einen Neustart von Home Assistant.",
         "title": "Mercedes ME 2020 Optionen",
@@ -134,7 +135,8 @@
           "overwrite_cap_precondnow": "Startet die Vorklimatisierung sofort statt über eine Abfahrtszeit in 15 Minuten. Nur einschalten, wenn dein Auto nicht auf den Start der Vorklimatisierung reagiert. Viele Autos starten bereits sofort, dort ändert sich nichts.",
           "ws_pause_enabled": "MB sperrt den Websocket einer Sitzung (HTTP 429), nachdem er in 18 verschiedenen Stunden genutzt wurde. Eine tägliche Pause von 7 h 05 min setzt diesen Zähler ohne neuen Login zurück. Die Pause beginnt eine Minute vor der gewählten Stunde. Während der Pause gibt es keine Live-Updates und keine Befehle; die Daten werden alle 3 Minuten per REST aktualisiert.",
           "ws_pause_start_hour": "Stunde, zu der die tägliche Pause von 7 h 05 min beginnt (eine Minute früher).",
-          "report_unknown_data": "Zeigt unter Einstellungen → System → Reparaturen eine Meldung, wenn dein Auto Daten sendet, die diese Integration noch nicht kennt. Sie enthält einen Bericht, den du prüfen und über GitHub an die Entwickler senden kannst. Es wird nichts automatisch gesendet."
+          "report_unknown_data": "Zeigt unter Einstellungen → System → Reparaturen eine Meldung, wenn dein Auto Daten sendet, die diese Integration noch nicht kennt. Sie enthält einen Bericht, den du prüfen und über GitHub an die Entwickler senden kannst. Es wird nichts automatisch gesendet.",
+          "fetch_pictures": "Zeigt die hier angeforderten Bilder in Home Assistant an, benötigt Mercedes-Benz GUARD 360°. Das Auto kann seine Bilder nur für ein Gerät verschlüsseln. Die Integration nimmt deshalb pro Bild für etwa eine Minute den Platz deines Handys ein und gibt ihn danach zurück. Hier angeforderte Bilder sind in der Mercedes-Benz App nicht lesbar, dort angeforderte Bilder nicht hier. Ein neues Bild entfernt außerdem das vorherige derselben Art aus der App."
         }
       }
     }
@@ -1688,6 +1690,23 @@
       "window_blind_rear_right": {
         "name": "Fensterrollo hinten rechts"
       }
+    },
+    "image": {
+      "interior_picture": {
+        "name": "Innenraumbild"
+      },
+      "exterior_picture_front": {
+        "name": "Außenbild vorne"
+      },
+      "exterior_picture_right": {
+        "name": "Außenbild rechts"
+      },
+      "exterior_picture_rear": {
+        "name": "Außenbild hinten"
+      },
+      "exterior_picture_left": {
+        "name": "Außenbild links"
+      }
     }
   },
   "selector": {
@@ -1747,6 +1766,9 @@
     },
     "picture_limit_reached": {
       "message": "Die nächste Aufnahme des Fahrzeugs {vin} ist um {time} Uhr möglich. Mercedes erlaubt eine Aufnahme alle 5 Minuten und zwei pro Stunde."
+    },
+    "picture_key_failed": {
+      "message": "Das Bild wurde nicht angefordert, da Mercedes den Schlüssel dafür nicht angenommen hat: {error}"
     }
   }
 }

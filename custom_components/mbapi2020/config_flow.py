@@ -27,6 +27,7 @@ from .const import (
     CONF_DELETE_AUTH_FILE,
     CONF_ENABLE_CHINA_GCJ_02,
     CONF_EXCLUDED_CARS,
+    CONF_FETCH_PICTURES,
     CONF_FT_DISABLE_CAPABILITY_CHECK,
     CONF_OVERWRITE_PRECONDNOW,
     CONF_PIN,
@@ -412,6 +413,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         enable_china_gcj_02 = self.options.get(CONF_ENABLE_CHINA_GCJ_02, False)
         overwrite_cap_precondnow = self.options.get(CONF_OVERWRITE_PRECONDNOW, False)
         report_unknown_data = self.options.get(CONF_REPORT_UNKNOWN_DATA, False)
+        fetch_pictures = self.options.get(CONF_FETCH_PICTURES, False)
         ws_pause_enabled = pause_enabled(self.config_entry)
         ws_pause_start = str(pause_start_hour(self.config_entry))
         ws_pause_hours = SelectSelector(
@@ -433,6 +435,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                     vol.Optional(CONF_ENABLE_CHINA_GCJ_02, default=enable_china_gcj_02): bool,
                     vol.Optional(CONF_OVERWRITE_PRECONDNOW, default=overwrite_cap_precondnow): bool,
                     vol.Optional(CONF_REPORT_UNKNOWN_DATA, default=report_unknown_data): bool,
+                    vol.Optional(CONF_FETCH_PICTURES, default=fetch_pictures): bool,
                     vol.Optional(CONF_WS_PAUSE_ENABLED, default=ws_pause_enabled): bool,
                     vol.Optional(CONF_WS_PAUSE_START_HOUR, default=ws_pause_start): ws_pause_hours,
                 }
