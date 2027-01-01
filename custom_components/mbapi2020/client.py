@@ -883,6 +883,11 @@ class Client:
     def _get_car_values_handle_max_soc(
         self, car_detail, class_instance, option, update, vin: str, use_last_full_message: bool = False
     ):
+        # A car without charge programs (EQC, EQV, MB.OS cars) reports one target for the car in maxSoc.
+        # chargePrograms is parsed before max_soc and keeps its value, so this also works for partial updates.
+        if not self._get_car_value(class_instance, "chargePrograms", "value", None):
+            return self._get_car_values_handle_generic(car_detail, class_instance, "maxSoc", update, vin)
+
         # Handle the case when the selected charge program changed but chargePrograms is not available in the update message.
         if not use_last_full_message:
             attributes = car_detail.get("attributes", {})
