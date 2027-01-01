@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import (
@@ -39,6 +41,7 @@ from .const import (
     SERVICE_PREHEAT_STOP,
     SERVICE_PREHEAT_STOP_DEPARTURE_TIME,
     SERVICE_REFRESH_VEHICLE_STATUS,
+    SERVICE_REFRESH_VEHICLE_STATUS_SCHEMA,
     SERVICE_SEND_ROUTE,
     SERVICE_SEND_ROUTE_SCHEMA,
     SERVICE_SIGPOS_START,
@@ -87,6 +90,28 @@ def resolve_config_entry_id(domain, vin: str):
     raise ServiceValidationError(
         "Given VIN/FIN is not managed by any coordinator or excluded in the integration options."
     )
+
+
+async def refresh_all_accounts(domain) -> None:
+    """Refresh the vehicle status of all cars, the accounts at the same time and their cars one by one."""
+    clients = [
+        coordinator.client
+        for coordinator in domain.values()
+        if isinstance(coordinator, DataUpdateCoordinator) and coordinator.client and coordinator.client.cars
+    ]
+    if not clients:
+        raise ServiceValidationError("There is no car to refresh")
+
+    failures: list[str] = []
+    for result in await asyncio.gather(*(client.refresh_all_vehicles() for client in clients), return_exceptions=True):
+        if isinstance(result, HomeAssistantError):
+            failures.append(str(result))
+        elif isinstance(result, BaseException):
+            raise result
+        else:
+            failures.extend(result)
+    if failures:
+        raise HomeAssistantError("Not every vehicle status could be refreshed: " + "; ".join(failures))
 
 
 # The 30 nested service handlers below each count as a decision point in this
@@ -315,6 +340,9 @@ def setup_services(hass: HomeAssistant) -> None:  # noqa: C901
         await domain[_get_config_entryid(call.data.get(CONF_VIN))].client.download_images(call.data.get(CONF_VIN))
 
     async def refresh_vehicle_status(call) -> None:
+        if not call.data.get(CONF_VIN):
+            await refresh_all_accounts(domain)
+            return
         await domain[_get_config_entryid(call.data.get(CONF_VIN))].client.refresh_vehicle_status(
             call.data.get(CONF_VIN)
         )
@@ -348,7 +376,7 @@ def setup_services(hass: HomeAssistant) -> None:  # noqa: C901
         (SERVICE_DOORS_LOCK_URL, doors_lock, SERVICE_VIN_SCHEMA),
         (SERVICE_DOORS_UNLOCK_URL, doors_unlock, SERVICE_VIN_PIN_SCHEMA),
         (SERVICE_DOWNLOAD_IMAGES, download_images, SERVICE_VIN_SCHEMA),
-        (SERVICE_REFRESH_VEHICLE_STATUS, refresh_vehicle_status, SERVICE_VIN_SCHEMA),
+        (SERVICE_REFRESH_VEHICLE_STATUS, refresh_vehicle_status, SERVICE_REFRESH_VEHICLE_STATUS_SCHEMA),
         (SERVICE_ENGINE_START, engine_start, SERVICE_VIN_PIN_SCHEMA),
         (SERVICE_ENGINE_STOP, engine_stop, SERVICE_VIN_SCHEMA),
         (SERVICE_EXTERIOR_MONITORING_TAKE_PICTURE, exterior_monitoring_take_picture, SERVICE_VIN_SCHEMA),

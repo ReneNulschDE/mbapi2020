@@ -626,6 +626,7 @@ Some services require that the security PIN is created in your mobile Android/IO
 
 - refresh_vehicle_status:
   Debug service: ask the MB-server for the current status of a car defined by a vin, like pull to refresh in the app.
+  Without a vin it does so for all cars of all accounts, one after the other per account.
 
   - The result is written to the log with the level info, together with the time of the position, the odometer and the state of charge before and after.
   - It fails if the server reports a failure or does not answer within 10 seconds. The next request is possible after 60 seconds.

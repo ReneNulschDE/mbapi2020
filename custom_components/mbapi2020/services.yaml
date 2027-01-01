@@ -596,12 +596,12 @@ download_images:
         text:
 
 refresh_vehicle_status:
-  description: "Debug service: ask the MB-server for the current vehicle status and log the result."
+  description: "Debug service: ask the MB-server for the current vehicle status and log the result. Without a vin for all cars."
   fields:
     vin:
-      description: "vin of the car"
+      description: "vin of the car, leave it empty for all cars of all accounts"
       example: "Wxxxxxxxxxxxxxx"
-      required: True
+      required: False
       selector:
         text:
 

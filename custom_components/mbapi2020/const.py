@@ -348,6 +348,7 @@ SERVICE_SIGPOS_START_SCHEMA = vol.Schema(
     }
 )
 SERVICE_VIN_SCHEMA = vol.Schema({vol.Required(CONF_VIN): cv.string})
+SERVICE_REFRESH_VEHICLE_STATUS_SCHEMA = vol.Schema({vol.Optional(CONF_VIN): cv.string})
 SERVICE_VIN_PIN_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_VIN): cv.string,
