@@ -19,7 +19,7 @@ import tempfile
 import time
 from types import MappingProxyType
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 import warnings
 
 
@@ -52,6 +52,7 @@ warnings.showwarning = _python_warning
 from custom_components.mbapi2020 import app_version, coordinator, oauth, webapi, websocket  # noqa: E402
 from custom_components.mbapi2020.const import (  # noqa: E402
     BUTTONS,
+    CONF_FETCH_PICTURES,
     DOMAIN,
     LOCKS,
     SENSORS,
@@ -166,6 +167,7 @@ async def _start(config_dir: str) -> core.HomeAssistant:
         *(registry.async_load(hass) for registry in REGISTRIES), hass.config_entries.async_initialize()
     )
     hass.config.components.add("http")
+    hass.http = Mock()
     hass.set_state(core.CoreState.running)
     return hass
 
@@ -180,7 +182,7 @@ def _entry() -> config_entries.ConfigEntry:
         "data": {"region": "Europe", "username": "user", "token": {"expires_at": time.time() + 9999}},
         "source": "user",
         "unique_id": "test",
-        "options": {},
+        "options": {CONF_FETCH_PICTURES: True},
         "discovery_keys": MappingProxyType({}),
         "subentries_data": None,
     }

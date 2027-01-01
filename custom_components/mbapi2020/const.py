@@ -34,6 +34,7 @@ MERCEDESME_COMPONENTS = [
     Platform.BUTTON,
     Platform.COVER,
     Platform.DEVICE_TRACKER,
+    Platform.IMAGE,
     Platform.NUMBER,
     Platform.SWITCH,
 ]
@@ -60,6 +61,7 @@ CONF_ACCESS_TOKEN = "access_token"
 CONF_REFRESH_TOKEN = "refresh_token"
 CONF_OVERWRITE_PRECONDNOW = "overwrite_cap_precondnow"
 CONF_REPORT_UNKNOWN_DATA = "report_unknown_data"
+CONF_FETCH_PICTURES = "fetch_pictures"
 CONF_WS_PAUSE_ENABLED = "ws_pause_enabled"
 CONF_WS_PAUSE_START_HOUR = "ws_pause_start_hour"
 

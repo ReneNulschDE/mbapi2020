@@ -30,6 +30,7 @@ from custom_components.mbapi2020.const import (
 from custom_components.mbapi2020.coordinator import MBAPI2020DataUpdateCoordinator
 from custom_components.mbapi2020.errors import MBAuthTemporaryError, WebsocketError
 from custom_components.mbapi2020.helper import LogHelper as loghelper
+from custom_components.mbapi2020.pictures import PictureFetcher, async_remove_keys
 from custom_components.mbapi2020.repairs import (
     assigned_vins,
     async_delete_vehicle_unassigned_issue,
@@ -254,6 +255,15 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry):
             coordinator.ws_pause = WsPauseScheduler(hass, coordinator, pause_start_hour(config_entry))
             coordinator.ws_pause.async_start()
 
+        pictures = PictureFetcher(hass, config_entry, coordinator.client.webapi)
+        await pictures.async_setup()
+        if pictures.enabled:
+            coordinator.client.pictures = pictures
+        # Also while switched off: a key of the app may have to be put back
+        config_entry.async_create_background_task(
+            hass, pictures.async_resume(list(coordinator.client.cars)), "mbapi2020 pictures"
+        )
+
         await async_get_unknown_data(hass).async_load()
         hass.loop.create_task(coordinator.ws_connect())
 
@@ -290,6 +300,11 @@ async def config_entry_update_listener(hass: HomeAssistant, config_entry: Config
     """Update listener, called when the config entry options are changed."""
     LOGGER.debug("Start config_entry_update async_reload")
     await hass.config_entries.async_reload(config_entry.entry_id)
+
+
+async def async_remove_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> None:
+    """Remove the keys of the pictures together with the entry."""
+    await async_remove_keys(hass, config_entry.entry_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry):

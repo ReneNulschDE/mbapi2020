@@ -93,13 +93,15 @@
           "save_files": "SOLO DEBUG: Abilita il salvataggio dei messaggi del server nella cartella messaggi",
           "overwrite_cap_precondnow": "Esp: Sovrascrivi capacità precondnow (imposta su true)",
           "ws_pause_enabled": "Pausa giornaliera del websocket (attiva per impostazione predefinita in Cina)",
-          "ws_pause_start_hour": "Inizio della pausa giornaliera del websocket (ora locale)"
+          "ws_pause_start_hour": "Inizio della pausa giornaliera del websocket (ora locale)",
+          "fetch_pictures": "Mostra le foto dell'auto"
         },
         "description": "Configura le opzioni. Alcuni cambiamenti richiedono il riavvio di Home Assistant.",
         "title": "Mercedes ME 2020 - Opzioni",
         "data_description": {
           "ws_pause_enabled": "MB blocca il websocket di una sessione (HTTP 429) dopo che è stato usato in 18 ore diverse. Una pausa giornaliera di 7 h 05 min azzera il conteggio senza un nuovo accesso. La pausa inizia un minuto prima dell'ora scelta. Durante la pausa non ci sono aggiornamenti in tempo reale né comandi; i dati vengono aggiornati tramite REST ogni 3 minuti.",
-          "ws_pause_start_hour": "Ora in cui inizia la pausa giornaliera di 7 h 05 min (inizia un minuto prima)."
+          "ws_pause_start_hour": "Ora in cui inizia la pausa giornaliera di 7 h 05 min (inizia un minuto prima).",
+          "fetch_pictures": "Mostra in Home Assistant le foto richieste da qui, richiede Mercedes-Benz GUARD 360°. L'auto può cifrare le foto per un solo dispositivo: per ogni scatto l'integrazione prende per circa un minuto il posto del telefono e poi glielo restituisce. Le foto richieste da qui non sono leggibili nell'app Mercedes-Benz, quelle richieste dall'app non sono leggibili qui. Ogni nuova foto toglie anche dall'app la precedente dello stesso tipo."
         }
       }
     }
@@ -1071,6 +1073,23 @@
       },
       "btn_windows_ventilate": {
         "name": "Ventila finestrini"
+      }
+    },
+    "image": {
+      "interior_picture": {
+        "name": "Foto interni"
+      },
+      "exterior_picture_front": {
+        "name": "Foto esterna anteriore"
+      },
+      "exterior_picture_right": {
+        "name": "Foto esterna destra"
+      },
+      "exterior_picture_rear": {
+        "name": "Foto esterna posteriore"
+      },
+      "exterior_picture_left": {
+        "name": "Foto esterna sinistra"
       }
     }
   },

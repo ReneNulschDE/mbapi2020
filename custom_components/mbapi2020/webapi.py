@@ -8,7 +8,7 @@ import traceback
 from typing import Any
 import uuid
 
-from aiohttp import ClientSession
+from aiohttp import ClientSession, ClientTimeout
 from aiohttp.client_exceptions import ClientError
 import google.protobuf.message
 
@@ -286,6 +286,39 @@ class WebApi:
         """Download the car images and store it to the components ressource folder."""
         url = f"/v1/vehicle/{vin}/topviewimage"
         return await self._request("get", url, rcp_headers=False, ignore_errors=False, return_as_json=False)
+
+    async def get_picture_key(self, vin: str):
+        """Get the public key the car encrypts its monitoring pictures for."""
+        return await self._request("get", f"/v1/vehicle/{vin}/ugss/publickey", raise_for_status=True)
+
+    async def set_picture_key(self, vin: str, public_key: str):
+        """Set the public key the car encrypts its monitoring pictures for."""
+        return await self._request(
+            "post",
+            f"/v1/vehicle/{vin}/ugss/publickey",
+            return_as_json=False,
+            raise_for_status=True,
+            data=json.dumps({"publicKey": public_key}),
+        )
+
+    async def get_monitoring_image(self, vin: str, image_type: str):
+        """Get the address and the key of the latest picture of the interior or exterior monitoring."""
+        return await self._request(
+            "get", f"/v1/vehicles/{vin}/monitoringimage?monitoringImageType={image_type}", raise_for_status=True
+        )
+
+    async def download_picture(self, url: str, timeout: ClientTimeout, max_size: int) -> bytes:
+        """Download an encrypted picture. The address is signed, so the request gets no token."""
+        if not url.startswith("https://"):
+            raise ValueError("No secure address")
+        session = async_get_clientsession(self.hass, VERIFY_SSL)
+        async with session.get(url, timeout=timeout, proxy=SYSTEM_PROXY, raise_for_status=True) as resp:
+            data = bytearray()
+            async for chunk in resp.content.iter_chunked(65536):
+                data += chunk
+                if len(data) > max_size:
+                    raise ValueError("The file is too large")
+            return bytes(data)
 
     async def get_car_p2b_data_via_rest(self, vin: str):
         """Get vehicleattributes via rest.
