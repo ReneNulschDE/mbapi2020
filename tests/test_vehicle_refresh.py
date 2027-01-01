@@ -11,8 +11,9 @@ import pytest
 
 from custom_components.mbapi2020 import client as client_module
 from custom_components.mbapi2020.client import Client
-from custom_components.mbapi2020.const import REFRESH_VEHICLE_STATUS_COOLDOWN
+from custom_components.mbapi2020.const import REFRESH_VEHICLE_STATUS_COOLDOWN, SERVICE_REFRESH_VEHICLE_STATUS_SCHEMA
 from custom_components.mbapi2020.proto import client_pb2, vehicle_events_pb2
+from custom_components.mbapi2020.services import refresh_all_accounts
 from custom_components.mbapi2020.vehicle_refresh import (
     REFRESH_STATE_ACKED,
     REFRESH_STATE_FAILURE,
@@ -22,6 +23,7 @@ from custom_components.mbapi2020.vehicle_refresh import (
     refresh_state_name,
 )
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .conftest import make_client
 from .fixtures.build import SYNTH_VIN, build_vehicle_status_updates, roundtrip
@@ -109,6 +111,7 @@ def _refresh_client(monkeypatch: pytest.MonkeyPatch, *states: int, new_odometer:
         location=SimpleNamespace(positionLat=_attribute("1798700000")),
         odometer=SimpleNamespace(odo=_attribute("1798600000")),
         electric=None,
+        data_collection_mode=SimpleNamespace(value="push"),
     )
     client.cars = {SYNTH_VIN: car}
 
@@ -199,3 +202,71 @@ def test_status_update_does_not_end_the_request(caplog: pytest.LogCaptureFixture
     asyncio.run(run())
     assert "0.00s after the refresh request, Sequence: 7" in caplog.text
     assert SYNTH_VIN not in caplog.text
+
+
+def _all_client(monkeypatch: pytest.MonkeyPatch, states: dict[str, int], **options) -> tuple[Client, list[str]]:
+    """Return a client with one car per entry of states and the list of the requested VINs."""
+    monkeypatch.setattr(client_module, "REFRESH_VEHICLE_STATUS_TIMEOUT", 0.05)
+    monkeypatch.setattr(client_module, "REFRESH_VEHICLE_STATUS_DATA_WAIT", 0)
+    client = make_client(**options)
+    client.cars = {
+        vin: SimpleNamespace(
+            masterdata={"vehicleConnectivity": "BUILTIN"}, data_collection_mode=SimpleNamespace(value="push")
+        )
+        for vin in states
+    }
+    requested: list[str] = []
+
+    async def answer(message: bytes, car_command: bool = False) -> None:
+        vin = client_pb2.ClientMessage.FromString(message).refresh_vehicle_status.fin_or_vin
+        requested.append(vin)
+        assert client._vehicle_refresh.pending_vin() == vin
+        client._vehicle_refresh.state_received(states[vin])
+
+    client.websocket = SimpleNamespace(call=AsyncMock(side_effect=answer))
+    return client, requested
+
+
+def _domain(*clients: Client) -> dict:
+    """Return hass.data of the integration with one coordinator per client."""
+    domain: dict = {"other": object()}
+    for number, client in enumerate(clients):
+        coordinator = DataUpdateCoordinator.__new__(DataUpdateCoordinator)
+        coordinator.client = client
+        domain[f"entry-{number}"] = coordinator
+    return domain
+
+
+def test_all_cars_of_all_accounts(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without a VIN every usable car is requested once, a failed one does not stop the others."""
+    ok, failed = REFRESH_STATE_SUCCESS, REFRESH_STATE_FAILURE
+    first, first_requested = _all_client(
+        monkeypatch,
+        {"VIN-A": failed, "VIN-B": ok, "VIN-EXCLUDED": ok, "VIN-PULL": ok, "VIN-OLD": ok},
+        excluded_cars=["VIN-EXCLUDED"],
+    )
+    first.cars["VIN-PULL"].data_collection_mode.value = "pull"
+    first.cars["VIN-OLD"].masterdata = {"vehicleConnectivity": "NONE"}
+    second, second_requested = _all_client(monkeypatch, {"VIN-C": ok})
+
+    with pytest.raises(HomeAssistantError, match="FAILURE"):
+        asyncio.run(refresh_all_accounts(_domain(first, second)))
+    assert first_requested == ["VIN-A", "VIN-B"]
+    assert second_requested == ["VIN-C"]
+
+    # The cooldown starts after the run and refuses the next one without sending
+    with pytest.raises(HomeAssistantError, match="refreshed"):
+        asyncio.run(refresh_all_accounts(_domain(first, second)))
+    assert first_requested == ["VIN-A", "VIN-B"]
+
+
+def test_all_cars_without_an_account() -> None:
+    """Without any car the service says so."""
+    with pytest.raises(ServiceValidationError, match="no car"):
+        asyncio.run(refresh_all_accounts(_domain()))
+
+
+def test_vin_is_optional() -> None:
+    """The service accepts a call with and without a VIN."""
+    assert SERVICE_REFRESH_VEHICLE_STATUS_SCHEMA({}) == {}
+    assert SERVICE_REFRESH_VEHICLE_STATUS_SCHEMA({"vin": SYNTH_VIN}) == {"vin": SYNTH_VIN}

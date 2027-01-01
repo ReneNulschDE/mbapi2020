@@ -284,11 +284,11 @@
     },
     "refresh_vehicle_status": {
       "name": "Fahrzeugstatus aktualisieren (Debug)",
-      "description": "Fragt beim MB-Server den aktuellen Fahrzeugstatus an und schreibt Ergebnis, Dauer und neuere Werte ins Log.",
+      "description": "Fragt beim MB-Server den aktuellen Fahrzeugstatus an und schreibt Ergebnis, Dauer und neuere Werte ins Log. Ohne VIN für alle Fahrzeuge.",
       "fields": {
         "vin": {
           "name": "VIN",
-          "description": "VIN/FIN des Fahrzeugs"
+          "description": "VIN/FIN des Fahrzeugs. Leer lassen für alle Fahrzeuge aller Konten."
         }
       }
     },

@@ -285,11 +285,11 @@
     },
     "refresh_vehicle_status": {
       "name": "Refresh vehicle status (debug)",
-      "description": "Asks the MB-server for the current vehicle status and logs the result, the duration and which values are newer than before.",
+      "description": "Asks the MB-server for the current vehicle status and logs the result, the duration and which values are newer than before. Without a VIN it does so for all cars.",
       "fields": {
         "vin": {
           "name": "Vin",
-          "description": "Vin/Fin of the car"
+          "description": "Vin/Fin of the car. Leave it empty for all cars of all accounts."
         }
       }
     },

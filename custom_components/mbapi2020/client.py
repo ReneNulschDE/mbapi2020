@@ -3857,12 +3857,37 @@ class Client:
 
         Waits for the result like the app does and logs which values are newer than before.
         """
+        self._vehicle_refresh.check()
+        await self._refresh_vehicle(vin)
+
+    async def refresh_all_vehicles(self) -> list[str]:
+        """Refresh the cars of the account one after the other and return a message per failed car.
+
+        The cooldown applies to the whole run, not between its cars. A failed
+        car does not stop the others.
+        """
+        self._vehicle_refresh.check()
+        failures: list[str] = []
+        for vin, car in list(self.cars.items()):
+            if vin in self.excluded_cars:
+                continue
+            if not refresh_eligible(car.masterdata) or car.data_collection_mode.value == "pull":
+                LOGGER.info("refresh_vehicle_status skipped for vin %s", loghelper.Mask_VIN(vin))
+                continue
+            try:
+                await self._refresh_vehicle(vin)
+            except HomeAssistantError as err:
+                LOGGER.info("refresh_vehicle_status failed for vin %s: %s", loghelper.Mask_VIN(vin), err)
+                failures.append(f"{loghelper.Mask_VIN(vin)}: {err}")
+        return failures
+
+    async def _refresh_vehicle(self, vin: str) -> None:
+        """Send the refresh request for one car and wait for its result."""
         car = self.cars.get(vin)
         if car is None:
             raise ServiceValidationError(f"Unknown vehicle VIN: {loghelper.Mask_VIN(vin)}")
         if not refresh_eligible(car.masterdata):
             raise ServiceValidationError("On-demand vehicle status refresh requires vehicleConnectivity == 'BUILTIN'")
-        self._vehicle_refresh.check()
 
         message = client_pb2.ClientMessage()
         message.refresh_vehicle_status.fin_or_vin = vin
