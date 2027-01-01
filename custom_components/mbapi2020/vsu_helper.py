@@ -75,6 +75,7 @@ _VSU_STATUS_TO_LEGACY: dict[str, str | int] = {
 # synthesizing an explicit inactive/off value when the attribute is present with
 # metadata but without a JSON ``value`` field.
 _VSU_DEFAULT_OMITTED_VALUES: dict[str, bool | int] = {
+    "batteryHealth": 0,
     "precondNow": 0,
     "precondActive": False,
     "precondOperatingMode": 0,

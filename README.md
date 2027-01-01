@@ -444,6 +444,16 @@ positionHeading
   ok, unspecified_error, conditioning_not_necessary, time_not_sufficient, battery_level_low
   ```
 
+- Battery health (diagnostic)
+
+  ```
+  Internal Name: batteryhealth
+
+  The rating of the battery by Mercedes-Benz, or the reason why there is none. Only for cars that send it:
+  green, yellow, red, issue_with_data_evaluation, no_evaluation_possible, battery_changed, cannot_be_calculated,
+  no_mb_original_battery, technical_limitation_from_vehicle, general_technical_error, general_process_error
+  ```
+
 - Battery state of health (%)
 
   Internal Name: hvbatterystateofhealth

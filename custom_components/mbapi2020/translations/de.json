@@ -1397,6 +1397,22 @@
           "battery_level_low": "Ladestand niedrig"
         }
       },
+      "batteryhealth": {
+        "name": "Batteriegesundheit",
+        "state": {
+          "green": "Grün",
+          "yellow": "Gelb",
+          "red": "Rot",
+          "issue_with_data_evaluation": "Problem bei der Datenauswertung",
+          "no_evaluation_possible": "Keine Auswertung möglich",
+          "battery_changed": "Batterie gewechselt",
+          "cannot_be_calculated": "Nicht berechenbar",
+          "no_mb_original_battery": "Keine Original-Mercedes-Benz-Batterie",
+          "technical_limitation_from_vehicle": "Technische Einschränkung des Fahrzeugs",
+          "general_technical_error": "Allgemeiner technischer Fehler",
+          "general_process_error": "Allgemeiner Prozessfehler"
+        }
+      },
       "hvbatterystateofhealth": {
         "name": "Hochvoltbatterie-Zustand"
       },
