@@ -1398,6 +1398,22 @@
           "battery_level_low": "Battery level low"
         }
       },
+      "batteryhealth": {
+        "name": "Battery health",
+        "state": {
+          "green": "Green",
+          "yellow": "Yellow",
+          "red": "Red",
+          "issue_with_data_evaluation": "Issue with the data evaluation",
+          "no_evaluation_possible": "No evaluation possible",
+          "battery_changed": "Battery changed",
+          "cannot_be_calculated": "Cannot be calculated",
+          "no_mb_original_battery": "No original Mercedes-Benz battery",
+          "technical_limitation_from_vehicle": "Technical limitation of the vehicle",
+          "general_technical_error": "General technical error",
+          "general_process_error": "General process error"
+        }
+      },
       "hvbatterystateofhealth": {
         "name": "Battery state of health"
       },

@@ -189,6 +189,7 @@ BINARY_SENSOR_OPTIONS = [
     #'readingLampFrontLeft',
     "warningBrakeLiningWear",
     "warninglowbattery",
+    "batteryHealth",
     "starterBatteryState",
     "liquidRangeCritical",
     "tankCapOpenLamp",

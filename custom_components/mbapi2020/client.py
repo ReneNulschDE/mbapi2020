@@ -123,6 +123,20 @@ _STATE_NAMES = {
         ("windowStatusRearRightBlind", "WINDOW_STATUS_BLIND_"),
     )
 }
+# The names of this enum have no prefix in common
+_STATE_NAMES["batteryHealth"] = {
+    0: "green",
+    1: "yellow",
+    2: "red",
+    3: "issue_with_data_evaluation",
+    4: "no_evaluation_possible",
+    5: "battery_changed",
+    6: "cannot_be_calculated",
+    7: "no_mb_original_battery",
+    8: "technical_limitation_from_vehicle",
+    9: "general_technical_error",
+    10: "general_process_error",
+}
 # Attribute statuses that explain a missing endofchargetime value. VEP messages carry the
 # AttributeStatus number (1 not received, 3 invalid, 4 not available); the VSU translation in
 # vsu_helper turns "not received" into the legacy string instead.
@@ -773,6 +787,7 @@ class Client:
     def _get_car_values(self, car_detail, vin, class_instance, options, update):
         # Define handlers for specific options and the generic case
         option_handlers = {
+            "batteryHealth": self._get_car_values_handle_state_name,
             "max_soc": self._get_car_values_handle_max_soc,
             "chargeflap": self._get_car_values_handle_chargeflap,
             "chargeinletcoupler": self._get_car_values_handle_chargeinletcoupler,
