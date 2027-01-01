@@ -49,6 +49,10 @@ logging.getLogger().addHandler(LOG)
 warnings.simplefilter("default")
 warnings.showwarning = _python_warning
 
+# Like homeassistant.bootstrap, which is not used here: without it the httpx client of the image
+# platform imports this in the event loop, when Home Assistant stops.
+import anyio._backends._asyncio  # noqa: E402, F401
+
 from custom_components.mbapi2020 import app_version, coordinator, oauth, webapi, websocket  # noqa: E402
 from custom_components.mbapi2020.const import (  # noqa: E402
     BUTTONS,
